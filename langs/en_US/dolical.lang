@@ -729,6 +729,8 @@ DoliCalMeetingsReportDue = Report awaited
 DoliCalMeetingsWriteReport = Write the report
 DoliCalMeetingsOpenNext = Open the next one
 DoliCalMeetingsNone = No meeting
+DoliCalMeetingsNextShort = Next
+DoliCalMeetingsLastShort = Last
 DoliCalEventGone      = This event no longer exists, or you are not allowed to see it.
 DoliCalBackToCalendar = Back to the calendar
 

@@ -79,6 +79,20 @@ $calendarConfig['single'] = [
     'calendar' => dol_buildpath('/dolical/dolicalindex.php', 1),
 ];
 
+// A new event planned from a mail of a mail application : its token (inboxctx), read once, gives the subject, the
+// correspondents and the Message-ID of the mail, with the rights of the user. The form receives them by POST.
+$mailToken = $mode === 'create' ? GETPOST('inboxctx', 'alpha') : '';
+if ($mailToken !== '' && isModEnabled('inbox') && dol_include_once('/inbox/class/inboxmailcontext.class.php') && class_exists('InboxMailContext')) {
+    $mail = InboxMailContext::take($mailToken);
+    if (is_array($mail)) {
+        $calendarConfig['single']['mail'] = [
+            'subject'   => (string) ($mail['subject'] ?? ''),
+            'emails'    => implode(',', array_slice(array_map('strval', (array) ($mail['emails'] ?? [])), 0, 20)),
+            'messageid' => (string) ($mail['messageid'] ?? ''),
+        ];
+    }
+}
+
 $title = $mode === 'create' ? $langs->trans('DoliCalNewEvent') : ($event !== null ? $event->label : $langs->trans('DoliCalCalendar'));
 
 $conf->dol_hide_leftmenu = 1;

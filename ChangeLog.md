@@ -2,6 +2,14 @@
 
 ## Non publié
 
+- Messagerie Inbox : DoliCal suit ce qu'elle annonce savoir faire (`capabilities`), plus son numéro de version.
+  Avec `agenda_create`, « Planifier un rendez-vous » n'est plus proposé (son « Créer > Événement » ouvre la même page
+  et relie le rendez-vous au mail). Avec `widgets`, le bloc « Rendez-vous » devient un widget du bandeau, à la même
+  place dans les dispositions. Une messagerie plus ancienne garde le fonctionnement d'avant.
+- Rendez-vous planifié depuis un mail : le sujet, les correspondants et le Message-ID sont lus par la page avec un
+  jeton du mail à usage unique (`inboxctx`), plus dans l'adresse. Ils arrivaient vides depuis qu'Inbox ne les met
+  plus après le `#` (1.127.0) ; une messagerie plus ancienne les donne toujours ainsi.
+
 - Déposer dans le calendrier un élément glissé depuis la page ou depuis une autre fenêtre (double écran) : il ouvre le
   formulaire d'un nouvel événement à l'heure et pour la personne de la case, rempli de ce qu'il apporte (titre, type,
   durée, collègues, tiers, projet, contacts, documents liés, lieu, description, données du module). Sa page est

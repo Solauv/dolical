@@ -180,18 +180,22 @@ window.dolical.single.createParams = function() {
       params[name] = value;
     }
   });
-  // A mail gives its subject, its correspondents and its Message-ID after the « # » : the browser never sends this
-  // part to the server, so it stays out of its logs ; the form receives them by POST
+  // A mail gives its subject, its correspondents and its Message-ID : read by the page from its token (inboxctx), or
+  // after the « # » for an older mail application (the browser never sends this part to the server, so it stays out
+  // of its logs) ; the form receives them by POST
   const hash = new URLSearchParams(window.location.hash.replace(/^#/, ''));
-  const subject = window.dolical.single.cleanSubject(hash.get('subject') || '');
+  const mail = window.dolical.util.config().single.mail || {
+    subject: hash.get('subject') || '', emails: hash.get('emails') || '', messageid: hash.get('messageid') || ''
+  };
+  const subject = window.dolical.single.cleanSubject(mail.subject || '');
   if (subject !== '') {
     params.label = subject;
   }
-  if (hash.get('emails')) {
-    params.emails = hash.get('emails');
+  if (mail.emails) {
+    params.emails = mail.emails;
   }
-  if (hash.get('messageid')) {
-    params.email_msgid = hash.get('messageid');
+  if (mail.messageid) {
+    params.email_msgid = mail.messageid;
   }
   if (window.location.hash && window.history.replaceState) {
     window.history.replaceState(null, '', window.location.pathname + window.location.search);
