@@ -62,11 +62,11 @@ window.dolical.eventform.event = function() {
   $(document).on('keydown', '#dolical-event-modal', F.keyboard);
   $(document).on('change', '#dolical-event-modal #dolical-users, #dolical-event-modal #dolical-contacts', F.peopleChanged);
   $(document).on('select2:select', '#dolical-event-modal #dolical-contacts', F.contactChosen);
-  $(document).on('change', '#dolical-event-modal input[name="start_at"], #dolical-event-modal input[name="end_at"], #dolical-event-modal input[name="start_day"], #dolical-event-modal input[name="end_day"], #dolical-event-modal input[name="fullday"], #dolical-event-modal input[name="location"]', F.placeChanged);
-  $(document).on('change', '#dolical-event-modal input[name="visio"]', F.visioChanged);
-  $(document).on('click', '#dolical-event-modal input[name="notify"]', F.notifyTouched);
+  $(document).on('change', '#dolical-event-modal input[name="start_at"], #dolical-event-modal input[name="end_at"], #dolical-event-modal input[name="start_day"], #dolical-event-modal input[name="end_day"], #dolical-event-modal input[name="fullday"]', F.placeChanged);
   $(document).on('change', '#dolical-event-modal select[name="owner_id"]', function() {
-    F.scheduleAvailability($(this).closest('.dolical-form'));
+    const $form = $(this).closest('.dolical-form');
+    F.scheduleAvailability($form);
+    F.renderInvites($form);
   });
   $(document).on('change', '#dolical-event-modal input[name="start_at"], #dolical-event-modal input[name="start_day"]', function() {
     F.relabelRepeat($(this).closest('.dolical-form'));
@@ -191,38 +191,75 @@ window.dolical.eventform.askNotification = function($box) {
 };
 
 /**
- * Tick "send the invitations" unless the user already chose : the form proposes, the user decides.
- *
- * @param   {jQuery} $form Form
- * @returns {void}
- */
-window.dolical.eventform.proposeNotify = function($form) {
-  const $notify = $form.find('input[name="notify"]');
-  if (!$notify.attr('data-touched')) {
-    $notify.prop('checked', true);
-  }
-};
-
-/**
- * Someone was added : the invitation is proposed.
+ * Someone was added or removed : the people to invite follow, the conflicts too.
  *
  * @returns {void}
  */
 window.dolical.eventform.peopleChanged = function() {
-  const $form    = $(this).closest('.dolical-form');
-  const initial  = ($(this).attr('data-initial') || '').split(',').filter(Boolean);
-  const current  = $(this).val() || [];
-  const newcomer = current.some(function(value) {
-    return initial.indexOf(value) === -1;
-  });
-  // Someone removed from an event he was invited to must be told it is off for him
-  const removed  = initial.some(function(value) {
-    return current.indexOf(value) === -1;
-  });
-  if (newcomer || removed) {
-    window.dolical.eventform.proposeNotify($form);
-  }
+  const $form = $(this).closest('.dolical-form');
+  window.dolical.eventform.renderInvites($form);
   window.dolical.eventform.scheduleAvailability($form);
+};
+
+/**
+ * One box for each person of the form not invited yet, none ticked : adding someone never writes to him by itself,
+ * the user ticks the ones to invite. A box ticked stays ticked while its person stays in the form.
+ *
+ * @param   {jQuery} $form Form
+ * @returns {void}
+ */
+window.dolical.eventform.renderInvites = function($form) {
+  const $box = $form.find('.dolical-form__invite');
+  if (!$box.length) {
+    return;
+  }
+  const $list   = $box.find('.dolical-form__invite-list');
+  const invited = ($box.attr('data-invited') || '').split(',').filter(Boolean);
+  const owner   = 'u' + ($form.find('select[name="owner_id"]').val() || '');
+  const ticked  = {};
+  $list.find('input[name="invite[]"]').each(function() {
+    ticked[this.value] = this.checked;
+  });
+
+  // « Name <address> » as the selects show the people ; a person typed as an email is read from the value of his tag
+  const people = [];
+  const add    = function(key, text) {
+    const parts = text.match(/^(.*?)\s*<([^<>\s]+@[^<>\s]+)>\s*$/) || text.match(/^(.*?)\s*([^\s<>]+@[^\s<>]+)\s*$/);
+    if (key === owner || invited.indexOf(key) !== -1) {
+      return;
+    }
+    people.push({key: key, name: parts ? parts[1] : text, email: parts ? parts[2] : ''});
+  };
+  $form.find('#dolical-users option:selected').each(function() {
+    add('u' + this.value, $(this).text());
+  });
+  $form.find('#dolical-contacts option:selected').each(function() {
+    if (this.value.indexOf('new:') === 0) {
+      let typed = this.value.slice(4);
+      try {
+        typed = decodeURIComponent(typed);
+      } catch (error) {
+        // Left as typed
+      }
+      add(this.value, typed.trim());
+      return;
+    }
+    add('c' + this.value, $(this).text());
+  });
+
+  $list.empty();
+  people.forEach(function(person) {
+    const $input = $('<input type="checkbox" name="invite[]">').val(person.key).prop('checked', person.email !== '' && !!ticked[person.key]).prop('disabled', person.email === '');
+    const $label = $('<label class="dolical-check dolical-form__invitee"></label>').toggleClass('is-disabled', person.email === '');
+    // An address typed alone is the name too
+    const detail = person.email === '' ? $list.attr('data-no-email') : (person.name !== '' ? person.email : '');
+    $label.append($input, $('<span></span>').text(person.name || person.email));
+    if (detail) {
+      $label.append($('<span class="dolical-card__muted"></span>').text(detail));
+    }
+    $list.append($label);
+  });
+  $box.prop('hidden', people.length === 0);
 };
 
 /**
@@ -331,37 +368,13 @@ window.dolical.eventform.checkAvailability = function($form) {
 };
 
 /**
- * The date or the place of an existing event changed : telling the participants is proposed.
+ * The date of the event changed : the conflicts are checked again. Telling the people already invited is the choice
+ * of the user, the switch is never ticked for him.
  *
  * @returns {void}
  */
 window.dolical.eventform.placeChanged = function() {
-  const $form = $(this).closest('.dolical-form');
-  window.dolical.eventform.scheduleAvailability($form);
-  window.dolical.eventform.visioChanged.call(this);
-};
-
-/**
- * The place or the video call link of an existing event changed : telling the participants is proposed, the link
- * goes to them in the mail.
- *
- * @returns {void}
- */
-window.dolical.eventform.visioChanged = function() {
-  const $form  = $(this).closest('.dolical-form');
-  const people = ($form.find('#dolical-users').val() || []).length + ($form.find('#dolical-contacts').val() || []).length;
-  if (parseInt($form.attr('data-id'), 10) > 0 && people > 0) {
-    window.dolical.eventform.proposeNotify($form);
-  }
-};
-
-/**
- * The user ticked or unticked the box himself : the form stops proposing.
- *
- * @returns {void}
- */
-window.dolical.eventform.notifyTouched = function() {
-  $(this).attr('data-touched', '1');
+  window.dolical.eventform.scheduleAvailability($(this).closest('.dolical-form'));
 };
 
 /**
@@ -452,11 +465,8 @@ window.dolical.eventform.setup = function($box) {
   const $form  = $box.find('.dolical-form');
 
   F.toggleFullday.call($form.find('input[name="fullday"]')[0]);
-
-  // The people already there : only a newcomer makes the form propose an invitation
-  $form.find('#dolical-users, #dolical-contacts').each(function() {
-    $(this).attr('data-initial', ($(this).val() || []).join(','));
-  });
+  // The people of the form not invited yet, each with his box
+  F.renderInvites($form);
 
   if ($.fn.select2) {
     $form.find('.dolical-select2').each(function() {

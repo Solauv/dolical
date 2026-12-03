@@ -1056,6 +1056,48 @@ button.dolical-card__invite-all {
   padding-left: 46px;
 }
 
+/* The people to invite : one box each, none ticked */
+.dolical-field.dolical-form__invite {
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px solid #eaf4f9;
+  border-radius: 10px;
+  background: #f2f9fc;
+}
+.dolical-field.dolical-form__invite[hidden] {
+  display: none;
+}
+.dolical-form__invite-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #2d3748;
+  font-size: 13px;
+  font-weight: 600;
+}
+.dolical-form__invite-title i {
+  color: #63acc9;
+}
+/* One person a line : the address reads with its name */
+.dolical-form__invite-list {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+.dolical-form__invitee {
+  max-width: 100%;
+}
+.dolical-form__invitee > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dolical-form__invitee.is-disabled {
+  cursor: default;
+  opacity: .6;
+}
+
 .dolical-form__arrow {
   color: #718096;
 }
