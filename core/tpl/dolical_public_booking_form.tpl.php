@@ -25,7 +25,7 @@
  */
 
 // The length of this slot in the weekly template
-$duration  = dolical_booking_slot_length($slot);
+$duration  = dolical_booking_slot_length($userId, $slot);
 $slotsUrl  = dolical_booking_public_url($userId, 1) . '&w=' . $week;
 $pageTitle = dolical_booking_text('DOLICAL_BOOKING_TITLE', $userId);
 ?>

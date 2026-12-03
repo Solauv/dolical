@@ -40,15 +40,11 @@ function dolical_admin_prepare_head(): array
     $head[$h][2] = 'settings';
     $h++;
 
-    // The online booking, in the sections of the appointments of Nextcloud, and its weekly template of the slots
+    // The online booking, in the sections of the appointments of Nextcloud. The weekly template of the slots is the
+    // one of each person, on his page
     $head[$h][0] = dol_buildpath('dolical/admin/booking.php', 1);
     $head[$h][1] = $conf->browser->layout == 'classic' ? '<i class="far fa-calendar-check pictofixedwidth"></i>' . $langs->trans('DoliCalBooking') : '<i class="far fa-calendar-check"></i>';
     $head[$h][2] = 'booking';
-    $h++;
-
-    $head[$h][0] = dol_buildpath('dolical/admin/booking_template.php', 1);
-    $head[$h][1] = $conf->browser->layout == 'classic' ? '<i class="fas fa-th pictofixedwidth"></i>' . $langs->trans('DoliCalTemplate') : '<i class="fas fa-th"></i>';
-    $head[$h][2] = 'template';
     $h++;
 
     complete_head_from_modules($conf, $langs, null, $head, $h, 'dolical@dolical');

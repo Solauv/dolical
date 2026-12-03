@@ -2,6 +2,11 @@
 
 ## Non publié
 
+- Prise de rendez-vous en ligne : le modèle hebdomadaire des créneaux est propre à chaque personne, et non plus commun
+  à tous. Chacun règle le sien depuis sa page de prise de rendez-vous (carte « Vos créneaux ») ; l'administrateur règle
+  celui d'un collègue depuis la configuration, où chaque personne proposée a sa ligne. L'onglet « Modèle
+  hebdomadaire » de la configuration disparaît, son ancienne adresse ouvre son propre modèle. Tant qu'une personne n'a
+  pas enregistré le sien, elle garde les créneaux communs d'avant : rien ne change à la mise à jour.
 - Déposer dans le calendrier un élément glissé depuis la page ou depuis une autre fenêtre (double écran) : il ouvre le
   formulaire d'un nouvel événement à l'heure et pour la personne de la case, rempli de ce qu'il apporte (titre, type,
   durée, collègues, tiers, projet, contacts, documents liés, lieu, description, données du module). Sa page est

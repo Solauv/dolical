@@ -18,12 +18,12 @@
 /**
  * \file    core/tpl/dolical_booking.tpl.php
  * \ingroup dolical
- * \brief   Page of a person for the online booking : his link, and his texts. Same layout as the page of the
- *          synchronization, whose script copies the link.
+ * \brief   Page of a person for the online booking : his link, his weekly template of the slots in a few words, and
+ *          his texts. Same layout as the page of the synchronization, whose script copies the link.
  *
  * Rendered by view/dolical_booking.php (inherits its scope). Expects: $title, $isSelf, $fromSetup, $isOpen, $isOffered,
  * $publicUrl, $shortUrl, $ownTexts, $ownVisio, $fields, $personId, $person, $candidates, $ownConflicts, $globalConflicts,
- * $form, $user, $langs.
+ * $slotSummary, $hasOwnTemplate, $templateUrl, $form, $user, $langs.
  */
 ?>
 <div class="dolical-sync dolical-booking-mine" data-config="<?php echo dol_escape_htmltag(json_encode(['i18n' => ['copied' => $langs->transnoentities('DoliCalCopied')]])); ?>">
@@ -66,6 +66,22 @@
             <p class="dolical-card__muted"><?php echo $langs->trans('DoliCalBookingMineLinkHelp'); ?></p>
         </div>
     <?php endif; ?>
+
+    <div class="dolical-sync__card">
+        <h2><i class="far fa-calendar-alt pictofixedwidth"></i><?php echo $langs->trans($isSelf ? 'DoliCalBookingMineSlots' : 'DoliCalBookingSlotsOf'); ?></h2>
+        <p class="dolical-card__muted"><?php echo $langs->trans('DoliCalBookingMineSlotsHelp'); ?></p>
+        <div class="dolical-booking-mine__slots">
+            <?php if ($slotSummary !== '') : ?>
+                <span class="dolical-sync__value"><?php echo dol_escape_htmltag($slotSummary); ?></span>
+            <?php else : ?>
+                <span class="dolical-sync__value dolical-setting__warning"><?php echo $langs->trans('DoliCalBookingTemplateNone'); ?></span>
+            <?php endif; ?>
+            <a class="dolical-btn" href="<?php echo dol_escape_htmltag($templateUrl); ?>"><i class="far fa-calendar-alt"></i><?php echo $langs->trans('DoliCalBookingTemplateEdit'); ?></a>
+        </div>
+        <?php if (!$hasOwnTemplate) : ?>
+            <p class="dolical-card__muted"><?php echo $langs->trans('DoliCalBookingTemplateInheritedShort'); ?></p>
+        <?php endif; ?>
+    </div>
 
     <?php if (dolical_visio_available()) : ?>
         <div class="dolical-sync__card">
