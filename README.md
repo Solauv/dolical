@@ -34,9 +34,11 @@ externe, pour pouvoir rejoindre le cœur de Dolibarr.
 
 - Dans le formulaire, on choisit un contact ou on **tape une adresse e-mail** (« Jean Dupont <jean@exemple.fr> ») :
   le contact est retrouvé, ou créé et rattaché au tiers de l'événement.
-- Case « Envoyer les invitations par e-mail » (cochée d'office dès qu'on ajoute quelqu'un ou qu'on change la date ou
-  le lieu) : les nouveaux participants reçoivent l'invitation, et tous reçoivent une « Modification » si la date ou
-  le lieu change. Bouton « Inviter » et envoi par personne sur la carte. Une même personne ne reçoit pas deux fois
+- Rien ne part tout seul : ajouter un collègue ou un contact ne lui écrit pas. Le formulaire montre une case par
+  personne pas encore invitée, aucune cochée : seules les personnes cochées reçoivent l'invitation. Pour celles qui
+  l'ont déjà, l'interrupteur « Prévenir les invités de ce changement » (jamais activé d'office) envoie une
+  « Modification » si la date, le lieu ou le lien de visio change, et l'annulation à celles qu'on retire.
+  Bouton « Inviter » et envoi par personne sur la carte. Une même personne ne reçoit pas deux fois
   l'invitation ou la relance d'un événement en 10 minutes, et les envois sont limités par heure (voir *Limites*).
 - L'e-mail contient un bouton vers une **page publique sans compte** (Oui / Peut-être / Non) et un fichier `.ics`
   pour l'ajouter à Outlook, Gmail ou Apple Calendrier. Le lien est signé avec la clé de l'instance, pour une personne
@@ -44,7 +46,8 @@ externe, pour pouvoir rejoindre le cœur de Dolibarr.
   30 jours après (réglable), le lien n'est plus valable.
 - La réponse s'enregistre dans le champ natif `answer_status`, l'organisateur reçoit un e-mail (réglable), au plus un
   toutes les 10 minutes pour une même personne qui changerait sa réponse.
-- **Annulation** : supprimer l'événement, ou en retirer quelqu'un avec la case cochée, envoie un e-mail « Annulé » et
+- **Annulation** : supprimer l'événement, ou en retirer une personne invitée avec « Prévenir les invités de ce
+  changement » activé, envoie un e-mail « Annulé » et
   un `.ics` d'annulation qui retire l'événement de l'agenda des personnes invitées.
 - **Relance** : bouton « Relancer (N) » sur la carte pour les invités sans réponse, et relance automatique optionnelle
   quelques jours avant (tâche planifiée « Relance des invités DoliCal », une seule fois par personne).
@@ -277,7 +280,7 @@ emojis sont gardés, même sur une base en latin1 : ils sont enregistrés en ent
   ou une salle Jitsi nouvelle par rendez-vous (au nom de la page et de la date, suivie d'une partie aléatoire) quand la
   configuration le demande. Il est mis sur chaque rendez-vous pris et envoyé dans la confirmation (« Rejoindre la
   visio », et dans le `.ics`). Pour un seul rendez-vous, le champ « Lien de visio » du formulaire le change :
-  enregistré avec « Envoyer les invitations par e-mail » coché, le client reçoit l'e-mail « Lien de la visio ».
+  enregistré avec « Prévenir les invités de ce changement » activé, le client reçoit l'e-mail « Lien de la visio ».
 - **Annulation par le client** : l'événement est supprimé, le créneau se libère, la personne est prévenue, le client
   reçoit le `.ics` qui retire le rendez-vous de son agenda, et une trace reste dans l'historique du contact.
 - **Protections** :

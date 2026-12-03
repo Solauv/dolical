@@ -2,6 +2,12 @@
 
 ## Non publié
 
+- Invitations : plus rien ne part tout seul quand on ajoute un collègue, un contact ou un tiers à un événement. Le
+  formulaire montre une case par personne pas encore invitée, aucune cochée, et seules les personnes cochées reçoivent
+  l'invitation. Changer la date ou le lieu n'invite plus non plus les participants jamais invités. Pour les personnes
+  qui ont déjà l'invitation, l'interrupteur « Prévenir les invités de ce changement » (affiché seulement s'il y en a,
+  jamais activé d'office) envoie la modification et l'annulation aux personnes retirées.
+
 - Déposer dans le calendrier un élément glissé depuis la page ou depuis une autre fenêtre (double écran) : il ouvre le
   formulaire d'un nouvel événement à l'heure et pour la personne de la case, rempli de ce qu'il apporte (titre, type,
   durée, collègues, tiers, projet, contacts, documents liés, lieu, description, données du module). Sa page est
