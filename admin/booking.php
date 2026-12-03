@@ -19,8 +19,8 @@
  * \file    admin/booking.php
  * \ingroup dolical
  * \brief   Setup of the online booking, in the sections of the appointments of Nextcloud : planning, contact, mails and
- *          notifications, form, security, reminders, video call, advanced. The slots are set in the weekly template
- *          (admin/booking_template.php)
+ *          notifications, form, security, reminders, video call, advanced. The slots are set in the weekly template of
+ *          each person (view/dolical_booking_template.php)
  */
 
 // Load DoliCal environment
@@ -146,12 +146,16 @@ if ($action === 'update' && $permissionToWrite && dolical_valid_post()) {
 $title = $langs->trans('ModuleSetup', 'DoliCal');
 $form  = new Form($db);
 
-// The weekly template in one line : how many slots, which days
-$template  = array_filter(dolical_booking_template());
-$slotCount = (int) array_sum(array_map('count', $template));
-$slotDays  = implode(', ', array_map(function ($isoDay) use ($langs) {
-    return $langs->trans('Day' . ($isoDay % 7));
-}, array_keys($template)));
+// The weekly template of each person offered, in one line : how many slots, which days
+$templates = [];
+foreach (dolical_booking_people() as $person) {
+    $templates[] = [
+        'name'    => $person['name'],
+        'summary' => dolical_booking_template_summary((int) $person['id']),
+        // Opened from here : its link goes back here
+        'edit'    => $permissionToWrite ? dol_buildpath('/dolical/view/dolical_booking_template.php', 1) . '?id=' . ((int) $person['id']) . '&from=setup' : '',
+    ];
+}
 
 // Addresses of the pages : one for each person, the short link when Saturne makes them
 $links = [];
@@ -167,10 +171,11 @@ if (dolical_booking_enabled()) {
     foreach ($people as $personId => $personName) {
         $shortUrl = $personId > 0 ? dolical_booking_short_url((int) $personId, $user) : '';
         $links[]  = [
-            'name' => $personName,
-            'url'  => $shortUrl !== '' ? $shortUrl : dolical_booking_public_url((int) $personId),
+            'name'  => $personName,
+            'url'   => $shortUrl !== '' ? $shortUrl : dolical_booking_public_url((int) $personId),
             // Opened from here : its link goes back here, even for one's own page
-            'edit' => $personId > 0 && $permissionToWrite ? dol_buildpath('/dolical/view/dolical_booking.php', 1) . '?id=' . ((int) $personId) . '&from=setup' : '',
+            'edit'  => $personId > 0 && $permissionToWrite ? dol_buildpath('/dolical/view/dolical_booking.php', 1) . '?id=' . ((int) $personId) . '&from=setup' : '',
+            'slots' => $personId > 0 && $permissionToWrite ? dol_buildpath('/dolical/view/dolical_booking_template.php', 1) . '?id=' . ((int) $personId) . '&from=setup' : '',
         ];
     }
 }

@@ -305,22 +305,25 @@ function dolical_booking_duration(): int
 }
 
 /**
- * Weekly template of the slots, as the one of the appointments of Nextcloud : the slots offered each day of the week,
- * each with its start and its length, placed in a week in the setup. Stored as JSON in DOLICAL_BOOKING_SLOTS
- * ({"2": [[630, 60], [690, 60]], ...}, start and length in minutes). A setup saved before it had the same hours for the
- * days ticked (DOLICAL_BOOKING_DAYS, DOLICAL_BOOKING_HOURS), cut in appointments of the default length : read the same
- * way until the template is saved
+ * Weekly template of the slots of a person, as the one of the appointments of Nextcloud : the slots offered each day of
+ * the week, each with its start and its length, placed in a week on his page. Stored as JSON in his parameter of the
+ * user DOLICAL_BOOKING_SLOTS, in the entity of the page ({"2": [[630, 60], [690, 60]], ...}, start and length in
+ * minutes ; « {} » : no slot at all). A person who saved none yet takes the template common to everybody of before
+ * (constant of the same name), else the hours of before it (DOLICAL_BOOKING_DAYS, DOLICAL_BOOKING_HOURS) cut in
+ * appointments of the default length : read the same way until he saves his own
  *
- * @return array [ISO day 1 monday … 7 sunday => [[start minute, length in minutes]]], every day given, sorted
+ * @param  int   $userId Person
+ * @return array         [ISO day 1 monday … 7 sunday => [[start minute, length in minutes]]], every day given, sorted
  */
-function dolical_booking_template(): array
+function dolical_booking_template(int $userId): array
 {
-    static $template = null;
-    if ($template !== null) {
-        return $template;
+    static $cache = [];
+    if (isset($cache[$userId])) {
+        return $cache[$userId];
     }
 
-    $stored = json_decode(getDolGlobalString('DOLICAL_BOOKING_SLOTS'), true);
+    $own    = dolical_booking_person_template_json($userId);
+    $stored = json_decode($own !== '' ? $own : getDolGlobalString('DOLICAL_BOOKING_SLOTS'), true);
     if (!is_array($stored)) {
         $stored = [];
         $length = dolical_booking_duration();
@@ -334,7 +337,77 @@ function dolical_booking_template(): array
         }
     }
 
-    return $template = dolical_booking_clean_template($stored);
+    return $cache[$userId] = dolical_booking_clean_template($stored);
+}
+
+/**
+ * The weekly template a person saved, as it is stored
+ *
+ * @param  int    $userId Person
+ * @return string         JSON, empty when he saved none
+ */
+function dolical_booking_person_template_json(int $userId): string
+{
+    global $conf, $db;
+
+    if ($userId <= 0) {
+        return '';
+    }
+
+    $sql   = 'SELECT value FROM ' . MAIN_DB_PREFIX . 'user_param';
+    $sql  .= ' WHERE fk_user = ' . $userId . ' AND entity = ' . ((int) $conf->entity) . " AND param = 'DOLICAL_BOOKING_SLOTS'";
+    $resql = $db->query($sql);
+    $obj   = $resql ? $db->fetch_object($resql) : null;
+
+    return $obj ? trim((string) $obj->value) : '';
+}
+
+/**
+ * Whether a person saved his own weekly template : else he has the one of before, common to everybody
+ *
+ * @param  int  $userId Person
+ * @return bool
+ */
+function dolical_booking_has_own_template(int $userId): bool
+{
+    return dolical_booking_person_template_json($userId) !== '';
+}
+
+/**
+ * Save the weekly template of a person ; without any slot it is saved all the same : his page offers nothing
+ *
+ * @param  User  $person   Person whose page it is
+ * @param  array $template From dolical_booking_clean_template()
+ * @return bool
+ */
+function dolical_booking_save_person_template(User $person, array $template): bool
+{
+    global $conf, $db;
+
+    require_once DOL_DOCUMENT_ROOT . '/core/lib/functions2.lib.php';
+
+    return dol_set_user_param($db, $conf, $person, ['DOLICAL_BOOKING_SLOTS' => dolical_booking_store_template($template)], (int) $conf->entity) > 0;
+}
+
+/**
+ * The weekly template of a person in a few words : how many slots, on which days
+ *
+ * @param  int    $userId Person
+ * @return string         Plain text, empty when it has no slot
+ */
+function dolical_booking_template_summary(int $userId): string
+{
+    global $langs;
+
+    $template = array_filter(dolical_booking_template($userId));
+    if (empty($template)) {
+        return '';
+    }
+    $days = array_map(function ($isoDay) use ($langs) {
+        return $langs->transnoentities('Day' . ($isoDay % 7));
+    }, array_keys($template));
+
+    return $langs->transnoentities('DoliCalBookingTemplateSummary', (int) array_sum(array_map('count', $template)), implode(', ', $days));
 }
 
 /**
@@ -390,24 +463,26 @@ function dolical_booking_store_template(array $template): string
 }
 
 /**
- * Days of the week open to the bookings, ISO numbers : 1 monday … 7 sunday
+ * Days of the week a person is open to the bookings, ISO numbers : 1 monday … 7 sunday
  *
+ * @param  int   $userId Person
  * @return int[]
  */
-function dolical_booking_days(): array
+function dolical_booking_days(int $userId): array
 {
-    return array_keys(array_filter(dolical_booking_template()));
+    return array_keys(array_filter(dolical_booking_template($userId)));
 }
 
 /**
- * Lengths of the slots of the template, in minutes
+ * Lengths of the slots of the template of a person, in minutes
  *
+ * @param  int   $userId Person
  * @return int[]
  */
-function dolical_booking_template_lengths(): array
+function dolical_booking_template_lengths(int $userId): array
 {
     $lengths = [];
-    foreach (dolical_booking_template() as $slots) {
+    foreach (dolical_booking_template($userId) as $slots) {
         foreach ($slots as $slot) {
             $lengths[$slot[1]] = true;
         }
@@ -417,16 +492,17 @@ function dolical_booking_template_lengths(): array
 }
 
 /**
- * Length of the appointment that starts at a slot : the one of its slot in the weekly template
+ * Length of the appointment that starts at a slot : the one of its slot in the weekly template of the person
  *
- * @param  int $start Start of the slot
- * @return int        Minutes
+ * @param  int $userId Person
+ * @param  int $start  Start of the slot
+ * @return int         Minutes
  */
-function dolical_booking_slot_length(int $start): int
+function dolical_booking_slot_length(int $userId, int $start): int
 {
     $local  = (new DateTimeImmutable('@' . $start))->setTimezone(new DateTimeZone(dolical_booking_timezone()));
     $minute = (int) $local->format('G') * 60 + (int) $local->format('i');
-    foreach (dolical_booking_template()[(int) $local->format('N')] as [$from, $length]) {
+    foreach (dolical_booking_template($userId)[(int) $local->format('N')] as [$from, $length]) {
         if ($from === $minute) {
             return $length;
         }
@@ -892,7 +968,7 @@ function dolical_booking_buffers(): array
 }
 
 /**
- * Free slots of a person, day by day : the slots of the weekly template, those already taken left out
+ * Free slots of a person, day by day : the slots of his weekly template, those already taken left out
  *
  * @param  int               $userId Person
  * @param  DateTimeImmutable $from   First day, at midnight in the time zone of the bookings
@@ -901,7 +977,7 @@ function dolical_booking_buffers(): array
  */
 function dolical_booking_slots(int $userId, DateTimeImmutable $from, int $days): array
 {
-    $template          = dolical_booking_template();
+    $template          = dolical_booking_template($userId);
     [$before, $after]  = dolical_booking_buffers();
     [$first, $last]    = dolical_booking_window();
     $closed            = dolical_booking_closed_days($userId, $from, $days);
@@ -1365,7 +1441,7 @@ function dolical_booking_create(User $owner, int $start, array $visitor, string 
         $event->location          = dol_trunc(preg_replace('/\s+/', ' ', dolical_booking_text('DOLICAL_BOOKING_LOCATION')), 128, 'right', 'UTF-8', 1);
         $event->datep             = $start;
         // The length of its slot in the weekly template
-        $event->datef             = $start + dolical_booking_slot_length($start) * 60;
+        $event->datef             = $start + dolical_booking_slot_length((int) $owner->id, $start) * 60;
         $event->fulldayevent      = 0;
         $event->percentage        = 0;
         $event->transparency      = 1;

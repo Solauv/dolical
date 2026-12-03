@@ -253,7 +253,10 @@ Nextcloud.
   - *Rappels* : rappels au client et leur texte en plus ;
   - *Visioconférence* : lien de visio commun, ou une salle Jitsi par rendez-vous ;
   - *Avancé* : modèle du titre de l'événement, page de redirection après réservation.
-- **Modèle hebdomadaire** : les créneaux proposés chaque jour, posés dans une semaine type comme sur Nextcloud :
+- **Modèle hebdomadaire, propre à chaque personne** : les créneaux qu'elle propose chaque jour, posés dans une semaine
+  type comme sur Nextcloud. Chacun règle le sien depuis « Ma page de prise de rendez-vous » (carte « Vos créneaux ») ;
+  l'administrateur règle celui d'un collègue depuis la configuration (une ligne par personne proposée, ou l'icône
+  calendrier à côté de son lien) :
   - glisser dans une journée crée un créneau, un clic en crée un de la durée par défaut ;
   - un créneau se déplace (aussi vers un autre jour) et s'étire à la souris ; clic ou clic droit pour changer ses
     heures ou le supprimer ;
@@ -261,8 +264,9 @@ Nextcloud.
     jours ou la vide ;
   - deux créneaux d'un même jour ne se chevauchent pas.
 
-Une configuration enregistrée avant le modèle (jours cochés et plages horaires) est lue comme un modèle : les plages
-découpées à la durée choisie, jusqu'au premier enregistrement du modèle.
+Tant qu'une personne n'a pas enregistré le sien, elle a les créneaux communs d'avant (le modèle commun à tous, ou à
+défaut les jours cochés et plages horaires découpés à la durée choisie, ou du lundi au vendredi 9 h – 12 h, 14 h –
+18 h). L'ancienne adresse `admin/booking_template.php` ouvre son propre modèle.
 
 Le titre de la page, la présentation et le titre des créneaux sont communs, et **chaque personne peut écrire les
 siens** sur « Ma page de prise de rendez-vous » (sous la liste des agendas : son lien à copier, ses textes, les textes
@@ -326,7 +330,7 @@ emojis sont gardés, même sur une base en latin1 : ils sont enregistrés en ent
 | Rendez-vous pris en ligne | `llx_actioncomm.ref_ext` = `dolical-booking` ; le client est un contact natif |
 | Textes de la page d'une personne | paramètres utilisateur `DOLICAL_BOOKING_TITLE`, `_INTRO`, `_FORM_TITLE` (communs : constantes du même nom) |
 | Lien de visio d'une personne | paramètre utilisateur `DOLICAL_BOOKING_VISIO` (commun : constante du même nom) |
-| Modèle hebdomadaire des créneaux | constante `DOLICAL_BOOKING_SLOTS` : `{"<jour ISO>": [[début en minutes, durée en minutes], …]}` |
+| Modèle hebdomadaire des créneaux | paramètre utilisateur `DOLICAL_BOOKING_SLOTS` : `{"<jour ISO>": [[début en minutes, durée en minutes], …]}` (`{}` : aucun créneau) ; sans lui, la constante du même nom d'avant |
 | Agendas qui bloquent les créneaux | constante `DOLICAL_BOOKING_CONFLICT_USERS` (tout le monde) et paramètre utilisateur du même nom (une personne) : ids d'utilisateurs séparés par des virgules |
 | Réglages de la prise de rendez-vous | constantes `DOLICAL_BOOKING_*` de l'entité ; textes en entités numériques pour les emojis |
 | Lien court d'une page (avec Saturne) | table de Saturne `llx_saturne_object_redirection` |

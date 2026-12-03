@@ -18,9 +18,9 @@
 /**
  * \file    view/dolical_booking.php
  * \ingroup dolical
- * \brief   Page of a person for the online booking : the link of his public page to share, and the texts he writes
- *          for it (the common ones of the setup when he writes none). An administrator opens the one of a colleague
- *          with ?id=
+ * \brief   Page of a person for the online booking : the link of his public page to share, his weekly template of the
+ *          slots (view/dolical_booking_template.php), and the texts he writes for it (the common ones of the setup
+ *          when he writes none). An administrator opens the one of a colleague with ?id=
  */
 
 // Load DoliCal environment
@@ -119,6 +119,10 @@ $publicUrl = dolical_booking_public_url($personId);
 $shortUrl  = $isOpen && $isOffered ? dolical_booking_short_url($personId, $user) : '';
 $ownTexts  = dolical_booking_person_texts($personId);
 $ownVisio  = dolical_booking_person_visio($personId);
+// The slots of his weekly template in a few words, and its page, from the setup going back there
+$slotSummary    = dolical_booking_template_summary($personId);
+$hasOwnTemplate = dolical_booking_has_own_template($personId);
+$templateUrl    = dol_buildpath('/dolical/view/dolical_booking_template.php', 1) . (!empty($selfQuery) ? '?' . http_build_query($selfQuery) : '');
 // The agendas that take the slots of the page : the ones of the person, those of the setup told beside
 $candidates      = dolical_booking_candidates();
 unset($candidates[$personId]);

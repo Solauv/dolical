@@ -18,33 +18,48 @@
 /**
  * \file    core/tpl/dolical_booking_template.tpl.php
  * \ingroup dolical
- * \brief   Weekly template of the online booking, in the frame of the calendar : its toolbar (number of slots, time
- *          zone, cancel, save) and the week the script draws the slots in (js/modules/template.js), as the template of
- *          the appointments of Nextcloud.
+ * \brief   Weekly template of the online booking of a person, in the frame of the calendar : its toolbar (number of
+ *          slots, time zone, cancel, save) and the week the script draws the slots in (js/modules/template.js), as the
+ *          template of the appointments of Nextcloud.
  *
- * Rendered by admin/booking_template.php (inherits its scope). Expects: $config, $template, $permissionToWrite, $langs.
+ * Rendered by view/dolical_booking_template.php (inherits its scope). Expects: $config, $template, $title, $hasOwn,
+ * $isSelf, $personId, $fromSetup, $selfUrl, $backUrl, $langs.
  */
 ?>
-<form method="POST" action="<?php echo dol_escape_htmltag($_SERVER['PHP_SELF']); ?>" class="dolical-template-form">
-    <input type="hidden" name="token" value="<?php echo newToken(); ?>">
-    <input type="hidden" name="action" value="save">
-    <input type="hidden" name="DOLICAL_BOOKING_SLOTS" value="<?php echo dol_escape_htmltag(dolical_booking_store_template($template)); ?>">
+<div class="dolical-booking-template">
+    <a class="dolical-booking-mine__back" href="<?php echo dol_escape_htmltag($backUrl); ?>"><i class="fas fa-arrow-left pictofixedwidth"></i><?php echo $langs->trans($isSelf ? 'DoliCalBookingBackToMine' : 'DoliCalBookingBackToPageOf'); ?></a>
 
-    <div class="dolical-main dolical-template-main">
-        <header class="dolical-toolbar">
-            <h2 class="dolical-toolbar__period"><?php echo $langs->trans('DoliCalTemplate'); ?></h2>
-            <span class="dolical-badge dolical-template__count"></span>
-            <div class="dolical-toolbar__spacer"></div>
-            <span class="dolical-template__zone" title="<?php echo dol_escape_htmltag($langs->trans('DoliCalBookingTimezoneHelp')); ?>"><i class="fas fa-globe-europe"></i><?php echo dol_escape_htmltag(dolical_timezone_label(dolical_booking_timezone())); ?></span>
-            <?php if ($permissionToWrite) : ?>
-                <a class="dolical-btn dolical-template-cancel" href="<?php echo dol_escape_htmltag($_SERVER['PHP_SELF']); ?>"><?php echo $langs->trans('Cancel'); ?></a>
-                <button type="submit" class="dolical-btn dolical-btn--primary"><i class="fas fa-save"></i><?php echo $langs->trans('Save'); ?></button>
-            <?php endif; ?>
-        </header>
-        <?php if ($permissionToWrite) : ?>
-            <p class="dolical-template__help"><i class="far fa-lightbulb"></i><span><?php echo $langs->trans('DoliCalTemplateHelp'); ?></span></p>
+    <?php if (!$hasOwn) : ?>
+        <?php // Nothing saved for this person yet : the template of before, common to everybody, until he saves his own ?>
+        <div class="dolical-sync__notice dolical-sync__notice--info">
+            <i class="fas fa-info-circle"></i>
+            <span><?php echo $langs->trans('DoliCalBookingTemplateInherited'); ?></span>
+        </div>
+    <?php endif; ?>
+
+    <form method="POST" action="<?php echo dol_escape_htmltag($_SERVER['PHP_SELF']); ?>" class="dolical-template-form">
+        <input type="hidden" name="token" value="<?php echo newToken(); ?>">
+        <input type="hidden" name="action" value="save">
+        <?php if (!$isSelf) : ?>
+            <input type="hidden" name="id" value="<?php echo (int) $personId; ?>">
         <?php endif; ?>
-        <div class="dolical-template<?php echo $permissionToWrite ? '' : ' is-readonly'; ?>" data-config="<?php echo dol_escape_htmltag(json_encode($config)); ?>"></div>
-    </div>
-</form>
+        <?php if ($fromSetup) : ?>
+            <input type="hidden" name="from" value="setup">
+        <?php endif; ?>
+        <input type="hidden" name="DOLICAL_BOOKING_SLOTS" value="<?php echo dol_escape_htmltag(dolical_booking_store_template($template)); ?>">
+
+        <div class="dolical-main dolical-template-main">
+            <header class="dolical-toolbar">
+                <h2 class="dolical-toolbar__period"><?php echo dol_escape_htmltag($title); ?></h2>
+                <span class="dolical-badge dolical-template__count"></span>
+                <div class="dolical-toolbar__spacer"></div>
+                <span class="dolical-template__zone" title="<?php echo dol_escape_htmltag($langs->trans('DoliCalBookingTimezoneHelp')); ?>"><i class="fas fa-globe-europe"></i><?php echo dol_escape_htmltag(dolical_timezone_label(dolical_booking_timezone())); ?></span>
+                <a class="dolical-btn dolical-template-cancel" href="<?php echo dol_escape_htmltag($selfUrl); ?>"><?php echo $langs->trans('Cancel'); ?></a>
+                <button type="submit" class="dolical-btn dolical-btn--primary"><i class="fas fa-save"></i><?php echo $langs->trans('Save'); ?></button>
+            </header>
+            <p class="dolical-template__help"><i class="far fa-lightbulb"></i><span><?php echo $langs->trans('DoliCalTemplateHelp'); ?></span></p>
+            <div class="dolical-template" data-config="<?php echo dol_escape_htmltag(json_encode($config)); ?>"></div>
+        </div>
+    </form>
+</div>
 <div class="dolical-toast"></div>
