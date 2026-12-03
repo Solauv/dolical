@@ -732,6 +732,8 @@ DoliCalMeetingsReportDue = Compte-rendu attendu
 DoliCalMeetingsWriteReport = Écrire le compte-rendu
 DoliCalMeetingsOpenNext = Ouvrir le prochain
 DoliCalMeetingsNone = Aucun rendez-vous
+DoliCalMeetingsNextShort = Prochain
+DoliCalMeetingsLastShort = Dernier
 DoliCalEventGone      = Ce rendez-vous n'existe plus, ou vous n'avez pas le droit de le voir.
 DoliCalBackToCalendar = Retour au calendrier
 

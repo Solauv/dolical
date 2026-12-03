@@ -37,6 +37,7 @@ if (file_exists('../dolical.main.inc.php')) {
     die('Include of dolical main fails');
 }
 
+require_once DOL_DOCUMENT_ROOT . '/core/lib/functions2.lib.php'; // dol_set_user_param()
 require_once __DIR__ . '/../lib/dolical_event.lib.php';
 require_once __DIR__ . '/../lib/dolical_invitation.lib.php';
 require_once __DIR__ . '/../lib/dolical_series.lib.php';
