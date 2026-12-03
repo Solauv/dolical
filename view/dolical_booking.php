@@ -84,7 +84,7 @@ if ($action === 'savetexts' && dolical_valid_post()) {
 
 // The agendas that take the slots of this page too : active users, the person left out
 if ($action === 'saveconflicts' && dolical_valid_post()) {
-    $conflicts = dolical_filter_active_users(GETPOST('DOLICAL_BOOKING_CONFLICT_USERS', 'array:int'));
+    $conflicts = dolical_filter_agenda_keys(GETPOST('DOLICAL_BOOKING_CONFLICT_USERS', 'array:int'));
     if (dolical_booking_save_person_conflicts($person, $conflicts)) {
         setEventMessages($langs->trans('DoliCalBookingConflictsSaved'), null);
     } else {
@@ -123,11 +123,12 @@ $ownVisio  = dolical_booking_person_visio($personId);
 $slotSummary    = dolical_booking_template_summary($personId);
 $hasOwnTemplate = dolical_booking_has_own_template($personId);
 $templateUrl    = dol_buildpath('/dolical/view/dolical_booking_template.php', 1) . (!empty($selfQuery) ? '?' . http_build_query($selfQuery) : '');
-// The agendas that take the slots of the page : the ones of the person, those of the setup told beside
-$candidates      = dolical_booking_candidates();
+// The agendas that take the slots of the page : the ones of the person, those of the setup told beside ; the team
+// agendas among them
+$candidates      = dolical_booking_conflict_candidates();
 unset($candidates[$personId]);
 $ownConflicts    = dolical_booking_person_conflict_ids($personId);
-$globalConflicts = array_values(array_intersect_key($candidates + dolical_booking_candidates(), array_flip(dolical_booking_conflict_user_ids())));
+$globalConflicts = array_values(array_intersect_key($candidates + dolical_booking_conflict_candidates(), array_flip(dolical_booking_conflict_user_ids())));
 $form            = new Form($db);
 $fields    = [
     'DOLICAL_BOOKING_TITLE'      => 'DoliCalBookingPageTitle',

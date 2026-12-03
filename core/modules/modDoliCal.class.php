@@ -366,6 +366,23 @@ class modDoliCal extends DolibarrModules
             'user'     => 0,
         ];
 
+        // The team agendas, seen as the agendas of the colleagues
+        $this->menu[$r++] = [
+            'fk_menu'  => 'fk_mainmenu=dolical',
+            'type'     => 'left',
+            'titre'    => 'DoliCalTeamAgendas',
+            'prefix'   => '<i class="fas fa-users pictofixedwidth"></i>',
+            'mainmenu' => 'dolical',
+            'leftmenu' => 'dolical_agendas',
+            'url'      => '/dolical/view/dolical_agendas.php',
+            'langs'    => 'dolical@dolical',
+            'position' => 1000 + $r,
+            'enabled'  => 'isModEnabled(\'dolical\')',
+            'perms'    => '$user->hasRight(\'dolical\', \'read\') && $user->hasRight(\'agenda\', \'myactions\', \'read\') && $user->hasRight(\'agenda\', \'allactions\', \'read\')',
+            'target'   => '',
+            'user'     => 0,
+        ];
+
         $this->menu[$r++] = [
             'fk_menu'  => 'fk_mainmenu=dolical',
             'type'     => 'left',
@@ -415,6 +432,11 @@ class modDoliCal extends DolibarrModules
 
         dolibarr_set_const($this->db, 'DOLICAL_VERSION', $this->version, 'chaine', 0, '', $conf->entity);
         dolibarr_set_const($this->db, 'DOLICAL_DB_VERSION', $this->version, 'chaine', 0, '', $conf->entity);
+
+        // The team agendas (sql/llx_dolical_agenda.sql) : made once, kept with their events when the module is enabled again
+        if ($this->_load_tables('/dolical/sql/') < 0) {
+            return 0;
+        }
 
         // The report of a meeting is a field of the native event : the agenda of Dolibarr shows it too. Already there
         // when the module is enabled again, the field is kept with its content

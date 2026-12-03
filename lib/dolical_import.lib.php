@@ -56,19 +56,25 @@ function dolical_import_time_limit(): void
 }
 
 /**
- * Identifiers of the events of other agendas already in the agenda of a person, as owner or as participant
+ * Identifiers of the events of other agendas already in the agenda of a person, as owner or as participant, or in a
+ * team agenda
  *
- * @param  User  $owner Person
- * @return array        [uid => id of the event]
+ * @param  User  $owner    Person
+ * @param  int   $agendaId Team agenda instead of the person
+ * @return array           [uid => id of the event]
  */
-function dolical_import_known_uids(User $owner): array
+function dolical_import_known_uids(User $owner, int $agendaId = 0): array
 {
     global $db;
 
     $sql  = 'SELECT a.id, a.ref_ext FROM ' . MAIN_DB_PREFIX . 'actioncomm as a';
     $sql .= " WHERE a.ref_ext LIKE 'dav:%' AND a.entity IN (" . getEntity('agenda') . ')';
-    $sql .= ' AND (a.fk_user_action = ' . ((int) $owner->id);
-    $sql .= ' OR EXISTS (SELECT 1 FROM ' . MAIN_DB_PREFIX . "actioncomm_resources as r WHERE r.fk_actioncomm = a.id AND r.element_type = 'user' AND r.fk_element = " . ((int) $owner->id) . '))';
+    if ($agendaId > 0) {
+        $sql .= ' AND ' . dolical_team_agenda_sql([$agendaId]);
+    } else {
+        $sql .= ' AND (a.fk_user_action = ' . ((int) $owner->id);
+        $sql .= ' OR EXISTS (SELECT 1 FROM ' . MAIN_DB_PREFIX . "actioncomm_resources as r WHERE r.fk_actioncomm = a.id AND r.element_type = 'user' AND r.fk_element = " . ((int) $owner->id) . '))';
+    }
     $sql .= ' ORDER BY a.id';
 
     $known = [];
@@ -173,14 +179,17 @@ function dolical_import_complete(int $id, array $people, User $user): bool
  * found, rather than getting a copy of it : the copy showed the meeting twice for everyone in both. Only by whoever
  * may change that event, else the meeting is imported as before
  *
- * @param  string $uid    Identifier of the meeting, as kept (cut to the size of the field)
- * @param  User   $owner  Person whose agenda gets the meeting
- * @param  array  $read   From dolical_caldav_read()
- * @param  array  $people From dolical_caldav_people()
- * @param  User   $user   Person importing
- * @return int            Event joined, 0 when the meeting is not here or may not be changed
+ * A team agenda joins it the same way : the meeting goes in it, unless it is already in another team agenda
+ *
+ * @param  string $uid      Identifier of the meeting, as kept (cut to the size of the field)
+ * @param  User   $owner    Person whose agenda gets the meeting
+ * @param  array  $read     From dolical_caldav_read()
+ * @param  array  $people   From dolical_caldav_people()
+ * @param  User   $user     Person importing
+ * @param  int    $agendaId Team agenda that gets the meeting instead of the person
+ * @return int              Event joined, 0 when the meeting is not here or may not be changed
  */
-function dolical_import_join(string $uid, User $owner, array $read, array $people, User $user): int
+function dolical_import_join(string $uid, User $owner, array $read, array $people, User $user, int $agendaId = 0): int
 {
     if ($uid === '') {
         return 0;
@@ -188,6 +197,24 @@ function dolical_import_join(string $uid, User $owner, array $read, array $peopl
     $event = dolical_event_from_uid($uid, $user);
     if ($event === null || !dolical_can_edit_event($user, $event)) {
         return 0;
+    }
+
+    if ($agendaId > 0) {
+        // Already in a team agenda : this one when imported again, another one keeps it and this one gets a copy
+        $current = dolical_event_agenda((int) $event->id);
+        if ($current > 0 && $current !== $agendaId) {
+            return 0;
+        }
+        unset($people['answers']['user'][(int) $event->userownerid]);
+        $people['users'] = array_keys($people['answers']['user']);
+        dolical_import_complete((int) $event->id, $people, $user);
+        // Every date of its series goes in the team agenda
+        $ids = !empty($event->recurid) ? array_keys(dolical_series_occurrences($event)) : [(int) $event->id];
+        foreach ($current > 0 ? [] : $ids as $id) {
+            dolical_set_event_agenda((int) $id, $agendaId);
+        }
+
+        return (int) $event->id;
     }
 
     // The person among its people, with his answer when he is the one importing (as for a meeting created) ; its
@@ -208,16 +235,19 @@ function dolical_import_join(string $uid, User $owner, array $read, array $peopl
  * found by their address or their name and keep the answer they gave. An event already imported gets the people
  * and the third party found since
  *
- * @param  string $file  Path of the file
- * @param  User   $owner Person whose agenda gets the events
- * @param  User   $user  Person importing
- * @return array         ['key' => import key of the events created, 'events', 'series', 'dates', 'duplicates', 'linked',
- *                       'joined' (meetings of a colleague the person joined), 'ignored' => int, 'failed' => string[],
- *                       'unknown' => [address => number of meetings],
- *                       'truncated' => the most appointments read when the file held more, else 0], or
- *                       ['error' => message] when the file is not an agenda
+ * Into a team agenda, the events have no owner : nobody answers for it, its people are participants
+ *
+ * @param  string $file     Path of the file
+ * @param  User   $owner    Person whose agenda gets the events (the one importing for a team agenda)
+ * @param  User   $user     Person importing
+ * @param  int    $agendaId Team agenda that gets the events instead of the person
+ * @return array            ['key' => import key of the events created, 'events', 'series', 'dates', 'duplicates', 'linked',
+ *                          'joined' (meetings of a colleague the person joined), 'ignored' => int, 'failed' => string[],
+ *                          'unknown' => [address => number of meetings],
+ *                          'truncated' => the most appointments read when the file held more, else 0], or
+ *                          ['error' => message] when the file is not an agenda
  */
-function dolical_import_ics(string $file, User $owner, User $user): array
+function dolical_import_ics(string $file, User $owner, User $user, int $agendaId = 0): array
 {
     global $langs;
 
@@ -236,8 +266,9 @@ function dolical_import_ics(string $file, User $owner, User $user): array
     }
 
     $result = ['key' => dolical_import_new_key(), 'events' => 0, 'series' => 0, 'dates' => 0, 'duplicates' => 0, 'linked' => 0, 'joined' => 0, 'ignored' => 0, 'failed' => [], 'unknown' => [], 'truncated' => 0];
-    $owned  = array_fill_keys(array_filter([dol_strtolower((string) $owner->email), dol_strtolower((string) $owner->personal_email)]), true);
-    $known  = dolical_import_known_uids($owner);
+    // The addresses of the owner : none for a team agenda, whose guests are all people of the meeting
+    $owned  = $agendaId > 0 ? [] : array_fill_keys(array_filter([dol_strtolower((string) $owner->email), dol_strtolower((string) $owner->personal_email)]), true);
+    $known  = dolical_import_known_uids($owner, $agendaId);
     $ahead  = (new DateTimeImmutable('@' . dol_now()))->modify('+1 year')->getTimestamp();
     // At most so many appointments read from one file (DOLICAL_IMPORT_MAX_EVENTS) : the rest is left, and told
     $max    = getDolGlobalInt('DOLICAL_IMPORT_MAX_EVENTS', 5000);
@@ -253,7 +284,7 @@ function dolical_import_ics(string $file, User $owner, User $user): array
             break;
         }
         try {
-            $read = dolical_caldav_read($vcalendar->serialize(), (string) $owner->email);
+            $read = dolical_caldav_read($vcalendar->serialize(), $agendaId > 0 ? '' : (string) $owner->email);
         } catch (Exception $exception) {
             $result['ignored']++;
             continue;
@@ -264,11 +295,11 @@ function dolical_import_ics(string $file, User $owner, User $user): array
         }
 
         // The identifier kept as dolical_caldav_create() stores it, cut to the size of the field
-        $uri       = 'import-' . ((int) $owner->id) . '-' . md5($read['uid']) . '.ics';
+        $uri       = 'import-' . ($agendaId > 0 ? 't' . $agendaId : (int) $owner->id) . '-' . md5($read['uid']) . '.ics';
         $reference = explode('|', dol_trunc('dav:' . $uri . '|' . $read['uid'], 255, 'right', 'UTF-8', 1), 2);
         $uid       = (string) ($reference[1] ?? '');
 
-        $people = dolical_caldav_people($read['emails'], $user, (int) $owner->id, $read['names']);
+        $people = dolical_caldav_people($read['emails'], $user, $agendaId > 0 ? 0 : (int) $owner->id, $read['names']);
         foreach ($people['unknown'] as $email) {
             if (!isset($owned[$email])) {
                 $result['unknown'][$email] = ($result['unknown'][$email] ?? 0) + 1;
@@ -282,7 +313,7 @@ function dolical_import_ics(string $file, User $owner, User $user): array
             }
             continue;
         }
-        $joined = dolical_import_join($uid, $owner, $read, $people, $user);
+        $joined = dolical_import_join($uid, $owner, $read, $people, $user, $agendaId);
         if ($joined > 0) {
             $known[$uid] = $joined;
             $result['joined']++;
@@ -294,7 +325,7 @@ function dolical_import_ics(string $file, User $owner, User $user): array
         // A meeting of another agenda is no task : neither to do nor late once past
         $read['percent'] = -1;
         $read['extra']   = dolical_import_extra($read, $people, $owned);
-        $id              = dolical_caldav_create($user, $uri, $read, $owner, $until, $people);
+        $id              = dolical_caldav_create($user, $uri, $read, $owner, $until, $people, $agendaId);
         if ($id <= 0) {
             $label              = $read['label'] !== '' ? $read['label'] : $langs->transnoentities('DoliCalUntitled');
             $result['failed'][] = dol_print_date($read['start'], 'day') . ' – ' . dol_trunc($label, 80);
@@ -451,15 +482,18 @@ function dolical_import_tag(int $id, string $key): void
  * @param  User   $user   Current user
  * @param  string $key    One import only, with $author
  * @param  int    $author Person who made it
- * @return array          [['key', 'author', 'owner' => id, 'date', 'first', 'last' => timestamp, 'events' => meetings, 'dates' => int]]
+ * @return array          [['key', 'author', 'owner' => id, 'agenda' => team agenda (0 for a person), 'date', 'first',
+ *                        'last' => timestamp, 'events' => meetings, 'dates' => int]]
  */
 function dolical_import_list(User $user, string $key = '', int $author = 0): array
 {
     global $db;
 
-    $sql  = 'SELECT a.import_key, a.fk_user_author, MIN(a.fk_user_action) as owner, MIN(a.datec) as datec, MIN(a.datep) as first, MAX(a.datep) as last,';
+    $sql  = 'SELECT a.import_key, a.fk_user_author, MIN(a.fk_user_action) as owner, MIN(ag.fk_element) as agenda, MIN(a.datec) as datec, MIN(a.datep) as first, MAX(a.datep) as last,';
     $sql .= " COUNT(a.id) as dates, SUM(CASE WHEN a.ref_ext LIKE 'dav:import-%' THEN 1 ELSE 0 END) as events";
     $sql .= ' FROM ' . MAIN_DB_PREFIX . 'actioncomm as a';
+    // The team agenda the import filled, its events having no owner
+    $sql .= ' LEFT JOIN ' . MAIN_DB_PREFIX . "actioncomm_resources as ag ON ag.fk_actioncomm = a.id AND ag.element_type = '" . DOLICAL_AGENDA_RESOURCE . "'";
     $sql .= ' WHERE a.entity IN (' . getEntity('agenda') . ") AND a.import_key IS NOT NULL AND a.import_key <> ''";
     if ($key !== '') {
         $sql .= " AND a.import_key = '" . $db->escape($key) . "' AND a.fk_user_author = " . $author;
@@ -480,6 +514,7 @@ function dolical_import_list(User $user, string $key = '', int $author = 0): arr
             'key'    => (string) $obj->import_key,
             'author' => (int) $obj->fk_user_author,
             'owner'  => (int) $obj->owner,
+            'agenda' => (int) $obj->agenda,
             'date'   => $db->jdate($obj->datec),
             'first'  => $db->jdate($obj->first),
             'last'   => $db->jdate($obj->last),

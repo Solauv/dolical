@@ -19,6 +19,13 @@
   celui d'un collègue depuis la configuration, où chaque personne proposée a sa ligne. L'onglet « Modèle
   hebdomadaire » de la configuration disparaît, son ancienne adresse ouvre son propre modèle. Tant qu'une personne n'a
   pas enregistré le sien, elle garde les créneaux communs d'avant : rien ne change à la mise à jour.
+- Agendas d'équipe : des agendas qui n'appartiennent à personne (réunions d'équipe, salons, salle de réunion…), créés,
+  renommés, colorés et supprimés (avec leurs événements) sur la page *Agendas d'équipe*. Ils se cochent en tête de la
+  liste des agendas du calendrier, s'affichent comme celui d'un collègue, se choisissent dans le champ « Agenda » du
+  formulaire, reçoivent un événement glissé depuis la colonne d'une personne, un import `.ics` et se synchronisent sur
+  les téléphones. Leurs événements n'ont pas d'organisateur : les personnes ajoutées en sont les participants et les
+  voient dans leur propre agenda. Ils peuvent bloquer les créneaux de la prise de rendez-vous en ligne. Droits : ceux des
+  agendas des collègues. Nouvelle table `llx_dolical_agenda` : réactiver le module après la mise à jour.
 
 - Déposer dans le calendrier un élément glissé depuis la page ou depuis une autre fenêtre (double écran) : il ouvre le
   formulaire d'un nouvel événement à l'heure et pour la personne de la case, rempli de ce qu'il apporte (titre, type,

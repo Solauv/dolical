@@ -41,8 +41,9 @@ $billingIcons  = ['paid' => 'fas fa-check-circle', 'unpaid' => 'fas fa-hourglass
 ?>
 <div class="dolical-card" data-id="<?php echo $card['id']; ?>" data-can-edit="<?php echo $card['canEdit'] ? 1 : 0; ?>" data-invited="<?php echo (int) ($card['invitedCount'] ?? 0); ?>" data-series="<?php echo (int) $card['seriesSize']; ?>">
     <div class="dolical-card__header">
-        <span class="dolical-card__calendar">
+        <span class="dolical-card__calendar"<?php echo $card['owner']['team'] ? ' title="' . dol_escape_htmltag(dol_ucfirst($langs->transnoentities('DoliCalTeamAgenda'))) . '"' : ''; ?>>
             <span class="dolical-dot" data-color="<?php echo dol_escape_htmltag($card['owner']['color']); ?>"></span>
+            <?php echo $card['owner']['team'] ? '<i class="fas fa-users"></i>' : ''; ?>
             <?php echo dol_escape_htmltag($card['owner']['name']); ?>
         </span>
         <div class="dolical-card__tools">

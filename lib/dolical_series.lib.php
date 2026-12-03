@@ -29,13 +29,18 @@ require_once __DIR__ . '/dolical_reminder.lib.php';
 require_once __DIR__ . '/dolical_report.lib.php';
 
 /**
- * Values of an event in the shape of the form, so that a part of them can be changed and the event saved again
+ * Values of an event in the shape of the form, so that a part of them can be changed and the event saved again. An
+ * event of a team agenda keeps it (its key as owner), its people as participants, read from the database whatever
+ * owner ActionComm::fetch() guessed for it
  *
  * @param  ActionComm $event Event, resources loaded
  * @return array             Data of dolical_save_event()
  */
 function dolical_event_values(ActionComm $event): array
 {
+    $agendaId = dolical_event_agenda((int) $event->id);
+    $ownerId  = $agendaId > 0 ? 0 : (int) $event->userownerid;
+
     return [
         'label'        => (string) $event->label,
         'type_code'    => (string) $event->type_code,
@@ -45,8 +50,8 @@ function dolical_event_values(ActionComm $event): array
         'location'     => (string) $event->location,
         'percent'      => (int) $event->percentage,
         'busy'         => (int) $event->transparency,
-        'owner_id'     => (int) $event->userownerid,
-        'user_ids'     => array_values(array_diff(array_map('intval', array_keys($event->userassigned)), [(int) $event->userownerid])),
+        'owner_id'     => $agendaId > 0 ? dolical_agenda_key($agendaId) : $ownerId,
+        'user_ids'     => array_values(array_diff(array_map('intval', array_keys($event->userassigned)), [$ownerId])),
         'socid'        => (int) $event->socid,
         'contact_ids'  => array_values(array_unique(array_merge($event->contact_id > 0 ? [(int) $event->contact_id] : [], array_map('intval', array_keys($event->socpeopleassigned))))),
         'project_id'   => (int) $event->fk_project,

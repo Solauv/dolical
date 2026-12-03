@@ -372,12 +372,17 @@ function dolical_create_occurrences(ActionComm $model, array $occurrences, User 
     $links = array_filter(dolical_get_event_links($model), function ($link) {
         return !$link['primary'];
     });
+    // Every date of a series of a team agenda is in it, without owner
+    $agendaId = dolical_event_agenda((int) $model->id);
 
     $ids = [];
     foreach ($occurrences as $occurrence) {
         $copy = new ActionComm($db);
         if ($copy->fetch($model->id) <= 0) {
             break;
+        }
+        if ($agendaId > 0) {
+            $copy->userownerid = 0;
         }
         $copy->fetch_optionals();
         $copy->id     = 0;
@@ -404,6 +409,9 @@ function dolical_create_occurrences(ActionComm $model, array $occurrences, User 
         }
         foreach ($links as $link) {
             $copy->add_object_linked($link['element'], $link['id']);
+        }
+        if ($agendaId > 0) {
+            dolical_set_event_agenda((int) $id, $agendaId);
         }
         // create() writes the contacts without their answer : an answer given to the series holds for each date
         foreach ($model->socpeopleassigned as $contactId => $contact) {

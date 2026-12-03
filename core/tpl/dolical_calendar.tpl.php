@@ -21,7 +21,7 @@
  * \brief   Frame of the calendar : people and filters on the side, toolbar and grid, card and form shells.
  *
  * Rendered by dolical_print_calendar() (inherits its scope). Expects: $calendarConfig, $calendarUsers,
- * $calendarGroups, $eventTypes, $views, $langs, $user.
+ * $calendarGroups, $teamAgendas, $eventTypes, $views, $langs, $user.
  * The grid itself is drawn by js/modules/calendar.js from the events of ajax/events.php.
  */
 ?>
@@ -55,6 +55,32 @@
                             </select>
                         <?php endif; ?>
                     </div>
+                <?php endif; ?>
+                <?php // The team agendas first, few and above a list of people that may be long : checked, colored and searched the same way ?>
+                <?php $showTeams = !empty($teamAgendas) || dolical_can_manage_team_agendas($user); ?>
+                <?php if ($showTeams) : ?>
+                    <div class="dolical-picker__subtitle">
+                        <span><?php echo $langs->trans('DoliCalTeamAgendas'); ?></span>
+                        <?php if (dolical_can_manage_team_agendas($user)) : ?>
+                            <a class="dolical-picker__manage" href="<?php echo dol_buildpath('/dolical/view/dolical_agendas.php', 1); ?>" title="<?php echo dol_escape_htmltag($langs->trans('DoliCalTeamAgendasManage')); ?>" aria-label="<?php echo dol_escape_htmltag($langs->trans('DoliCalTeamAgendasManage')); ?>"><i class="fas fa-cog"></i></a>
+                        <?php endif; ?>
+                    </div>
+                    <ul class="dolical-picker__list dolical-picker__list--teams">
+                        <?php foreach ($teamAgendas as $teamAgenda) : ?>
+                            <li class="dolical-picker__item" data-name="<?php echo dol_escape_htmltag(dol_strtolower($teamAgenda['name'])); ?>">
+                                <label>
+                                    <input type="checkbox" class="dolical-picker__check" value="<?php echo $teamAgenda['id']; ?>">
+                                    <span class="dolical-picker__swatch" data-color="<?php echo dol_escape_htmltag($teamAgenda['color']); ?>"></span>
+                                    <span class="dolical-picker__name"><?php echo dol_escape_htmltag($teamAgenda['name']); ?></span>
+                                </label>
+                                <button type="button" class="dolical-picker__paint" data-person="<?php echo $teamAgenda['id']; ?>" title="<?php echo dol_escape_htmltag($langs->trans('DoliCalColorChange')); ?>" aria-label="<?php echo dol_escape_htmltag($langs->trans('DoliCalColorChange') . ' : ' . $teamAgenda['name']); ?>"><i class="fas fa-palette"></i></button>
+                            </li>
+                        <?php endforeach; ?>
+                    </ul>
+                    <?php if (empty($teamAgendas)) : ?>
+                        <a class="dolical-link dolical-picker__new-team" href="<?php echo dol_buildpath('/dolical/view/dolical_agendas.php', 1); ?>"><i class="fas fa-plus pictofixedwidth"></i><?php echo $langs->trans('DoliCalTeamAgendaNew'); ?></a>
+                    <?php endif; ?>
+                    <div class="dolical-picker__subtitle"><span><?php echo $langs->trans('DoliCalPeople'); ?></span></div>
                 <?php endif; ?>
                 <ul class="dolical-picker__list">
                     <?php foreach ($calendarUsers as $calendarUser) : ?>

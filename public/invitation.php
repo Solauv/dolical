@@ -116,8 +116,9 @@ if ($isPast && $validity > 0 && $lastStart + $validity * 86400 < dol_now()) {
 
 // The file adds the event to a calendar : nothing left to add once it is over
 if ($valid && !$isPast && GETPOSTINT('ics')) {
+    // Its owner, or the person who created an event of a team agenda
     $organizer = new User($db);
-    $organizer->fetch($event->userownerid);
+    $organizer->fetch(dolical_event_organizer_id($event));
     header('Content-Type: text/calendar; charset=utf-8');
     header('Content-Disposition: attachment; filename="invitation.ics"');
     echo dolical_build_ics($event, $organizer, dol_buildpath('/dolical/public/invitation.php', 3) . '?' . http_build_query($linkParams), dolical_invitation_sequence($event), 'PUBLISH', !empty($event->recurid) ? ['series' => true] : []);
@@ -136,9 +137,9 @@ if ($valid && $action === 'answer' && $_SERVER['REQUEST_METHOD'] === 'POST' && !
  */
 
 $organizerName = '';
-if ($valid && $event->userownerid > 0) {
+if ($valid && dolical_event_organizer_id($event) > 0) {
     $organizer = new User($db);
-    if ($organizer->fetch($event->userownerid) > 0) {
+    if ($organizer->fetch(dolical_event_organizer_id($event)) > 0) {
         $organizerName = $organizer->getFullName($langs);
     }
 }

@@ -21,7 +21,7 @@
  * \brief   Form of an event : creation, edition and duplication, inside the modal of the calendar.
  *
  * Rendered by ajax/event.php (inherits its scope). Expects: $event (null for a new event), $isNew, $formValues,
- * $calendarUsers, $eventTypes, $canAssignAll, $selectedContacts, $selectedThirdparty, $selectedProject,
+ * $calendarUsers, $teamAgendas, $eventTypes, $canAssignAll, $selectedContacts, $selectedThirdparty, $selectedProject,
  * $selectedElements, $eventFiles, $recurrenceChoices, $seriesSize, $reminderTypes, $reminder, $mailDates (dates of the
  * mail the event is planned from, see dolical_find_dates()), $formExtra (data of the module whose element was dropped),
  * $alreadyInvited (keys u<id> / c<id> of the people already invited by email), $langs, $db, $hookmanager.
@@ -168,14 +168,27 @@ $title = $isNew ? $langs->trans('DoliCalNewEvent') : $langs->trans('DoliCalEditE
                 </div>
             <?php endif; ?>
 
+            <?php // With team agendas, the field chooses the agenda of the event : a person, its organizer, or a team agenda ?>
+            <?php $ownerKey = (int) $formValues['owner_id']; ?>
             <div class="dolical-field">
-                <label for="dolical-owner"><i class="fas fa-crown pictofixedwidth"></i><?php echo $langs->trans('DoliCalOrganizer'); ?></label>
+                <label for="dolical-owner"><i class="<?php echo empty($teamAgendas) ? 'fas fa-crown' : 'far fa-calendar-alt'; ?> pictofixedwidth"></i><?php echo $langs->trans(empty($teamAgendas) ? 'DoliCalOrganizer' : 'DoliCalAgenda'); ?></label>
                 <select id="dolical-owner" name="owner_id" class="dolical-select"<?php echo $canAssignAll ? '' : ' disabled'; ?>>
+                    <?php if (!empty($teamAgendas)) : ?>
+                        <optgroup label="<?php echo dol_escape_htmltag($langs->trans('DoliCalPeople')); ?>">
+                    <?php endif; ?>
                     <?php foreach ($calendarUsers as $calendarUser) : ?>
-                        <option value="<?php echo $calendarUser['id']; ?>"<?php echo $calendarUser['id'] === (int) $formValues['owner_id'] ? ' selected' : ''; ?>><?php echo dol_escape_htmltag($calendarUser['name']); ?></option>
+                        <option value="<?php echo $calendarUser['id']; ?>"<?php echo $calendarUser['id'] === $ownerKey ? ' selected' : ''; ?>><?php echo dol_escape_htmltag($calendarUser['name']); ?></option>
                     <?php endforeach; ?>
-                    <?php if (!isset($calendarUsers[(int) $formValues['owner_id']]) && $formValues['owner_id'] > 0) : ?>
-                        <option value="<?php echo (int) $formValues['owner_id']; ?>" selected>#<?php echo (int) $formValues['owner_id']; ?></option>
+                    <?php if (!empty($teamAgendas)) : ?>
+                        </optgroup>
+                        <optgroup label="<?php echo dol_escape_htmltag($langs->trans('DoliCalTeamAgendas')); ?>">
+                            <?php foreach ($teamAgendas as $teamAgenda) : ?>
+                                <option value="<?php echo $teamAgenda['id']; ?>"<?php echo $teamAgenda['id'] === $ownerKey ? ' selected' : ''; ?>><?php echo dol_escape_htmltag($teamAgenda['name']); ?></option>
+                            <?php endforeach; ?>
+                        </optgroup>
+                    <?php endif; ?>
+                    <?php if (!isset($calendarUsers[$ownerKey]) && !isset($teamAgendas[$ownerKey]) && $ownerKey !== 0) : ?>
+                        <option value="<?php echo $ownerKey; ?>" selected><?php echo dol_escape_htmltag($ownerKey < 0 ? dolical_team_agenda_name(dolical_agenda_from_key($ownerKey)) : '#' . $ownerKey); ?></option>
                     <?php endif; ?>
                 </select>
             </div>

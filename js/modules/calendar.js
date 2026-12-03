@@ -572,15 +572,16 @@ window.dolical.calendar.dayHead = function(day) {
 };
 
 /**
- * Head of a column of a person.
+ * Head of a column of a person, or of a team agenda (negative key) : its avatar shows a group.
  *
- * @param   {Number} userId Person
+ * @param   {Number} userId Person, or key of a team agenda
  * @returns {String}
  */
 window.dolical.calendar.personHead = function(userId) {
   const U      = window.dolical.util;
   const person = window.dolical.calendar.usersById[userId] || {name: '#' + userId, initials: '?', color: '#94a3b8'};
-  return '<span class="ra-personhead"><span class="dolical-avatar dolical-avatar--small" style="--ra-color:' + person.color + '">' + U.esc(person.initials) + '</span>'
+  const avatar = person.team ? '<i class="fas fa-users"></i>' : U.esc(person.initials);
+  return '<span class="ra-personhead' + (person.team ? ' is-team' : '') + '"><span class="dolical-avatar dolical-avatar--small" style="--ra-color:' + person.color + '">' + avatar + '</span>'
     + '<span class="ra-personhead__name">' + U.esc(person.name) + '</span></span>';
 };
 

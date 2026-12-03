@@ -350,8 +350,9 @@ class ActionsDoliCal
         // Sent by the organizer of this event : another Dolibarr may number its events the same way
         $organizer = dol_strtolower(trim((string) ($parameters['organizer'] ?? '')));
         if ($organizer !== '') {
+            // Its owner, or the person who created an event of a team agenda
             $owner = new User($db);
-            if ($owner->fetch((int) $event->userownerid) <= 0 || dol_strtolower(trim((string) $owner->email)) !== $organizer) {
+            if ($owner->fetch(dolical_event_organizer_id($event)) <= 0 || dol_strtolower(trim((string) $owner->email)) !== $organizer) {
                 return 0;
             }
         }

@@ -96,7 +96,7 @@ $phoneModes = ['optional' => 'DoliCalBookingPhoneOptional', 'required' => 'DoliC
             <?php echo $head('planning'); ?>
             <?php echo $setting('DoliCalBookingEnable', $langs->trans('DoliCalBookingEnableHelp'), $switch('DOLICAL_BOOKING')); ?>
             <?php echo $setting('DoliCalBookingPeople', $langs->trans('DoliCalBookingPeopleHelp'), $form->multiselectarray('DOLICAL_BOOKING_USERS', dolical_booking_candidates(), dolical_booking_user_ids(), 0, 0, 'centpercent', 0, 0, '', '', $langs->trans('DoliCalBookingPeoplePlaceholder')), 'stacked'); ?>
-            <?php echo $setting('DoliCalBookingConflicts', $langs->trans('DoliCalBookingConflictsHelp'), $form->multiselectarray('DOLICAL_BOOKING_CONFLICT_USERS', dolical_booking_candidates(), dolical_booking_conflict_user_ids(), 0, 0, 'centpercent', 0, 0, '', '', $langs->trans('DoliCalBookingConflictsPlaceholder')), 'stacked'); ?>
+            <?php echo $setting('DoliCalBookingConflicts', $langs->trans('DoliCalBookingConflictsHelp'), $form->multiselectarray('DOLICAL_BOOKING_CONFLICT_USERS', dolical_booking_conflict_candidates(), dolical_booking_conflict_user_ids(), 0, 0, 'centpercent', 0, 0, '', '', $langs->trans('DoliCalBookingConflictsPlaceholder')), 'stacked'); ?>
             <?php
             // Each person has his own template : one line each, the people chosen above
             $templateRows = '';
