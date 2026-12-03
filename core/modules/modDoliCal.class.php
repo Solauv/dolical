@@ -206,10 +206,11 @@ class modDoliCal extends DolibarrModules
         // Boxes/Widgets
         $this->boxes = [];
 
-        // Cronjobs
+        // Cronjobs : labels are translation keys ("Key:langfile", translated on display), the core finds a job by its
+        // label and a translated one added a copy of the job at each activation in another language (Saturne#2006)
         $this->cronjobs = [
             0 => [
-                'label'         => $langs->transnoentities('DoliCalCronRemind'),
+                'label'         => 'DoliCalCronRemind:dolical@dolical',
                 'jobtype'       => 'method',
                 'class'         => '/dolical/class/dolicalcron.class.php',
                 'objectname'    => 'DoliCalCron',
@@ -225,7 +226,7 @@ class modDoliCal extends DolibarrModules
             // Every quarter of an hour : the reminder « an hour before » leaves within a few minutes of its moment ;
             // nothing is sent while the setup chooses no reminder
             1 => [
-                'label'         => $langs->transnoentities('DoliCalCronBookingRemind'),
+                'label'         => 'DoliCalCronBookingRemind:dolical@dolical',
                 'jobtype'       => 'method',
                 'class'         => '/dolical/class/dolicalcron.class.php',
                 'objectname'    => 'DoliCalCron',
@@ -479,6 +480,22 @@ class modDoliCal extends DolibarrModules
 
         // Permissions
         $this->remove($options);
+
+        // Jobs stored under a translated label take their key and lose their copies, before insert_cronjobs() looks for
+        // them : by the helper of Saturne when it is installed, DoliCal does not need it. Without the helper the labels
+        // stay translated : the key would add a copy of each job
+        if (!function_exists('saturne_migrate_cronjob_labels') && file_exists(dol_buildpath('/saturne/lib/dolibarr.lib.php'))) {
+            dol_include_once('/saturne/lib/dolibarr.lib.php');
+        }
+        if (function_exists('saturne_migrate_cronjob_labels')) {
+            if (saturne_migrate_cronjob_labels($this) < 0) {
+                return 0;
+            }
+        } else {
+            foreach ($this->cronjobs as $key => $cronjob) {
+                $this->cronjobs[$key]['label'] = $langs->transnoentities(preg_replace('/:.*$/', '', $cronjob['label']));
+            }
+        }
 
         return $this->_init([], $options);
     }

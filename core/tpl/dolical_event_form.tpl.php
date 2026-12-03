@@ -24,7 +24,7 @@
  * $calendarUsers, $teamAgendas, $eventTypes, $canAssignAll, $selectedContacts, $selectedThirdparty, $selectedProject,
  * $selectedElements, $eventFiles, $recurrenceChoices, $seriesSize, $reminderTypes, $reminder, $mailDates (dates of the
  * mail the event is planned from, see dolical_find_dates()), $formExtra (data of the module whose element was dropped),
- * $langs, $db, $hookmanager.
+ * $alreadyInvited (keys u<id> / c<id> of the people already invited by email), $langs, $db, $hookmanager.
  * Dates are written in the format of the HTML date inputs, the JavaScript sends them back as timestamps.
  */
 
@@ -312,16 +312,25 @@ $title = $isNew ? $langs->trans('DoliCalNewEvent') : $langs->trans('DoliCalEditE
                 </div>
             <?php endif; ?>
 
-            <div class="dolical-field dolical-field--wide dolical-form__notify">
-                <?php // A switch, as the one of the reminder : both turn a sending on or off ?>
-                <label class="dolical-switch">
-                    <input type="checkbox" name="notify" value="1">
-                    <span class="dolical-switch__track"></span>
-                    <i class="far fa-paper-plane"></i>
-                    <span><?php echo $langs->trans('DoliCalNotifyParticipants'); ?></span>
-                </label>
-                <span class="dolical-field__help"><?php echo $langs->trans('DoliCalNotifyParticipantsHelp'); ?></span>
+            <?php // Nobody is written to without being ticked : one box for each person of the form not invited yet, none ticked (js : eventform.renderInvites) ?>
+            <div class="dolical-field dolical-field--wide dolical-form__invite" data-invited="<?php echo dol_escape_htmltag(implode(',', $alreadyInvited)); ?>" hidden>
+                <span class="dolical-form__invite-title"><i class="far fa-paper-plane"></i><?php echo $langs->trans('DoliCalInviteByEmail'); ?></span>
+                <div class="dolical-form__invite-list" data-no-email="<?php echo dol_escape_htmltag($langs->transnoentities('DoliCalNoEmail')); ?>"></div>
+                <span class="dolical-field__help"><?php echo $langs->trans('DoliCalInviteByEmailHelp'); ?></span>
             </div>
+
+            <?php if (!empty($alreadyInvited)) : ?>
+                <div class="dolical-field dolical-field--wide dolical-form__notify">
+                    <?php // A switch, as the one of the reminder : both turn a sending on or off ?>
+                    <label class="dolical-switch">
+                        <input type="checkbox" name="notify" value="1">
+                        <span class="dolical-switch__track"></span>
+                        <i class="far fa-envelope"></i>
+                        <span><?php echo $langs->trans('DoliCalNotifyParticipants', count($alreadyInvited)); ?></span>
+                    </label>
+                    <span class="dolical-field__help"><?php echo $langs->trans('DoliCalNotifyParticipantsHelp'); ?></span>
+                </div>
+            <?php endif; ?>
 
             <?php
             // The fields of the other modules, sent with the form (action 'save') : $action is 'create' or 'edit', as on

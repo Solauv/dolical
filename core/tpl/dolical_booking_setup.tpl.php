@@ -21,7 +21,7 @@
  * \brief   Setup of the online booking : a card for each section of the appointments of Nextcloud, the sections listed
  *          on the side, the save button always in sight.
  *
- * Rendered by admin/booking.php (inherits its scope). Expects: $switches, $numbers, $form, $slotCount, $slotDays,
+ * Rendered by admin/booking.php (inherits its scope). Expects: $switches, $numbers, $form, $templates,
  * $links, $permissionToWrite, $langs.
  */
 
@@ -98,8 +98,18 @@ $phoneModes = ['optional' => 'DoliCalBookingPhoneOptional', 'required' => 'DoliC
             <?php echo $setting('DoliCalBookingPeople', $langs->trans('DoliCalBookingPeopleHelp'), $form->multiselectarray('DOLICAL_BOOKING_USERS', dolical_booking_candidates(), dolical_booking_user_ids(), 0, 0, 'centpercent', 0, 0, '', '', $langs->trans('DoliCalBookingPeoplePlaceholder')), 'stacked'); ?>
             <?php echo $setting('DoliCalBookingConflicts', $langs->trans('DoliCalBookingConflictsHelp'), $form->multiselectarray('DOLICAL_BOOKING_CONFLICT_USERS', dolical_booking_conflict_candidates(), dolical_booking_conflict_user_ids(), 0, 0, 'centpercent', 0, 0, '', '', $langs->trans('DoliCalBookingConflictsPlaceholder')), 'stacked'); ?>
             <?php
-            $summary = $slotCount > 0 ? dol_escape_htmltag($langs->transnoentities('DoliCalBookingTemplateSummary', $slotCount, $slotDays)) : '<span class="dolical-setting__warning">' . $langs->trans('DoliCalBookingTemplateEmpty') . '</span>';
-            echo $setting('DoliCalTemplate', $summary, '<a class="dolical-btn" href="' . dol_buildpath('/dolical/admin/booking_template.php', 1) . '"><i class="far fa-calendar-alt"></i>' . $langs->trans('DoliCalBookingTemplateEdit') . '</a>');
+            // Each person has his own template : one line each, the people chosen above
+            $templateRows = '';
+            foreach ($templates as $row) {
+                $templateRows .= '<div class="dolical-setting__person"><span class="dolical-setting__value">' . dol_escape_htmltag($row['name']) . '</span>';
+                $templateRows .= $row['summary'] !== '' ? '<span>' . dol_escape_htmltag($row['summary']) . '</span>' : '<span class="dolical-setting__warning">' . $langs->trans('DoliCalBookingTemplateNone') . '</span>';
+                $templateRows .= $row['edit'] !== '' ? '<a class="dolical-btn dolical-btn--small" href="' . dol_escape_htmltag($row['edit']) . '"><i class="far fa-calendar-alt"></i>' . $langs->trans('DoliCalBookingTemplateEdit') . '</a>' : '';
+                $templateRows .= '</div>';
+            }
+            if ($templateRows === '') {
+                $templateRows = '<span class="dolical-setting__help">' . $langs->trans('DoliCalBookingTemplateNoPeople') . '</span>';
+            }
+            echo $setting('DoliCalTemplate', $langs->trans('DoliCalBookingTemplatePerPerson'), '<div class="dolical-setting__people">' . $templateRows . '</div>', 'stacked');
             ?>
             <?php echo $setting('DoliCalBookingDuration', $langs->trans('DoliCalBookingDurationHelp'), $number('DOLICAL_BOOKING_DURATION', 'DoliCalBookingMinutes')); ?>
             <?php echo $setting('DoliCalBookingBuffers', $langs->trans('DoliCalBookingBuffersHelp'), '<span class="dolical-setting__pair"><span>' . $langs->trans('DoliCalBookingBufferBefore') . '</span>' . $number('DOLICAL_BOOKING_BUFFER_BEFORE', 'DoliCalBookingMinutes') . '<span>' . $langs->trans('DoliCalBookingBufferAfter') . '</span>' . $number('DOLICAL_BOOKING_BUFFER_AFTER', 'DoliCalBookingMinutes') . '</span>'); ?>
@@ -217,6 +227,9 @@ $phoneModes = ['optional' => 'DoliCalBookingPhoneOptional', 'required' => 'DoliC
                         <span class="nowraponall">
                             <button type="button" class="dolical-icon-btn dolical-copy" data-copy="<?php echo dol_escape_htmltag($link['url']); ?>" title="<?php echo dol_escape_htmltag($langs->trans('DoliCalCopy')); ?>"><i class="far fa-copy"></i></button>
                             <a class="dolical-icon-btn" href="<?php echo dol_escape_htmltag($link['url']); ?>" target="_blank" rel="noopener" title="<?php echo dol_escape_htmltag($langs->trans('DoliCalBookingMineOpen')); ?>"><i class="fas fa-external-link-alt"></i></a>
+                            <?php if ($link['slots'] !== '') : ?>
+                                <a class="dolical-icon-btn" href="<?php echo dol_escape_htmltag($link['slots']); ?>" title="<?php echo dol_escape_htmltag($langs->trans('DoliCalBookingEditSlots')); ?>"><i class="far fa-calendar-alt"></i></a>
+                            <?php endif; ?>
                             <?php if ($link['edit'] !== '') : ?>
                                 <a class="dolical-icon-btn" href="<?php echo dol_escape_htmltag($link['edit']); ?>" title="<?php echo dol_escape_htmltag($langs->trans('DoliCalBookingEditTexts')); ?>"><i class="fas fa-pen"></i></a>
                             <?php endif; ?>

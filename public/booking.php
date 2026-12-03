@@ -253,7 +253,7 @@ if ($showScreen === 'slots') {
         }
         $hasSlot   = $countSlots($days) > 0;
         $weekStart = dolical_booking_week_start($week);
-        $openDays  = dolical_booking_days();
+        $openDays  = dolical_booking_days($userId);
         $firstOpen = dolical_booking_window()[0];
     }
 }

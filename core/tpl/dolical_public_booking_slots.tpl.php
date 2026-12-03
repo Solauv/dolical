@@ -66,7 +66,7 @@ $formTitle = dolical_booking_text('DOLICAL_BOOKING_FORM_TITLE', $userId);
                 <div class="dolical-booking-who__meta">
                     <?php
                     // The length when every slot of the template has the same, the place and the phone of the setup
-                    $lengths  = dolical_booking_template_lengths();
+                    $lengths  = dolical_booking_template_lengths($userId);
                     $location = dolical_booking_text('DOLICAL_BOOKING_LOCATION');
                     $phone    = dolical_booking_text('DOLICAL_BOOKING_PHONE');
                     ?>

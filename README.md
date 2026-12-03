@@ -54,9 +54,11 @@ Un agenda qui n'appartient à personne : réunions d'équipe, salons, congés de
 
 - Dans le formulaire, on choisit un contact ou on **tape une adresse e-mail** (« Jean Dupont <jean@exemple.fr> ») :
   le contact est retrouvé, ou créé et rattaché au tiers de l'événement.
-- Case « Envoyer les invitations par e-mail » (cochée d'office dès qu'on ajoute quelqu'un ou qu'on change la date ou
-  le lieu) : les nouveaux participants reçoivent l'invitation, et tous reçoivent une « Modification » si la date ou
-  le lieu change. Bouton « Inviter » et envoi par personne sur la carte. Une même personne ne reçoit pas deux fois
+- Rien ne part tout seul : ajouter un collègue ou un contact ne lui écrit pas. Le formulaire montre une case par
+  personne pas encore invitée, aucune cochée : seules les personnes cochées reçoivent l'invitation. Pour celles qui
+  l'ont déjà, l'interrupteur « Prévenir les invités de ce changement » (jamais activé d'office) envoie une
+  « Modification » si la date, le lieu ou le lien de visio change, et l'annulation à celles qu'on retire.
+  Bouton « Inviter » et envoi par personne sur la carte. Une même personne ne reçoit pas deux fois
   l'invitation ou la relance d'un événement en 10 minutes, et les envois sont limités par heure (voir *Limites*).
 - L'e-mail contient un bouton vers une **page publique sans compte** (Oui / Peut-être / Non) et un fichier `.ics`
   pour l'ajouter à Outlook, Gmail ou Apple Calendrier. Le lien est signé avec la clé de l'instance, pour une personne
@@ -64,7 +66,8 @@ Un agenda qui n'appartient à personne : réunions d'équipe, salons, congés de
   30 jours après (réglable), le lien n'est plus valable.
 - La réponse s'enregistre dans le champ natif `answer_status`, l'organisateur reçoit un e-mail (réglable), au plus un
   toutes les 10 minutes pour une même personne qui changerait sa réponse.
-- **Annulation** : supprimer l'événement, ou en retirer quelqu'un avec la case cochée, envoie un e-mail « Annulé » et
+- **Annulation** : supprimer l'événement, ou en retirer une personne invitée avec « Prévenir les invités de ce
+  changement » activé, envoie un e-mail « Annulé » et
   un `.ics` d'annulation qui retire l'événement de l'agenda des personnes invitées.
 - **Relance** : bouton « Relancer (N) » sur la carte pour les invités sans réponse, et relance automatique optionnelle
   quelques jours avant (tâche planifiée « Relance des invités DoliCal », une seule fois par personne).
@@ -207,12 +210,23 @@ Ouverte dans la fenêtre d'une autre page du même site (iframe), elle la prévi
 de DoliCal les adresses de cette page pour créer un rendez-vous (tiers, contacts, projet et documents reconnus sur le
 mail ouvert) et ouvrir un rendez-vous, et celle du calendrier pour tout voir. Rien n'est appelé sans cette application.
 
+**Ce que la messagerie sait faire** : ses hooks reçoivent `capabilities`, la liste de ce qu'elle sait faire. DoliCal
+s'y adapte, jamais à son numéro de version ; une messagerie plus ancienne n'en donne aucun et garde le fonctionnement
+d'avant :
+
+- `agenda_create` : son « Créer > Événement » ouvre déjà cette page et relie le rendez-vous enregistré au mail ;
+  l'action « Planifier un rendez-vous » n'est plus proposée, ce serait un second bouton pour la même chose ;
+- `widgets` : le widget « Rendez-vous » (hook `inboxWidgets`) prend la place du bloc du même nom dans le bandeau.
+
 **Planifier un rendez-vous depuis un mail** : avec le hook `inboxMailActions`, le mail ouvert reçoit l'action
 « Planifier un rendez-vous ». Elle ouvre cette page avec le sujet du mail en titre (sans « Re: », « TR: »…), ses
 correspondants en contacts (le contact de l'adresse s'il existe et qu'on peut le voir, sinon un nouveau contact
-proposé, créé à l'enregistrement) et le Message-ID du mail gardé sur l'événement (`email_msgid`). Le sujet, les
-adresses et le Message-ID arrivent après le `#` de l'adresse, que le navigateur n'envoie jamais au serveur, puis
-partent au formulaire par POST : ils ne sont écrits dans aucun journal du serveur web.
+proposé, créé à l'enregistrement) et le Message-ID du mail gardé sur l'événement (`email_msgid`). L'adresse porte
+seulement un jeton du mail (`inboxctx`, à usage unique) : la page lit le sujet, les adresses et le Message-ID auprès
+de la messagerie, avec les droits de l'utilisateur, puis les passe au formulaire par POST. Ils ne sont écrits ni dans
+l'adresse, ni dans l'historique du navigateur, ni dans les journaux du serveur web. Une messagerie sans ce jeton les
+donne après le `#` de l'adresse, que le navigateur n'envoie jamais au serveur. La même page, ouverte par le
+« Créer > Événement » de la messagerie, reçoit le jeton de la même façon.
 
 **Invitations lues dans la messagerie** : avec le hook `inboxInviteEvent`, une invitation envoyée par DoliCal à un
 utilisateur déjà participant est reconnue par son identifiant (`dolical-<entité>-<id>@<hôte>`, une série, ou
@@ -224,6 +238,12 @@ l'invitation (réponse native, trace, organisateur prévenu).
 « Rendez-vous » quand le tiers reconnu en a : le prochain, le dernier, et « Compte-rendu attendu » quand le dernier,
 fini depuis moins de 30 jours, n'en a pas (le bouton ouvre sa fiche pour l'écrire). Seulement les rendez-vous que
 l'utilisateur peut lire ; aucun bloc sans rendez-vous. Résumé lu par `ajax/meetings.php` (lecture seule).
+
+**Widget « Rendez-vous »** : avec le hook `inboxWidgets`, la messagerie qui sait placer des widgets propose le même
+résumé en widget (modèle « action » : une ligne par rendez-vous avec son jour et son titre, qui ouvre sa fiche, et le
+bouton « Écrire le compte-rendu » quand il est attendu). Il s'affiche de lui-même, comme le bloc, et le remplace dans
+les dispositions qui le contenaient ; absent quand le mail n'a pas de tiers ou pas de rendez-vous avec lui. Lu par
+`ajax/meetings.php?format=widget`.
 
 ## Prise de rendez-vous en ligne
 
@@ -253,7 +273,10 @@ Nextcloud.
   - *Rappels* : rappels au client et leur texte en plus ;
   - *Visioconférence* : lien de visio commun, ou une salle Jitsi par rendez-vous ;
   - *Avancé* : modèle du titre de l'événement, page de redirection après réservation.
-- **Modèle hebdomadaire** : les créneaux proposés chaque jour, posés dans une semaine type comme sur Nextcloud :
+- **Modèle hebdomadaire, propre à chaque personne** : les créneaux qu'elle propose chaque jour, posés dans une semaine
+  type comme sur Nextcloud. Chacun règle le sien depuis « Ma page de prise de rendez-vous » (carte « Vos créneaux ») ;
+  l'administrateur règle celui d'un collègue depuis la configuration (une ligne par personne proposée, ou l'icône
+  calendrier à côté de son lien) :
   - glisser dans une journée crée un créneau, un clic en crée un de la durée par défaut ;
   - un créneau se déplace (aussi vers un autre jour) et s'étire à la souris ; clic ou clic droit pour changer ses
     heures ou le supprimer ;
@@ -261,8 +284,9 @@ Nextcloud.
     jours ou la vide ;
   - deux créneaux d'un même jour ne se chevauchent pas.
 
-Une configuration enregistrée avant le modèle (jours cochés et plages horaires) est lue comme un modèle : les plages
-découpées à la durée choisie, jusqu'au premier enregistrement du modèle.
+Tant qu'une personne n'a pas enregistré le sien, elle a les créneaux communs d'avant (le modèle commun à tous, ou à
+défaut les jours cochés et plages horaires découpés à la durée choisie, ou du lundi au vendredi 9 h – 12 h, 14 h –
+18 h). L'ancienne adresse `admin/booking_template.php` ouvre son propre modèle.
 
 Le titre de la page, la présentation et le titre des créneaux sont communs, et **chaque personne peut écrire les
 siens** sur « Ma page de prise de rendez-vous » (sous la liste des agendas : son lien à copier, ses textes, les textes
@@ -297,7 +321,7 @@ emojis sont gardés, même sur une base en latin1 : ils sont enregistrés en ent
   ou une salle Jitsi nouvelle par rendez-vous (au nom de la page et de la date, suivie d'une partie aléatoire) quand la
   configuration le demande. Il est mis sur chaque rendez-vous pris et envoyé dans la confirmation (« Rejoindre la
   visio », et dans le `.ics`). Pour un seul rendez-vous, le champ « Lien de visio » du formulaire le change :
-  enregistré avec « Envoyer les invitations par e-mail » coché, le client reçoit l'e-mail « Lien de la visio ».
+  enregistré avec « Prévenir les invités de ce changement » activé, le client reçoit l'e-mail « Lien de la visio ».
 - **Annulation par le client** : l'événement est supprimé, le créneau se libère, la personne est prévenue, le client
   reçoit le `.ics` qui retire le rendez-vous de son agenda, et une trace reste dans l'historique du contact.
 - **Protections** :
@@ -328,7 +352,7 @@ emojis sont gardés, même sur une base en latin1 : ils sont enregistrés en ent
 | Rendez-vous pris en ligne | `llx_actioncomm.ref_ext` = `dolical-booking` ; le client est un contact natif |
 | Textes de la page d'une personne | paramètres utilisateur `DOLICAL_BOOKING_TITLE`, `_INTRO`, `_FORM_TITLE` (communs : constantes du même nom) |
 | Lien de visio d'une personne | paramètre utilisateur `DOLICAL_BOOKING_VISIO` (commun : constante du même nom) |
-| Modèle hebdomadaire des créneaux | constante `DOLICAL_BOOKING_SLOTS` : `{"<jour ISO>": [[début en minutes, durée en minutes], …]}` |
+| Modèle hebdomadaire des créneaux | paramètre utilisateur `DOLICAL_BOOKING_SLOTS` : `{"<jour ISO>": [[début en minutes, durée en minutes], …]}` (`{}` : aucun créneau) ; sans lui, la constante du même nom d'avant |
 | Agendas qui bloquent les créneaux | constante `DOLICAL_BOOKING_CONFLICT_USERS` (tout le monde) et paramètre utilisateur du même nom (une personne) : ids d'utilisateurs séparés par des virgules, un agenda d'équipe par l'opposé de son id |
 | Réglages de la prise de rendez-vous | constantes `DOLICAL_BOOKING_*` de l'entité ; textes en entités numériques pour les emojis |
 | Lien court d'une page (avec Saturne) | table de Saturne `llx_saturne_object_redirection` |

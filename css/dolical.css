@@ -1056,6 +1056,48 @@ button.dolical-card__invite-all {
   padding-left: 46px;
 }
 
+/* The people to invite : one box each, none ticked */
+.dolical-field.dolical-form__invite {
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px solid #eaf4f9;
+  border-radius: 10px;
+  background: #f2f9fc;
+}
+.dolical-field.dolical-form__invite[hidden] {
+  display: none;
+}
+.dolical-form__invite-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #2d3748;
+  font-size: 13px;
+  font-weight: 600;
+}
+.dolical-form__invite-title i {
+  color: #63acc9;
+}
+/* One person a line : the address reads with its name */
+.dolical-form__invite-list {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+.dolical-form__invitee {
+  max-width: 100%;
+}
+.dolical-form__invitee > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dolical-form__invitee.is-disabled {
+  cursor: default;
+  opacity: .6;
+}
+
 .dolical-form__arrow {
   color: #718096;
 }
@@ -2950,6 +2992,16 @@ a.dolical-booking-mine__back {
   font-weight: 600;
 }
 
+/* His weekly template in a few words, and the button to change it */
+.dolical-booking-mine__slots {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  font-weight: 600;
+}
+
 .dolical-booking-texts {
   display: flex;
   flex-direction: column;
@@ -3612,6 +3664,10 @@ code.dolical-sync__value {
   background: #f3faf5;
   color: #2f855a;
 }
+.dolical-sync__notice.dolical-sync__notice--info {
+  background: #eef6fa;
+  color: #2c6e8a;
+}
 
 /* Synchronization password : shown once, large enough to be typed on a phone */
 .dolical-sync__secret {
@@ -3927,10 +3983,17 @@ button.dolical-icon-btn.dolical-form__close {
   display: none;
 }
 
-/* Weekly template of the online booking (admin/booking_template.php), as the one of the appointments of Nextcloud :
-   the frame, the toolbar and the week of the calendar, the slots drawn as its events */
+/* Weekly template of the online booking of a person (view/dolical_booking_template.php), as the one of the
+   appointments of Nextcloud : the frame, the toolbar and the week of the calendar, the slots drawn as its events */
+.dolical-booking-template {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px 0 24px;
+  font-size: 14px;
+}
+
 .dolical-template-main {
-  margin-top: 8px;
   color: #2d3748;
   font-size: 13.5px;
 }
@@ -4310,6 +4373,24 @@ button.dolical-template__menuitem.is-danger i {
 
 .dolical-setting__warning {
   color: #b7791f;
+}
+
+/* The weekly template of each person offered : his name, his slots, the button to change them */
+.dolical-setting__people {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+.dolical-setting__person {
+  display: grid;
+  grid-template-columns: minmax(140px, 220px) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 16px;
+  padding: 6px 0;
+  color: #4a5568;
+}
+.dolical-setting__person + .dolical-setting__person {
+  border-top: 1px dashed #edf2f7;
 }
 
 .dolical-setup__grid {

@@ -37,6 +37,7 @@ if (file_exists('../dolical.main.inc.php')) {
     die('Include of dolical main fails');
 }
 
+require_once DOL_DOCUMENT_ROOT . '/core/lib/functions2.lib.php'; // dol_set_user_param()
 require_once __DIR__ . '/../lib/dolical_event.lib.php';
 require_once __DIR__ . '/../lib/dolical_invitation.lib.php';
 require_once __DIR__ . '/../lib/dolical_series.lib.php';
@@ -353,6 +354,15 @@ if ($view === 'form') {
         }
     }
 
+    // The people already invited by email : the form offers to invite the others only, and to tell these ones the
+    // changes (js : eventform.renderInvites)
+    $alreadyInvited = [];
+    if ($event !== null) {
+        foreach (dolical_invited_only(dolical_invitation_recipients($event), dolical_invitation_history($event)) as $recipient) {
+            $alreadyInvited[] = $recipient['kind'] . $recipient['id'];
+        }
+    }
+
     // The data of the module whose element was dropped (js : calendar.drop), for its fields in the form (hook
     // formObjectOptions, $parameters['extra']) : the module checks them as anything sent by the browser
     $formExtra = GETPOST('extra', 'none');
@@ -433,23 +443,30 @@ if ($action === 'save') {
 
     // People typed as an email become contacts, found or created ; the ones created here go again if the event is
     // refused in the end
-    $contactErrors   = [];
-    $createdContacts = [];
-    $contactIds      = dolical_resolve_contacts(GETPOST('contact_ids', 'array:alphanohtml'), GETPOSTINT('socid'), $user, $contactErrors, $createdContacts);
+    $contactErrors    = [];
+    $createdContacts  = [];
+    $resolvedContacts = [];
+    $contactIds       = dolical_resolve_contacts(GETPOST('contact_ids', 'array:alphanohtml'), GETPOSTINT('socid'), $user, $contactErrors, $createdContacts, $resolvedContacts);
     if (!empty($contactErrors)) {
         dolical_delete_new_contacts($createdContacts, $user);
         dolical_json_exit(['success' => false, 'error' => implode(' ', $contactErrors)]);
     }
 
-    // What the invitations compare with : who was already there, and when and where it took place
-    $isNew          = empty($event->id);
-    $previousPeople = [];
-    foreach (array_keys($event->userassigned) as $userId) {
-        $previousPeople['u' . $userId] = true;
+    // The people ticked in the form, the only ones invited : adding someone to the event never writes to him by
+    // itself. A person typed as an email is ticked by the value of the field, his contact is known now
+    $inviteKeys = [];
+    foreach (GETPOST('invite', 'array:alphanohtml') as $value) {
+        $value = (string) $value;
+        if (preg_match('/^[uc]\d+$/', $value)) {
+            $inviteKeys[$value] = true;
+        } elseif (isset($resolvedContacts[$value])) {
+            $inviteKeys['c' . $resolvedContacts[$value]] = true;
+        }
     }
-    foreach (array_keys($event->socpeopleassigned) as $contactId) {
-        $previousPeople['c' . $contactId] = true;
-    }
+    $notify = GETPOSTINT('notify') > 0;
+
+    // What the invitations compare with : when and where it took place
+    $isNew         = empty($event->id);
     $previousPlace = [(int) $event->datep, (int) $event->datef, (int) $event->fulldayevent, trim((string) $event->location), dolical_get_visio($event)];
     // The people invited by email before the change : the ones removed have to be told
     $previouslyInvited = $isNew ? [] : dolical_invited_only(dolical_invitation_recipients($event), dolical_invitation_history($event));
@@ -553,10 +570,10 @@ if ($action === 'save') {
         $uploadErrors = dolical_pull_event_messages();
     }
 
-    // Mails : the newcomers are invited ; when the date or the place changed, the people already invited get the
-    // change ; the people removed after their invitation get the cancellation, the event leaves their calendar
+    // Mails : the people ticked are invited ; when the user chose to tell the people already invited, they get the
+    // change of the date or of the place, and the ones removed get the cancellation, the event leaves their calendar
     $mail = ['sent' => 0, 'cancelled' => 0, 'errors' => []];
-    if (GETPOSTINT('notify')) {
+    if ($notify || !empty($inviteKeys)) {
         $event->fetch($result);
         // A series is sent once, from its first date, with its rule ; one date of it as an exception of the series
         $mailEvent   = $event;
@@ -583,16 +600,17 @@ if ($action === 'save') {
             return $recipient['kind'] . $recipient['id'];
         }, $previouslyInvited);
 
-        $toUpdate = $changed ? array_values(array_filter($current, function ($recipient) use ($invitedKeys) {
+        $toUpdate = $notify && $changed ? array_values(array_filter($current, function ($recipient) use ($invitedKeys) {
             return in_array($recipient['kind'] . $recipient['id'], $invitedKeys, true);
         })) : [];
-        $toInvite = array_values(array_filter($current, function ($recipient) use ($changed, $invitedKeys, $previousPeople) {
+        // A person already invited is not invited twice : the change, if any, is his mail
+        $toInvite = array_values(array_filter($current, function ($recipient) use ($inviteKeys, $invitedKeys) {
             $key = $recipient['kind'] . $recipient['id'];
-            return $changed ? !in_array($key, $invitedKeys, true) : !isset($previousPeople[$key]);
+            return isset($inviteKeys[$key]) && !in_array($key, $invitedKeys, true);
         }));
-        $toCancel = array_values(array_filter($previouslyInvited, function ($recipient) use ($currentKeys) {
+        $toCancel = $notify ? array_values(array_filter($previouslyInvited, function ($recipient) use ($currentKeys) {
             return !in_array($recipient['kind'] . $recipient['id'], $currentKeys, true);
-        }));
+        })) : [];
 
         foreach (['update' => $toUpdate, 'invitation' => $toInvite, 'cancel' => $toCancel] as $mode => $recipients) {
             // The people typed in the form are written to within the hourly limits ; a cancellation only goes to
@@ -605,20 +623,23 @@ if ($action === 'save') {
             $mail['errors']    = array_merge($mail['errors'], $sending['errors']);
         }
 
-        // The other dates are invitations too, each with its own date
-        foreach ($extraIds as $extraId) {
+        // The other dates are invitations too, each with its own date, to the same people ticked
+        foreach ($inviteKeys ? $extraIds : [] as $extraId) {
             $extraEvent = new ActionComm($db);
             if ($extraEvent->fetch($extraId) <= 0) {
                 continue;
             }
-            $recipients     = dolical_throttle_recipients($extraEvent, $user, dolical_invitation_recipients($extraEvent), false, $mail['errors']);
+            $ticked         = array_values(array_filter(dolical_invitation_recipients($extraEvent), function ($recipient) use ($inviteKeys) {
+                return isset($inviteKeys[$recipient['kind'] . $recipient['id']]);
+            }));
+            $recipients     = dolical_throttle_recipients($extraEvent, $user, $ticked, false, $mail['errors']);
             $sending        = dolical_send_invitations($extraEvent, $user, $recipients, 'invitation');
             $mail['sent']  += $sending['sent'];
             $mail['errors'] = array_merge($mail['errors'], $sending['errors']);
         }
 
         // Cut in two : the dates before keep the old series, which now ends sooner
-        if ($saved['oldSeriesFirst'] > 0) {
+        if ($notify && $saved['oldSeriesFirst'] > 0) {
             $oldSeries = new ActionComm($db);
             if ($oldSeries->fetch($saved['oldSeriesFirst']) > 0) {
                 $sending        = dolical_send_invitations($oldSeries, $user, dolical_invited_only(dolical_invitation_recipients($oldSeries), dolical_invitation_history($oldSeries)), 'update', ['series' => true]);

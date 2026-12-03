@@ -1464,9 +1464,11 @@ function dolical_clean_msgid(string $value): string
  * @param  array  $errors Errors, filled
  * @param  array  $created Ids of the contacts created by this call, filled : the caller removes them when the event is
  *                         refused in the end
+ * @param  array  $resolved Contact of each value, filled [value => id] : a person typed as an email is invited by the
+ *                         value the form sent for him
  * @return int[]          Ids of contacts
  */
-function dolical_resolve_contacts(array $values, int $socid, User $user, array &$errors, array &$created = []): array
+function dolical_resolve_contacts(array $values, int $socid, User $user, array &$errors, array &$created = [], array &$resolved = []): array
 {
     global $db, $langs;
 
@@ -1480,7 +1482,8 @@ function dolical_resolve_contacts(array $values, int $socid, User $user, array &
     foreach ($values as $value) {
         $value = (string) $value;
         if (preg_match('/^\d+$/', $value)) {
-            $ids[] = (int) $value;
+            $ids[]            = (int) $value;
+            $resolved[$value] = (int) $value;
             continue;
         }
         if (strpos($value, 'new:') !== 0) {
@@ -1504,7 +1507,8 @@ function dolical_resolve_contacts(array $values, int $socid, User $user, array &
         // An existing contact of this address, among the ones the user may see
         $found = dolical_find_contact_by_email($email, $socid, $user);
         if ($found > 0) {
-            $ids[] = $found;
+            $ids[]            = $found;
+            $resolved[$value] = $found;
             continue;
         }
 
@@ -1531,8 +1535,9 @@ function dolical_resolve_contacts(array $values, int $socid, User $user, array &
         $contact->priv      = 0;
         $contactId          = $contact->create($user);
         if ($contactId > 0) {
-            $ids[]     = (int) $contactId;
-            $created[] = (int) $contactId;
+            $ids[]            = (int) $contactId;
+            $created[]        = (int) $contactId;
+            $resolved[$value] = (int) $contactId;
         } else {
             $errors[] = $email . ' : ' . ($contact->error ?: implode(', ', $contact->errors));
         }
