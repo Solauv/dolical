@@ -187,12 +187,23 @@ Ouverte dans la fenêtre d'une autre page du même site (iframe), elle la prévi
 de DoliCal les adresses de cette page pour créer un rendez-vous (tiers, contacts, projet et documents reconnus sur le
 mail ouvert) et ouvrir un rendez-vous, et celle du calendrier pour tout voir. Rien n'est appelé sans cette application.
 
+**Ce que la messagerie sait faire** : ses hooks reçoivent `capabilities`, la liste de ce qu'elle sait faire. DoliCal
+s'y adapte, jamais à son numéro de version ; une messagerie plus ancienne n'en donne aucun et garde le fonctionnement
+d'avant :
+
+- `agenda_create` : son « Créer > Événement » ouvre déjà cette page et relie le rendez-vous enregistré au mail ;
+  l'action « Planifier un rendez-vous » n'est plus proposée, ce serait un second bouton pour la même chose ;
+- `widgets` : le widget « Rendez-vous » (hook `inboxWidgets`) prend la place du bloc du même nom dans le bandeau.
+
 **Planifier un rendez-vous depuis un mail** : avec le hook `inboxMailActions`, le mail ouvert reçoit l'action
 « Planifier un rendez-vous ». Elle ouvre cette page avec le sujet du mail en titre (sans « Re: », « TR: »…), ses
 correspondants en contacts (le contact de l'adresse s'il existe et qu'on peut le voir, sinon un nouveau contact
-proposé, créé à l'enregistrement) et le Message-ID du mail gardé sur l'événement (`email_msgid`). Le sujet, les
-adresses et le Message-ID arrivent après le `#` de l'adresse, que le navigateur n'envoie jamais au serveur, puis
-partent au formulaire par POST : ils ne sont écrits dans aucun journal du serveur web.
+proposé, créé à l'enregistrement) et le Message-ID du mail gardé sur l'événement (`email_msgid`). L'adresse porte
+seulement un jeton du mail (`inboxctx`, à usage unique) : la page lit le sujet, les adresses et le Message-ID auprès
+de la messagerie, avec les droits de l'utilisateur, puis les passe au formulaire par POST. Ils ne sont écrits ni dans
+l'adresse, ni dans l'historique du navigateur, ni dans les journaux du serveur web. Une messagerie sans ce jeton les
+donne après le `#` de l'adresse, que le navigateur n'envoie jamais au serveur. La même page, ouverte par le
+« Créer > Événement » de la messagerie, reçoit le jeton de la même façon.
 
 **Invitations lues dans la messagerie** : avec le hook `inboxInviteEvent`, une invitation envoyée par DoliCal à un
 utilisateur déjà participant est reconnue par son identifiant (`dolical-<entité>-<id>@<hôte>`, une série, ou
@@ -204,6 +215,12 @@ l'invitation (réponse native, trace, organisateur prévenu).
 « Rendez-vous » quand le tiers reconnu en a : le prochain, le dernier, et « Compte-rendu attendu » quand le dernier,
 fini depuis moins de 30 jours, n'en a pas (le bouton ouvre sa fiche pour l'écrire). Seulement les rendez-vous que
 l'utilisateur peut lire ; aucun bloc sans rendez-vous. Résumé lu par `ajax/meetings.php` (lecture seule).
+
+**Widget « Rendez-vous »** : avec le hook `inboxWidgets`, la messagerie qui sait placer des widgets propose le même
+résumé en widget (modèle « action » : une ligne par rendez-vous avec son jour et son titre, qui ouvre sa fiche, et le
+bouton « Écrire le compte-rendu » quand il est attendu). Il s'affiche de lui-même, comme le bloc, et le remplace dans
+les dispositions qui le contenaient ; absent quand le mail n'a pas de tiers ou pas de rendez-vous avec lui. Lu par
+`ajax/meetings.php?format=widget`.
 
 ## Prise de rendez-vous en ligne
 

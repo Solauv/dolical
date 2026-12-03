@@ -193,7 +193,8 @@ class ActionsDoliCal
             'openAll' => dol_buildpath('/dolical/dolicalindex.php', 1) . '?' . $hide,
         ];
         if (dolical_can_create($user)) {
-            $urls['create'] = $event . '?action=create&socid={socid}&contactids={contactids}&projectid={projectid}&elements={elements}&' . $hide;
+            // {ctx} : a token of the mail open, read once by the page (subject, correspondents, Message-ID)
+            $urls['create'] = $event . '?action=create&socid={socid}&contactids={contactids}&projectid={projectid}&elements={elements}&inboxctx={ctx}&' . $hide;
         }
 
         $this->results['provider'] = ['label' => $langs->trans('DoliCalCalendar'), 'source' => 'dolical', 'urls' => $urls];
@@ -204,16 +205,22 @@ class ActionsDoliCal
     /**
      * Actions of a mail in a mail application (hook inboxMailActions, context inbox) : « Plan a meeting » opens the
      * page of one event, filled from the mail. The mail application fills the markers : {socid}, {contactids},
-     * {projectid}, {elements} with what it recognized ; {subject}, {emails} (the correspondents, without the
-     * addresses of the user) and {messageid} only after the « # », a part that the browser never sends to the server.
+     * {projectid}, {elements} with what it recognized, and {ctx}, a token the page reads once to get the subject, the
+     * correspondents and the Message-ID of the mail. An older application gives them instead after the « # »
+     * ({subject}, {emails}, {messageid}), a part that the browser never sends to the server.
+     * A mail application that announces « agenda_create » opens this same page from its own « Create > Event » : the
+     * action would be a second button for the same thing, it is left out.
      *
-     * @param  array $parameters Hook parameters (mail, account, message_id, from, subject)
+     * @param  array $parameters Hook parameters (mail, account, message_id, from, subject, capabilities)
      * @return int               0
      */
     public function inboxMailActions(array $parameters): int
     {
         global $langs, $user;
 
+        if (in_array('agenda_create', (array) ($parameters['capabilities'] ?? []), true)) {
+            return 0;
+        }
         if (!($user instanceof User) || !isModEnabled('dolical') || $user->socid > 0
             || !$user->hasRight('dolical', 'read') || !$user->hasRight('agenda', 'myactions', 'read')) {
             return 0;
@@ -225,7 +232,7 @@ class ActionsDoliCal
         }
         $langs->load('dolical@dolical');
 
-        $url = dol_buildpath('/dolical/view/dolical_event.php', 1) . '?action=create&socid={socid}&contactids={contactids}&projectid={projectid}&elements={elements}'
+        $url = dol_buildpath('/dolical/view/dolical_event.php', 1) . '?action=create&socid={socid}&contactids={contactids}&projectid={projectid}&elements={elements}&inboxctx={ctx}'
             . '&dol_hide_topmenu=1&dol_hide_leftmenu=1#subject={subject}&emails={emails}&messageid={messageid}';
 
         $this->results['actions'][] = ['label' => $langs->trans('DoliCalPlanMeeting'), 'icon' => 'event-new', 'window' => true, 'url' => $url];
@@ -237,14 +244,18 @@ class ActionsDoliCal
      * Blocks of a mail in a mail application (hook inboxMailPanels, context inbox) : « Meetings » with the third party
      * of the mail, the next one, the last one and a report awaited. Declared only when there is one : an empty block
      * would only fill the panel. Its summary is read afterwards (ajax/meetings.php).
+     * A mail application that announces « widgets » gets the widget of inboxWidgets() instead, in the place of the block.
      *
-     * @param  array $parameters Hook parameters (mail, socid recognized, 0 when none or not readable)
+     * @param  array $parameters Hook parameters (mail, socid recognized, 0 when none or not readable, capabilities)
      * @return int               0
      */
     public function inboxMailPanels(array $parameters): int
     {
         global $langs, $user;
 
+        if (in_array('widgets', (array) ($parameters['capabilities'] ?? []), true)) {
+            return 0;
+        }
         $socid = (int) ($parameters['socid'] ?? 0);
         if ($socid <= 0 || !($user instanceof User) || !isModEnabled('dolical') || $user->socid > 0
             || !$user->hasRight('dolical', 'read') || !$user->hasRight('agenda', 'myactions', 'read')) {
@@ -263,6 +274,48 @@ class ActionsDoliCal
             'title' => $langs->trans('DoliCalMeetingsPanel'),
             'icon'  => 'agenda',
             'url'   => dol_buildpath('/dolical/ajax/meetings.php', 1) . '?socid=' . $socid,
+        ];
+
+        return 0;
+    }
+
+    /**
+     * Widgets of the panel of a mail in a mail application (hook inboxWidgets, context inbox) : « Meetings » with the
+     * third party of the mail, drawn by the application with its template « action » (lines and a button). It takes
+     * the place of the block of inboxMailPanels() in the layouts that hold it. Read for each mail (ajax/meetings.php),
+     * left out when the mail has no third party or no meeting with it.
+     *
+     * @param  array $parameters Hook parameters (user, capabilities, templates)
+     * @return int               0
+     */
+    public function inboxWidgets(array $parameters): int
+    {
+        global $langs, $user;
+
+        if (!($user instanceof User) || !isModEnabled('dolical') || $user->socid > 0
+            || !$user->hasRight('dolical', 'read') || !$user->hasRight('agenda', 'myactions', 'read')) {
+            return 0;
+        }
+        $langs->load('dolical@dolical');
+
+        $this->results['widgets'][] = [
+            'source'   => 'dolical',
+            'id'       => 'meetings',
+            'template' => 'action',
+            'title'    => $langs->trans('DoliCalMeetingsPanel'),
+            'icon'     => 'agenda',
+            'auto'     => true,
+            'replaces' => 'panel:dolical_meetings',
+            'rights'   => [['dolical', 'read'], ['agenda', 'myactions', 'read']],
+            'url'      => dol_buildpath('/dolical/ajax/meetings.php', 1) . '?format=widget&socid={socid}',
+            'preview'  => [
+                'title'   => $langs->trans('DoliCalMeetingsPanel'),
+                'rows'    => [
+                    ['label' => $langs->trans('DoliCalMeetingsNextShort'), 'value' => dol_print_date(dol_now() + 7 * 86400, '%a %d/%m', 'tzuserrel')],
+                    ['label' => $langs->trans('DoliCalMeetingsLastShort'), 'value' => dol_print_date(dol_now() - 14 * 86400, '%a %d/%m', 'tzuserrel')],
+                ],
+                'actions' => [['label' => $langs->trans('DoliCalMeetingsWriteReport'), 'icon' => 'edit']],
+            ],
         ];
 
         return 0;

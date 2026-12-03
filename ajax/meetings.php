@@ -20,6 +20,8 @@
  * \ingroup dolical
  * \brief   Meetings with a third party, as the block of a mail application reads them (hook inboxMailPanels) :
  *          the next one, the last one, a report awaited. Read only, JSON : lines, badges and one action.
+ *          format=widget : the same for the widget of the panel (hook inboxWidgets), in the format of the template
+ *          « action » (rows and buttons), or {"hidden": true} when there is nothing to show.
  */
 
 if (!defined('NOTOKENRENEWAL')) {
@@ -57,6 +59,7 @@ $langs->loadLangs(['dolical@dolical']);
 
 $socid    = GETPOSTINT('socid');
 $meetings = dolical_thirdparty_meetings($socid, $user);
+$widget   = GETPOST('format', 'aZ09') === 'widget';
 
 /**
  * One meeting on one line : its day (and hour), its title
@@ -74,6 +77,41 @@ $line = function (string $key, ActionComm $event) use ($langs): string {
 $page = function (ActionComm $event): string {
     return dol_buildpath('/dolical/view/dolical_event.php', 1) . '?id=' . ((int) $event->id) . '&dol_hide_topmenu=1&dol_hide_leftmenu=1';
 };
+
+if ($widget) {
+    // The widget : a row per meeting (its day, its title, its card in a tab), the report awaited as a button
+    if ($socid <= 0 || ($meetings['next'] === null && $meetings['last'] === null)) {
+        echo json_encode(['hidden' => true]);
+        exit;
+    }
+    $card = function (ActionComm $event): string {
+        return dol_buildpath('/dolical/view/dolical_event.php', 1) . '?id=' . ((int) $event->id);
+    };
+    $row = function (string $key, ActionComm $event, string $level) use ($langs, $card): array {
+        $out = [
+            'label' => $langs->transnoentities($key),
+            'value' => dol_print_date((int) $event->datep, empty($event->fulldayevent) ? '%a %d/%m %H:%M' : '%a %d/%m', 'tzuserrel'),
+            'note'  => dol_trunc(dol_html_entity_decode((string) $event->label, ENT_QUOTES | ENT_HTML5), 60, 'right', 'UTF-8', 1),
+            'url'   => $card($event),
+        ];
+        if ($level !== '') {
+            $out['level'] = $level;
+        }
+        return $out;
+    };
+    $out = ['title' => $langs->transnoentities('DoliCalMeetingsPanel'), 'rows' => [], 'actions' => []];
+    if ($meetings['next'] !== null) {
+        $out['rows'][] = $row('DoliCalMeetingsNextShort', $meetings['next'], '');
+    }
+    if ($meetings['last'] !== null) {
+        $out['rows'][] = $row('DoliCalMeetingsLastShort', $meetings['last'], $meetings['reportDue'] ? 'warning' : '');
+    }
+    if ($meetings['reportDue']) {
+        $out['actions'][] = ['label' => $langs->transnoentities('DoliCalMeetingsWriteReport'), 'icon' => 'edit', 'url' => $card($meetings['last'])];
+    }
+    echo json_encode($out);
+    exit;
+}
 
 $out = ['lines' => [], 'badges' => []];
 if ($meetings['next'] !== null) {
