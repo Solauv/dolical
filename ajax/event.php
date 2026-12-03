@@ -147,13 +147,17 @@ if ($view === 'form') {
     }
 
     $calendarUsers = dolical_get_calendar_users($user);
+    // The team agendas, offered as the agenda of the event beside the people
+    $teamAgendas   = dolical_team_agendas($user);
     $eventTypes    = getDolGlobalString('AGENDA_USE_EVENT_TYPE') ? dolical_get_event_types() : [];
     $isNew         = ($event === null);
     $canAssignAll  = $user->hasRight('agenda', 'allactions', 'create');
 
     // Values of the form : the event, its clone, or what the calendar was clicked on
     if ($source !== null) {
-        $formValues = [
+        // Its agenda : its owner, or its team agenda (negative key) whose people are all participants
+        $sourceValues = dolical_event_values($source);
+        $formValues   = [
             'label'      => $source->label,
             'type_code'  => $source->type_code,
             'fullday'    => (int) $source->fulldayevent,
@@ -163,8 +167,8 @@ if ($view === 'form') {
             'visio'      => dolical_get_visio($source),
             'percent'    => (int) $source->percentage,
             'busy'       => (int) $source->transparency,
-            'owner_id'   => (int) $source->userownerid,
-            'user_ids'   => array_values(array_diff(array_map('intval', array_keys($source->userassigned)), [(int) $source->userownerid])),
+            'owner_id'   => $sourceValues['owner_id'],
+            'user_ids'   => $sourceValues['user_ids'],
             'socid'      => (int) $source->socid,
             'project_id' => (int) $source->fk_project,
             'contacts'   => array_values(array_unique(array_merge($source->contact_id > 0 ? [(int) $source->contact_id] : [], array_map('intval', array_keys($source->socpeopleassigned))))),
@@ -185,8 +189,9 @@ if ($view === 'form') {
         if ($end <= $start) {
             $end = $start + 60 * getDolGlobalInt('DOLICAL_DEFAULT_DURATION', 60);
         }
+        // The agenda of the column clicked : a person, or a team agenda
         $ownerId = GETPOSTINT('user');
-        if ($ownerId <= 0 || !$canAssignAll || !isset($calendarUsers[$ownerId])) {
+        if ($ownerId === 0 || !$canAssignAll || (!isset($calendarUsers[$ownerId]) && !isset($teamAgendas[$ownerId]))) {
             $ownerId = (int) $user->id;
         }
         $formValues = [
@@ -394,9 +399,9 @@ if (!dolical_valid_post()) {
 }
 
 if ($action === 'color') {
-    // The color of a person in the calendar of the current user : a preference of his, the others keep theirs. An
-    // empty color goes back to the one everybody sees
-    $people   = dolical_get_calendar_users($user);
+    // The color of a person or of a team agenda in the calendar of the current user : a preference of his, the others
+    // keep theirs. An empty color goes back to the one everybody sees
+    $people   = dolical_get_calendar_users($user) + dolical_team_agendas($user);
     $personId = GETPOSTINT('person');
     $color    = strtolower(ltrim(GETPOST('color', 'alphanohtml'), '#'));
     if (!isset($people[$personId]) || ($color !== '' && !preg_match('/^[0-9a-f]{6}$/', $color))) {
@@ -652,8 +657,8 @@ switch ($action) {
         if ($start <= 0) {
             dolical_json_exit(['success' => false, 'error' => 'BadDate']);
         }
-        // Dropped on the column of someone else : a person whose agenda the user may display
-        if ($toUser > 0 && !isset(dolical_get_calendar_users($user)[$toUser])) {
+        // Dropped on the column of someone else : a person or a team agenda the user may display
+        if ($toUser !== 0 && !isset((dolical_get_calendar_users($user) + dolical_team_agendas($user))[$toUser])) {
             dolical_json_exit(['success' => false, 'error' => $langs->trans('NotEnoughPermissions')], 403);
         }
         $result = dolical_move_event($event, $start, GETPOSTINT('end'), (bool) GETPOSTINT('allday'), GETPOSTINT('from_user'), $toUser, $user);

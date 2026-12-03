@@ -1,8 +1,8 @@
 # DoliCal
 
-Agenda d'équipe pour Dolibarr. Il s'appuie **uniquement sur les événements natifs** de l'agenda Dolibarr : aucune
-table ajoutée, tout ce que l'on voit et modifie reste visible dans l'agenda standard. Il ne dépend d'aucun module
-externe, pour pouvoir rejoindre le cœur de Dolibarr.
+Agenda d'équipe pour Dolibarr. Il s'appuie **sur les événements natifs** de l'agenda Dolibarr : tout ce que l'on voit
+et modifie reste visible dans l'agenda standard. Seule table ajoutée : le nom et la couleur des agendas d'équipe. Il ne
+dépend d'aucun module externe, pour pouvoir rejoindre le cœur de Dolibarr.
 
 ## Ce que fait le module
 
@@ -29,6 +29,26 @@ externe, pour pouvoir rejoindre le cœur de Dolibarr.
   (acceptée, peut-être, refusée, en attente), copie des e-mails et e-mail groupé, tiers, projet, **facturation** (devis
   et factures, montant, reste à payer, retard de paiement), autres éléments liés, pièces jointes (dépôt direct sur la
   carte), description, auteur. Réponse à l'invitation, passage à « réalisé », duplication, suppression.
+
+## Agendas d'équipe
+
+Un agenda qui n'appartient à personne : réunions d'équipe, salons, congés de l'équipe, salle de réunion…
+
+- **Créés** sur la page *DoliCal > Agendas d'équipe* (roue dentée de la section dans la colonne de gauche) : un nom et
+  une couleur, renommés ou recolorés sur place. Les supprimer supprime leurs événements, après confirmation.
+- **Dans le calendrier**, en tête de la liste des agendas : cochés, colorés pour soi et affichés comme celui d'un
+  collègue (une colonne dans les vues Jour et Équipe). Un clic dans leur colonne crée l'événement dans l'agenda ; dans le
+  formulaire, le champ « Agenda » propose les personnes et les agendas d'équipe. Glisser un événement de la colonne
+  d'une personne à celle d'un agenda d'équipe l'y range, et inversement.
+- **Un événement d'un agenda d'équipe n'a pas d'organisateur** : les personnes ajoutées en sont les participants, le
+  voient dans leur propre agenda et reçoivent les invitations, envoyées au nom de celui qui les envoie.
+- **Import** d'un agenda `.ics` dans un agenda d'équipe (bouton « Importer un .ics » de sa ligne, ou choix « Dans
+  l'agenda de ») : un rendez-vous déjà présent dans l'agenda d'un collègue y est rangé plutôt que copié.
+- **Téléphones** : à cocher avec les agendas des collègues sur la page de synchronisation, sans liste de rappels.
+- **Prise de rendez-vous en ligne** : un agenda d'équipe peut bloquer les créneaux de tout le monde, ou d'une personne.
+- **Droits** : ceux des agendas des collègues. Le voient ceux qui ont « Lire les actions des autres » ; le créent, le
+  renomment et y écrivent ceux qui ont « Créer/modifier les actions pour les autres » ; le suppriment ceux qui ont aussi
+  « Supprimer les actions pour les autres ».
 
 ## Invitations par e-mail
 
@@ -294,6 +314,8 @@ emojis sont gardés, même sur une base en latin1 : ils sont enregistrés en ent
 | --- | --- |
 | Événement | `llx_actioncomm` |
 | Collègues et contacts invités, réponses | `llx_actioncomm_resources` (`user`, `socpeople`, `answer_status`) |
+| Agendas d'équipe | table `llx_dolical_agenda` (nom, couleur) |
+| Événement d'un agenda d'équipe | `llx_actioncomm_resources` (`dolical_agenda`, id de l'agenda) ; `fk_user_action` vide |
 | Premier document lié | `llx_actioncomm.fk_element` / `elementtype` (onglet *Événements* du document) |
 | Autres documents liés | `llx_element_element` (type `action`) |
 | Pièces jointes | `documents/agenda/<id>` + index ECM |
@@ -307,13 +329,13 @@ emojis sont gardés, même sur une base en latin1 : ils sont enregistrés en ent
 | Textes de la page d'une personne | paramètres utilisateur `DOLICAL_BOOKING_TITLE`, `_INTRO`, `_FORM_TITLE` (communs : constantes du même nom) |
 | Lien de visio d'une personne | paramètre utilisateur `DOLICAL_BOOKING_VISIO` (commun : constante du même nom) |
 | Modèle hebdomadaire des créneaux | constante `DOLICAL_BOOKING_SLOTS` : `{"<jour ISO>": [[début en minutes, durée en minutes], …]}` |
-| Agendas qui bloquent les créneaux | constante `DOLICAL_BOOKING_CONFLICT_USERS` (tout le monde) et paramètre utilisateur du même nom (une personne) : ids d'utilisateurs séparés par des virgules |
+| Agendas qui bloquent les créneaux | constante `DOLICAL_BOOKING_CONFLICT_USERS` (tout le monde) et paramètre utilisateur du même nom (une personne) : ids d'utilisateurs séparés par des virgules, un agenda d'équipe par l'opposé de son id |
 | Réglages de la prise de rendez-vous | constantes `DOLICAL_BOOKING_*` de l'entité ; textes en entités numériques pour les emojis |
 | Lien court d'une page (avec Saturne) | table de Saturne `llx_saturne_object_redirection` |
 | Réservations récentes par adresse IP | `documents/dolical/temp/booking/` (quelques octets, oubliés après une heure) |
-| Agendas de collègues synchronisés | paramètre utilisateur `DOLICAL_CALDAV_SHARED` |
+| Agendas de collègues synchronisés | paramètre utilisateur `DOLICAL_CALDAV_SHARED` (un agenda d'équipe par l'opposé de son id) |
 | Rappels du téléphone (`VTODO`) | événements natifs du type `AC_DOLICAL_TODO` (`llx_c_actioncomm`) |
-| Couleurs choisies pour les autres | paramètre utilisateur `DOLICAL_COLORS` (`{"id": "rrggbb"}`) |
+| Couleurs choisies pour les autres | paramètre utilisateur `DOLICAL_COLORS` (`{"id": "rrggbb"}`, un agenda d'équipe par l'opposé de son id) |
 
 ## Droits
 

@@ -3468,7 +3468,8 @@ button.dolical-booking-button.dolical-booking-button--danger:hover {
 
 /* Synchronization of the phones : address and login, the steps of each device, the agendas of the colleagues */
 .dolical-sync,
-.dolical-import {
+.dolical-import,
+.dolical-agendas {
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -3479,24 +3480,28 @@ button.dolical-booking-button.dolical-booking-button--danger:hover {
   font-size: 14px;
 }
 .dolical-sync h1,
-.dolical-import h1 {
+.dolical-import h1,
+.dolical-agendas h1 {
   margin: 0 0 6px;
   color: #014751;
   font-size: 22px;
 }
 .dolical-sync h2,
-.dolical-import h2 {
+.dolical-import h2,
+.dolical-agendas h2 {
   margin: 0 0 10px;
   font-size: 15px;
 }
 .dolical-sync p,
-.dolical-import p {
+.dolical-import p,
+.dolical-agendas p {
   margin: 0;
   color: #4a5568;
 }
 
 .dolical-sync__card,
-.dolical-import__card {
+.dolical-import__card,
+.dolical-agendas__card {
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -3506,7 +3511,8 @@ button.dolical-booking-button.dolical-booking-button--danger:hover {
   background: #fff;
 }
 .dolical-sync__card .dolical-btn,
-.dolical-import__card .dolical-btn {
+.dolical-import__card .dolical-btn,
+.dolical-agendas__card > .dolical-btn {
   align-self: flex-start;
 }
 
@@ -3784,17 +3790,20 @@ button.dolical-btn.dolical-btn--destructive:hover {
   gap: 10px;
   min-width: 0;
 }
-.dolical-import .dolical-confirm__body p {
+.dolical-import .dolical-confirm__body p,
+.dolical-agendas .dolical-confirm__body p {
   margin: 0;
   color: #4a5568;
   line-height: 1.55;
 }
-.dolical-import .dolical-confirm__body .dolical-confirm__heading {
+.dolical-import .dolical-confirm__body .dolical-confirm__heading,
+.dolical-agendas .dolical-confirm__body .dolical-confirm__heading {
   color: #2d3748;
   font-size: 15px;
   font-weight: 600;
 }
-.dolical-import .dolical-confirm__body .dolical-confirm__warning {
+.dolical-import .dolical-confirm__body .dolical-confirm__warning,
+.dolical-agendas .dolical-confirm__body .dolical-confirm__warning {
   display: flex;
   align-items: baseline;
   gap: 8px;
@@ -4758,4 +4767,160 @@ button.dolical-contextmenu__item.is-danger > i {
 .dolical-keys__label {
   color: #2d3748;
   font-size: 13.5px;
+}
+
+/*
+ * Team agendas : under the people of the side bar, in the head of their column, and their page
+ */
+.dolical-picker__subtitle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 12px 0 4px;
+  padding-top: 10px;
+  border-top: 1px solid #edf2f7;
+  color: #4a5568;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+a.dolical-picker__manage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  color: #94a3b8;
+  font-size: 12px;
+}
+a.dolical-picker__manage:hover {
+  background: #eef6fa;
+  color: #3d8cab;
+}
+a.dolical-picker__new-team {
+  display: block;
+  padding: 5px 6px;
+  font-size: 13px;
+}
+.ra-personhead.is-team .dolical-avatar i {
+  font-size: 11px;
+}
+.dolical-agendas__summary .dolical-avatar i {
+  font-size: 14px;
+}
+.dolical-card__calendar i {
+  color: #94a3b8;
+  font-size: 12px;
+}
+
+.dolical-sync__card .dolical-sync__subtitle {
+  margin-top: 6px;
+  color: #4a5568;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.dolical-agendas__intro p + p {
+  margin-top: 6px;
+}
+.dolical-agendas__new .dolical-field {
+  max-width: 420px;
+}
+.dolical-agendas__label {
+  color: #4a5568;
+  font-size: 12px;
+  font-weight: 600;
+}
+.dolical-agendas__colors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.dolical-agendas__color {
+  position: relative;
+  display: inline-flex;
+  cursor: pointer;
+}
+.dolical-agendas__color input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.dolical-agendas__swatch {
+  width: 24px;
+  height: 24px;
+  box-sizing: border-box;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: var(--ra-color, #63acc9);
+  box-shadow: 0 0 0 1px #d5dde5;
+  transition: box-shadow 0.12s ease;
+}
+.dolical-agendas__color input:checked + .dolical-agendas__swatch {
+  box-shadow: 0 0 0 2px var(--ra-color, #63acc9);
+}
+.dolical-agendas__color input:focus-visible + .dolical-agendas__swatch {
+  box-shadow: 0 0 0 3px rgba(99, 172, 201, 0.45);
+}
+.dolical-agendas__list ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.dolical-agendas__entry {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 12px 0;
+  border-top: 1px solid #edf2f7;
+  line-height: 1.5;
+}
+.dolical-agendas__summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.dolical-agendas__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.dolical-agendas__delete {
+  margin: 0;
+}
+.dolical-agendas__edit-toggle.is-active {
+  border-color: #63acc9;
+  background: #eef6fa;
+  color: #3d8cab;
+}
+.dolical-agendas__edit {
+  display: flex;
+  flex-basis: 100%;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 14px 16px;
+  border-radius: 10px;
+  background: #f7fafc;
+}
+.dolical-agendas__edit[hidden] {
+  display: none;
+}
+.dolical-agendas__edit .dolical-field {
+  max-width: 420px;
+}
+.dolical-agendas__buttons {
+  display: flex;
+  gap: 6px;
+}
+
+/* The icon of a group is wider than the fixed width of the icons of the titles : it would touch the title */
+.dolical-sync h2 .fa-users.pictofixedwidth,
+.dolical-agendas h1 .fa-users.pictofixedwidth {
+  width: auto;
+  margin-right: 0.35em;
 }

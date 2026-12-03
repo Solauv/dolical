@@ -258,6 +258,23 @@ function dolical_booking_candidates(): array
 }
 
 /**
+ * Agendas that may take the slots of the online booking : the users, then the team agendas under their negative key
+ *
+ * @return array [key => name]
+ */
+function dolical_booking_conflict_candidates(): array
+{
+    global $langs;
+
+    $candidates = dolical_booking_candidates();
+    foreach (dolical_team_agenda_rows() as $row) {
+        $candidates[dolical_agenda_key($row['id'])] = $row['label'] . ' (' . $langs->transnoentities('DoliCalTeamAgenda') . ')';
+    }
+
+    return $candidates;
+}
+
+/**
  * The people of the public page, with what the page shows of them : name, job, initials and color
  *
  * @return array [id => ['id', 'name', 'job', 'initials', 'color']], in the order of their names
@@ -740,7 +757,7 @@ function dolical_booking_week_count(): int
  * day, or a task spread over weeks). A shorter event takes the slot even marked free : the modules that create
  * meetings often leave the mark to its default, free
  *
- * @param  int   $userId Person
+ * @param  int   $userId Person, or key of a team agenda (negative) : all its events
  * @param  int   $from   Start of the period
  * @param  int   $to     End of the period
  * @return array         [[start, end]]
@@ -757,9 +774,14 @@ function dolical_booking_busy(int $userId, int $from, int $to): array
     $sql .= " AND a.datep < '" . $db->idate($to) . "' AND COALESCE(a.datep2, a.datep) >= '" . $db->idate($from) . "'";
     $sql .= " AND a.datep >= '" . $db->idate($from - dolical_longest_event()) . "'";
     $sql .= " AND (ca.type IS NULL OR ca.type <> 'systemauto')";
-    // Assigned without having declined, or owner without a line of his own saying he declined
-    $sql .= ' AND (EXISTS (' . $taken . ' AND COALESCE(r.answer_status, 0) <> -1)';
-    $sql .= ' OR (a.fk_user_action = ' . $userId . ' AND NOT EXISTS (' . $taken . ' AND r.answer_status = -1)))';
+    if ($userId < 0) {
+        // A team agenda : nobody answers for it
+        $sql .= ' AND ' . dolical_team_agenda_sql([dolical_agenda_from_key($userId)]);
+    } else {
+        // Assigned without having declined, or owner without a line of his own saying he declined
+        $sql .= ' AND (EXISTS (' . $taken . ' AND COALESCE(r.answer_status, 0) <> -1)';
+        $sql .= ' OR (a.fk_user_action = ' . $userId . ' AND NOT EXISTS (' . $taken . ' AND r.answer_status = -1)))';
+    }
 
     $busy  = [];
     $resql = $db->query($sql);
@@ -785,10 +807,10 @@ function dolical_booking_busy(int $userId, int $from, int $to): array
 /**
  * Agendas whose events take a person of the online booking too, as the agendas checked for conflicts by the
  * appointments of Nextcloud : the ones of the setup take everybody (DOLICAL_BOOKING_CONFLICT_USERS), the ones of the
- * page of a person take him (parameter of the user of the same name)
+ * page of a person take him (parameter of the user of the same name). A team agenda goes by its negative key
  *
  * @param  int   $userId Person, 0 for the agendas of the setup only
- * @return int[]         Active users
+ * @return int[]         Active users and team agendas
  */
 function dolical_booking_conflict_user_ids(int $userId = 0): array
 {
@@ -798,14 +820,14 @@ function dolical_booking_conflict_user_ids(int $userId = 0): array
     }
     $ids = array_values(array_unique(array_filter($ids)));
 
-    return empty($ids) ? [] : array_map('intval', dolical_filter_active_users($ids));
+    return empty($ids) ? [] : dolical_filter_agenda_keys($ids);
 }
 
 /**
  * Agendas a person chose on his page : their events take his slots too
  *
  * @param  int   $userId Person
- * @return int[]         Users, as saved
+ * @return int[]         Users and team agendas (negative keys), as saved
  */
 function dolical_booking_person_conflict_ids(int $userId): array
 {
@@ -823,7 +845,7 @@ function dolical_booking_person_conflict_ids(int $userId): array
  * Save the agendas that take the slots of a person ; none removes the parameter
  *
  * @param  User  $person Person whose page it is
- * @param  int[] $ids    Users, active, the person left out
+ * @param  int[] $ids    Active users and team agendas (negative keys), the person left out
  * @return bool
  */
 function dolical_booking_save_person_conflicts(User $person, array $ids): bool

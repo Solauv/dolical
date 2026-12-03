@@ -45,11 +45,17 @@ if (!$permissionToRead || $user->socid > 0 || !dolical_can_create($user)) {
 
 $action = GETPOST('action', 'aZ09');
 
-// The agenda of the user, or of a colleague with the right on the events of others
+// The agenda of the user, or of a colleague or a team agenda (negative key) with the right on the events of others
 $owners = dolical_get_calendar_users($user);
+$teams  = [];
 if (!$user->hasRight('agenda', 'allactions', 'create')) {
     $owners = array_intersect_key($owners, [(int) $user->id => true]);
+} else {
+    $teams = dolical_team_agendas($user);
 }
+// Chosen beforehand by the page of the team agendas
+$chosenOwner = GETPOSTINT('owner');
+$chosenOwner = isset($owners[$chosenOwner]) || isset($teams[$chosenOwner]) ? $chosenOwner : (int) $user->id;
 
 /*
  * Actions
@@ -73,23 +79,24 @@ if ($action === 'import' && dolical_valid_post()) {
         // Checked here too : the browser only warns
         setEventMessages($langs->trans('DoliCalImportFileTooLarge', price(round(dolical_import_max_size() / 1024, 1), 0, $langs, 0, 0) . ' ' . $langs->transnoentities('Mb')), null, 'errors');
     } else {
-        $ownerId = GETPOSTINT('owner_id');
-        $owner   = $user;
-        if ($ownerId !== (int) $user->id && isset($owners[$ownerId])) {
+        $ownerId  = GETPOSTINT('owner_id');
+        $owner    = $user;
+        $agendaId = isset($teams[$ownerId]) ? dolical_agenda_from_key($ownerId) : 0;
+        if ($ownerId > 0 && $ownerId !== (int) $user->id && isset($owners[$ownerId])) {
             $owner = new User($db);
             $owner->fetch($ownerId);
         }
 
         // A whole agenda takes a while : longer than a page, never without end
         dolical_import_time_limit();
-        $result = dolical_import_ics((string) $upload['tmp_name'], $owner, $user);
+        $result = dolical_import_ics((string) $upload['tmp_name'], $owner, $user, $agendaId);
         if (isset($result['error'])) {
             setEventMessages($result['error'], null, 'errors');
         } else {
-            $_SESSION['dolical_import'] = $result + ['file' => dol_sanitizeFileName((string) $upload['name']), 'owner' => $owner->getFullName($langs)];
+            $_SESSION['dolical_import'] = $result + ['file' => dol_sanitizeFileName((string) $upload['name']), 'owner' => $agendaId > 0 ? dolical_team_agenda_name($agendaId) : $owner->getFullName($langs)];
         }
     }
-    header('Location: ' . $_SERVER['PHP_SELF']);
+    header('Location: ' . $_SERVER['PHP_SELF'] . (GETPOSTINT('owner_id') < 0 ? '?owner=' . GETPOSTINT('owner_id') : ''));
     exit;
 }
 
@@ -129,7 +136,12 @@ $maxSize = dolical_import_max_size();
 // The imports whose events are still there, with the names of the people
 $imports = $canUndo ? dolical_import_list($user) : [];
 $people  = [];
-foreach ($imports as $import) {
+foreach ($imports as $index => $import) {
+    // A team agenda filled : named after it, under its key
+    if ($import['agenda'] > 0) {
+        $imports[$index]['owner'] = dolical_agenda_key($import['agenda']);
+        $people[dolical_agenda_key($import['agenda'])] = dolical_team_agenda_name($import['agenda']);
+    }
     foreach ([$import['owner'], $import['author']] as $personId) {
         if ($personId > 0 && !isset($people[$personId])) {
             $person = new User($db);

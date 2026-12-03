@@ -239,7 +239,8 @@ function dolical_longest_event(): int
  * Events of a period for a set of people, ready to be drawn by the calendar
  *
  * An event belongs to a person when he owns it or is one of the users assigned to it, as in the native
- * agenda. The events of the other people are only given to a user allowed to read them.
+ * agenda, and to a team agenda when it was put in it. The events of the other people and of the team agendas are
+ * only given to a user allowed to read them.
  *
  * The other modules, by the context 'dolicalcalendar' : printFieldListFrom and printFieldListWhere add to the query
  * (table actioncomm as a), as in the agenda of Dolibarr ; completeDolicalEvents gets the events by reference, keyed by
@@ -248,9 +249,9 @@ function dolical_longest_event(): int
  * @param  User  $user    Current user
  * @param  int   $start   Start of the period, timestamp included
  * @param  int   $end     End of the period, timestamp excluded
- * @param  int[] $userIds People whose agenda is displayed
+ * @param  int[] $userIds Agendas displayed : people, and team agendas by their key (negative)
  * @param  array $filters ['hideauto' => bool, 'status' => 'all'|'todo'|'done', 'types' => codes, 'socid' => int, 'projectid' => int, 'search' => string]
- * @return array          List of events
+ * @return array          List of events ; 'userIds' holds the people and the keys of the team agendas of each one
  */
 function dolical_fetch_events(User $user, int $start, int $end, array $userIds, array $filters = []): array
 {
@@ -259,12 +260,16 @@ function dolical_fetch_events(User $user, int $start, int $end, array $userIds, 
     if (!dolical_can_read_all($user)) {
         $userIds = [(int) $user->id];
     }
-    $userIds = array_values(array_filter(array_map('intval', $userIds)));
-    if (empty($userIds) || $end <= $start) {
+    $keys      = array_values(array_filter(array_map('intval', $userIds)));
+    $userIds   = array_values(array_filter($keys, function ($key) {
+        return $key > 0;
+    }));
+    $agendaIds = array_values(array_intersect(array_map('dolical_agenda_from_key', array_diff($keys, $userIds)), array_keys(dolical_team_agenda_rows())));
+    if ((empty($userIds) && empty($agendaIds)) || $end <= $start) {
         return [];
     }
     $userList       = implode(',', $userIds);
-    $hookParameters = ['start' => $start, 'end' => $end, 'userIds' => $userIds, 'filters' => $filters];
+    $hookParameters = ['start' => $start, 'end' => $end, 'userIds' => $userIds, 'agendaIds' => $agendaIds, 'filters' => $filters];
 
     $sql  = 'SELECT a.id, a.label, a.datep, a.datep2, a.fulldayevent, a.percent, a.location, a.code, a.transparency,';
     $sql .= ' a.fk_user_action, a.fk_user_author, a.fk_soc, a.fk_project, a.recurid,';
@@ -283,8 +288,16 @@ function dolical_fetch_events(User $user, int $start, int $end, array $userIds, 
     $sql .= " AND COALESCE(a.datep2, a.datep) >= '" . $db->idate($start) . "'";
     // Started at most the longest event before : a range on the index of datep, else the whole history is read
     $sql .= " AND a.datep >= '" . $db->idate($start - dolical_longest_event()) . "'";
-    $sql .= ' AND (a.fk_user_action IN (' . $db->sanitize($userList) . ')';
-    $sql .= ' OR EXISTS (SELECT ar.fk_actioncomm FROM ' . MAIN_DB_PREFIX . "actioncomm_resources as ar WHERE ar.fk_actioncomm = a.id AND ar.element_type = 'user' AND ar.fk_element IN (" . $db->sanitize($userList) . ')))';
+    // Owned by one of the people, or one of them assigned, or in one of the team agendas
+    $belongs = [];
+    if (!empty($userIds)) {
+        $belongs[] = 'a.fk_user_action IN (' . $db->sanitize($userList) . ')';
+        $belongs[] = 'EXISTS (SELECT ar.fk_actioncomm FROM ' . MAIN_DB_PREFIX . "actioncomm_resources as ar WHERE ar.fk_actioncomm = a.id AND ar.element_type = 'user' AND ar.fk_element IN (" . $db->sanitize($userList) . '))';
+    }
+    if (!empty($agendaIds)) {
+        $belongs[] = dolical_team_agenda_sql($agendaIds);
+    }
+    $sql .= ' AND (' . implode(' OR ', $belongs) . ')';
     if ($user->socid > 0) {
         $sql .= ' AND a.fk_soc = ' . ((int) $user->socid);
     }
@@ -363,6 +376,15 @@ function dolical_fetch_events(User $user, int $start, int $end, array $userIds, 
         return [];
     }
 
+    // The team agenda of an event : the calendar shows it in the column of the agenda too, as accepted. Such an event
+    // has no owner, the people in it are participants, even one the agenda of Dolibarr made its owner
+    foreach (dolical_events_agendas(array_keys($events)) as $id => $agendaId) {
+        $key                          = dolical_agenda_key($agendaId);
+        $events[$id]['ownerId']       = 0;
+        $events[$id]['userIds'][]     = $key;
+        $events[$id]['answers'][$key] = 1;
+    }
+
     // Everyone assigned, with their answer, in one query : the calendar shows the event in the column of each of
     // them, struck out where it was declined, with the count of the answers of the guests
     $sql   = 'SELECT fk_actioncomm, element_type, fk_element, answer_status FROM ' . MAIN_DB_PREFIX . 'actioncomm_resources';
@@ -374,7 +396,8 @@ function dolical_fetch_events(User $user, int $start, int $end, array $userIds, 
             $status = (int) $obj->answer_status;
             if (!isset($events[$id]['tally'])) {
                 $events[$id]['tally']   = ['yes' => 0, 'maybe' => 0, 'no' => 0, 'pending' => 0];
-                $events[$id]['answers'] = [];
+                // The answer of its team agenda is already there
+                $events[$id]['answers'] = $events[$id]['answers'] ?? [];
             }
             if ($obj->element_type === 'user' && $obj->fk_element > 0) {
                 if (!in_array((int) $obj->fk_element, $events[$id]['userIds'])) {
@@ -438,7 +461,10 @@ function dolical_find_conflicts(User $user, int $start, int $end, array $userIds
     global $db, $langs;
 
     $canReadAll = dolical_can_read_all($user);
-    $userIds    = array_values(array_filter(array_map('intval', $userIds)));
+    // People only : a team agenda (negative key) is never taken
+    $userIds    = array_values(array_filter(array_map('intval', $userIds), function ($userId) {
+        return $userId > 0;
+    }));
     if (!$canReadAll) {
         $userIds = array_values(array_intersect($userIds, [(int) $user->id]));
     }
@@ -484,7 +510,8 @@ function dolical_find_conflicts(User $user, int $start, int $end, array $userIds
 }
 
 /**
- * Load an event with everything the calendar needs, or null when it does not exist or may not be read
+ * Load an event with everything the calendar needs, or null when it does not exist or may not be read. An event of a
+ * team agenda comes without owner (dolical_event_load_agenda())
  *
  * @param  int             $id   Id of the event
  * @param  User            $user Current user
@@ -501,6 +528,7 @@ function dolical_load_event(int $id, User $user): ?ActionComm
     if (!in_array((int) $event->entity, array_map('intval', explode(',', getEntity('agenda'))))) {
         return null;
     }
+    dolical_event_load_agenda($event);
 
     return dolical_can_read_event($user, $event) ? $event : null;
 }
@@ -765,16 +793,18 @@ function dolical_get_event_participants(ActionComm $event): array
     $people = [];
     $emails = [];
 
+    // An event of a team agenda has no owner : its people are all guests, however the event was loaded
+    $ownerId = dolical_event_owner_id($event);
     $userIds = array_keys($event->userassigned);
-    if ($event->userownerid > 0 && !in_array($event->userownerid, $userIds)) {
-        array_unshift($userIds, $event->userownerid);
+    if ($ownerId > 0 && !in_array($ownerId, $userIds)) {
+        array_unshift($userIds, $ownerId);
     }
     foreach ($userIds as $userId) {
         $tmpUser = new User($db);
-        if ($tmpUser->fetch((int) $userId) <= 0) {
+        if ((int) $userId <= 0 || $tmpUser->fetch((int) $userId) <= 0) {
             continue;
         }
-        $isOwner = ((int) $userId === (int) $event->userownerid);
+        $isOwner = ((int) $userId === $ownerId);
         $status  = (int) ($event->userassigned[$userId]['answer_status'] ?? 0);
         // The organizer does not answer his own invitation
         if ($isOwner && $status === 0) {
@@ -965,11 +995,18 @@ function dolical_get_event_card(ActionComm $event, User $user): array
     if ($event->userownerid > 0) {
         $owner->fetch($event->userownerid);
     }
+    // The agenda the event is in : its owner's, or its team agenda
+    $agendaId = dolical_event_agenda((int) $event->id);
+    $agenda   = ['id' => (int) $owner->id, 'name' => $owner->id > 0 ? $owner->getFullName($langs) : '', 'color' => dolical_user_color((int) $owner->id, (string) $owner->color), 'team' => false];
+    if ($agendaId > 0) {
+        $agendaKey = dolical_agenda_key($agendaId);
+        $agenda    = ['id' => $agendaKey, 'name' => dolical_team_agenda_name($agendaId), 'color' => dolical_user_color($agendaKey, dolical_team_agenda_rows()[$agendaId]['color'] ?? ''), 'team' => true];
+    }
 
     $card = [
         'id'        => (int) $event->id,
         'label'     => (string) $event->label,
-        'owner'     => ['id' => (int) $owner->id, 'name' => $owner->id > 0 ? $owner->getFullName($langs) : '', 'color' => dolical_user_color((int) $owner->id, (string) $owner->color)],
+        'owner'     => $agenda,
         'typeLabel' => $event->getTypeLabel(),
         'typeIcon'  => dolical_type_icon((string) $event->type_code, (string) $event->type, (string) $event->type_picto, (string) $event->code),
         'typeColor' => $event->type_color ? '#' . ltrim($event->type_color, '#') : '',
@@ -1443,12 +1480,22 @@ function dolical_save_event(ActionComm $event, array $data, User $user): int
         $event->email_msgid = (string) $data['email_msgid'];
     }
 
-    // People : the owner first, the answers already given are kept
-    $ownerId = (int) $data['owner_id'] > 0 && dolical_filter_active_users([(int) $data['owner_id']]) ? (int) $data['owner_id'] : (int) $user->id;
+    // The agenda : a person, its owner, or a team agenda (negative key), which leaves the event without owner
+    $currentAgenda = $isNew ? 0 : dolical_event_agenda((int) $event->id);
+    $agendaId      = 0;
+    $ownerKey      = (int) $data['owner_id'];
     if (!$user->hasRight('agenda', 'allactions', 'create')) {
-        // Without the right on the events of others, an event stays mine
-        $ownerId = (int) ($isNew ? $user->id : ($event->userownerid ?: $user->id));
+        // Without the right on the events of others, an event stays mine, or in its team agenda
+        $agendaId = $currentAgenda;
+        $ownerId  = $agendaId > 0 ? 0 : (int) ($isNew ? $user->id : ($event->userownerid ?: $user->id));
+    } elseif ($ownerKey < 0 && isset(dolical_team_agenda_rows()[dolical_agenda_from_key($ownerKey)])) {
+        $agendaId = dolical_agenda_from_key($ownerKey);
+        $ownerId  = 0;
+    } else {
+        $ownerId = $ownerKey > 0 && dolical_filter_active_users([$ownerKey]) ? $ownerKey : (int) $user->id;
     }
+
+    // People : the owner first, the answers already given are kept
     $previousUsers       = $event->userassigned;
     $event->userownerid  = $ownerId;
     $event->userassigned = [];
@@ -1532,6 +1579,12 @@ function dolical_save_event(ActionComm $event, array $data, User $user): int
         $sql = 'UPDATE ' . MAIN_DB_PREFIX . 'actioncomm SET fk_element = NULL, elementtype = NULL WHERE id = ' . ((int) $event->id);
         $error += $db->query($sql) ? 0 : 1;
     }
+    // An event without owner nor participant : ActionComm::create() puts a user 0 in the assigned ones, never saved
+    unset($event->userassigned[0]);
+    // Into its team agenda, or out of the one it was in
+    if ($agendaId !== $currentAgenda) {
+        $error += dolical_set_event_agenda((int) $event->id, $agendaId) > 0 ? 0 : 1;
+    }
 
     // ActionComm::update() writes the contacts back without their answer
     foreach ($event->socpeopleassigned as $contactId => $contact) {
@@ -1576,23 +1629,30 @@ function dolical_save_event(ActionComm $event, array $data, User $user): int
 }
 
 /**
- * Move an event in time, and from a person to another when it is dropped in the column of someone else
+ * Move an event in time, and from an agenda to another when it is dropped in the column of someone else : a person,
+ * or a team agenda (negative key). Put in a team agenda, the event has no owner ; taken out of it, the person of the
+ * column owns it
  *
- * @param  ActionComm $event    Event, resources loaded
+ * @param  ActionComm $event    Event, resources loaded (dolical_load_event())
  * @param  int        $start    New start
  * @param  int        $end      New end
  * @param  bool       $allDay   Whether the event now lasts all day
- * @param  int        $fromUser Person whose column the event left, 0 when unchanged
- * @param  int        $toUser   Person whose column the event reached, 0 when unchanged
+ * @param  int        $fromUser Agenda whose column the event left, 0 when unchanged
+ * @param  int        $toUser   Agenda whose column the event reached, 0 when unchanged
  * @param  User       $user     Current user
  * @return int                  > 0 when done
  */
 function dolical_move_event(ActionComm $event, int $start, int $end, bool $allDay, int $fromUser, int $toUser, User $user): int
 {
-    global $langs;
+    global $db, $langs;
 
-    // Without the right on the events of others, an event stays its owner's, as in the form
-    if ($fromUser > 0 && $toUser > 0 && $fromUser !== $toUser && (int) $event->userownerid === $fromUser && !$user->hasRight('agenda', 'allactions', 'create')) {
+    $agendaId  = dolical_event_agenda((int) $event->id);
+    $agendaKey = $agendaId > 0 ? dolical_agenda_key($agendaId) : (int) $event->userownerid;
+    $switch    = $fromUser !== 0 && $toUser !== 0 && $fromUser !== $toUser;
+
+    // Without the right on the events of others, an event stays in its agenda, as in the form : its owner's, or its
+    // team agenda, and none is written in a team agenda
+    if ($switch && ($fromUser === $agendaKey || $fromUser < 0 || $toUser < 0) && !$user->hasRight('agenda', 'allactions', 'create')) {
         $event->error = $langs->trans('NotEnoughPermissions');
         return -1;
     }
@@ -1602,27 +1662,56 @@ function dolical_move_event(ActionComm $event, int $start, int $end, bool $allDa
     $event->datef        = max($start, $end);
     $event->fulldayevent = $allDay ? 1 : 0;
 
-    if ($fromUser > 0 && $toUser > 0 && $fromUser !== $toUser) {
+    $newAgenda = $agendaId;
+    if ($switch) {
         $assigned = [];
         foreach ($event->userassigned as $userId => $values) {
             $values = is_array($values) ? $values : ['id' => $values];
             if ((int) $userId === $fromUser) {
+                // Gone to a team agenda : the person leaves the event
+                if ($toUser < 0) {
+                    continue;
+                }
                 $values['id']            = $toUser;
                 $values['answer_status'] = 0;
                 $userId                  = $toUser;
             }
             $assigned[(int) $userId] = $values;
         }
-        if ((int) $event->userownerid === $fromUser) {
-            $event->userownerid = $toUser;
+        if ($toUser < 0) {
+            // Into a team agenda, the only one of the event : it has no owner any more
+            $newAgenda          = dolical_agenda_from_key($toUser);
+            $event->userownerid = 0;
+        } else {
+            if ($fromUser < 0 && dolical_agenda_from_key($fromUser) === $agendaId) {
+                // Out of its team agenda : the person of the column owns it
+                $newAgenda          = 0;
+                $event->userownerid = $toUser;
+            } elseif ((int) $event->userownerid === $fromUser) {
+                $event->userownerid = $toUser;
+            }
+            if (!isset($assigned[$toUser])) {
+                $assigned[$toUser] = ['id' => $toUser, 'transparency' => $event->transparency];
+            }
         }
-        if (!isset($assigned[$event->userownerid])) {
+        if ($event->userownerid > 0 && !isset($assigned[$event->userownerid])) {
             $assigned = [$event->userownerid => ['id' => $event->userownerid]] + $assigned;
         }
         $event->userassigned = $assigned;
     }
 
-    return $event->update($user);
+    $db->begin();
+    $result = $event->update($user);
+    if ($result > 0 && $newAgenda !== $agendaId && dolical_set_event_agenda((int) $event->id, $newAgenda) <= 0) {
+        $result = -1;
+    }
+    if ($result > 0) {
+        $db->commit();
+    } else {
+        $db->rollback();
+    }
+
+    return $result;
 }
 
 /**
@@ -1674,7 +1763,8 @@ function dolical_calendar_config(User $user, array $calendarUsers, array $calend
         'hideAuto'        => getDolGlobalInt('DOLICAL_HIDE_AUTO_EVENTS', 1),
         'defaultDuration' => max(5, getDolGlobalInt('DOLICAL_DEFAULT_DURATION', 60)),
         'locale'          => str_replace('_', '-', $langs->defaultlang),
-        'users'           => array_values($calendarUsers),
+        // The people, then the team agendas under their negative key
+        'users'           => array_merge(array_values($calendarUsers), array_values(dolical_team_agendas($user))),
         'groups'          => $calendarGroups,
         'openEvent'       => $fromRequest ? GETPOSTINT('event') : 0,
         'openCreate'      => $fromRequest && GETPOST('action', 'aZ09') === 'create',
@@ -1785,7 +1875,8 @@ function dolical_calendar_config(User $user, array $calendarUsers, array $calend
  *
  * @param  User       $user    Current user
  * @param  array|null $options Inside the page of another module : ['height' => CSS height, 80vh by default, 'view' =>
- *                             day|week|team|month|list, 'users' => ids of the people shown]. Null for the page of DoliCal
+ *                             day|week|team|month|list, 'users' => ids of the people shown, the team agendas by
+ *                             their negative key]. Null for the page of DoliCal
  * @return bool                Whether the calendar was printed
  */
 function dolical_print_calendar(User $user, ?array $options = null): bool
@@ -1815,6 +1906,7 @@ function dolical_print_calendar(User $user, ?array $options = null): bool
 
     $calendarUsers  = dolical_get_calendar_users($user);
     $calendarGroups = dolical_get_calendar_groups($user, $calendarUsers);
+    $teamAgendas    = dolical_team_agendas($user);
     $eventTypes     = dolical_get_event_types();
     $calendarConfig = dolical_calendar_config($user, $calendarUsers, $calendarGroups, $embed);
 

@@ -75,8 +75,8 @@ if (in_array($action, ['caldavpassword', 'caldavrevoke'], true) && dolical_calda
 }
 
 if ($action === 'saveshared' && dolical_can_read_all($user) && dolical_valid_post()) {
-    // Only colleagues whose agenda the user may display
-    $shared = array_values(array_intersect(GETPOST('shared', 'array:int'), array_keys(dolical_get_calendar_users($user))));
+    // Only colleagues whose agenda the user may display, and the team agendas (negative keys)
+    $shared = array_values(array_intersect(GETPOST('shared', 'array:int'), array_keys(dolical_get_calendar_users($user) + dolical_team_agendas($user))));
     $shared = array_values(array_diff($shared, [(int) $user->id]));
     // Their lists of reminders too, only when asked for : by default the phone gets his own list only
     $sharedReminders = GETPOSTINT('sharedreminders') > 0 ? '1' : '';
@@ -101,7 +101,8 @@ $canShare      = dolical_can_read_all($user);
 // The agendas of the colleagues are changed from the phone as in the calendar : with the right on the events of others
 $sharedWrite   = dolical_caldav_writable($user, 0);
 $calendarUsers = $canShare ? dolical_get_calendar_users($user) : [];
-$shared        = dolical_caldav_calendar_users($user);
+$teamAgendas   = $canShare ? dolical_team_agendas($user) : [];
+$shared        = array_merge(dolical_caldav_calendar_users($user), array_map('dolical_agenda_key', dolical_caldav_calendar_teams($user)));
 // The password just made, shown this once
 $newPassword   = (string) ($_SESSION['dolical_caldav_password'] ?? '');
 $profileToken  = $newPassword !== '' ? (string) ($_SESSION['dolical_caldav_profile'] ?? '') : '';

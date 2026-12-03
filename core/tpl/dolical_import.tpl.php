@@ -21,8 +21,8 @@
  * \brief   Page of the import of an agenda : the result of the last import, the file and the agenda it goes to, where
  *          to find the file in the other agendas, what the import does.
  *
- * Rendered by view/dolical_import.php (inherits its scope). Expects: $result (array|null), $owners, $maxSize (Ko),
- * $user, $langs.
+ * Rendered by view/dolical_import.php (inherits its scope). Expects: $result (array|null), $owners, $teams (team
+ * agendas, by their negative key), $chosenOwner, $maxSize (Ko), $user, $langs.
  */
 
 $sources = [
@@ -97,13 +97,24 @@ $config = ['maxSize' => $maxSize, 'i18n' => ['tooLarge' => $langs->transnoentiti
             <label for="dolical-import-file"><?php echo $langs->trans('DoliCalImportFile'); ?></label>
             <input type="file" id="dolical-import-file" name="icsfile" accept=".ics,.ical,.icalendar,text/calendar" required>
         </div>
-        <?php if (count($owners) > 1) : ?>
+        <?php if (count($owners) + count($teams) > 1) : ?>
             <div class="dolical-field">
                 <label for="dolical-import-owner"><?php echo $langs->trans('DoliCalImportOwner'); ?></label>
                 <select id="dolical-import-owner" name="owner_id">
+                    <?php if (!empty($teams)) : ?>
+                        <optgroup label="<?php echo dol_escape_htmltag($langs->trans('DoliCalPeople')); ?>">
+                    <?php endif; ?>
                     <?php foreach ($owners as $owner) : ?>
-                        <option value="<?php echo $owner['id']; ?>"<?php echo $owner['id'] === (int) $user->id ? ' selected' : ''; ?>><?php echo dol_escape_htmltag($owner['name']); ?></option>
+                        <option value="<?php echo $owner['id']; ?>"<?php echo $owner['id'] === $chosenOwner ? ' selected' : ''; ?>><?php echo dol_escape_htmltag($owner['name']); ?></option>
                     <?php endforeach; ?>
+                    <?php if (!empty($teams)) : ?>
+                        </optgroup>
+                        <optgroup label="<?php echo dol_escape_htmltag($langs->trans('DoliCalTeamAgendas')); ?>">
+                            <?php foreach ($teams as $team) : ?>
+                                <option value="<?php echo $team['id']; ?>"<?php echo $team['id'] === $chosenOwner ? ' selected' : ''; ?>><?php echo dol_escape_htmltag($team['name']); ?></option>
+                            <?php endforeach; ?>
+                        </optgroup>
+                    <?php endif; ?>
                 </select>
             </div>
         <?php endif; ?>

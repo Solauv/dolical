@@ -748,3 +748,38 @@ DoliCalKeyRightClickHelp   = On an event or an empty place: its actions
 DoliCalMenuOpen            = Open
 DoliCalMenuNewHere         = New event here
 DoliCalMenuShowDay         = Show this day
+
+#
+# Team agendas
+#
+DoliCalTeamAgendas              = Team agendas
+DoliCalTeamAgenda               = team agenda
+DoliCalTeamAgendasManage        = Manage the team agendas
+DoliCalTeamAgendaNew            = New team agenda
+DoliCalTeamAgendasIntro         = An agenda of nobody in particular: team meetings, fairs, meeting room… It is ticked in the calendar like the agenda of a colleague, synchronized to the phones and can receive the import of a Nextcloud, Google or Outlook agenda.
+DoliCalTeamAgendasRights        = Seen by whoever sees the agendas of the colleagues; changed by whoever may create events for the others (rights of the Agenda module).
+DoliCalTeamAgendaName           = Name
+DoliCalTeamAgendaNamePlaceholder = Sales team, Fairs, Meeting room…
+DoliCalTeamAgendaColor          = Color
+DoliCalTeamAgendaCreate         = Create the agenda
+DoliCalTeamAgendasList          = Agendas
+DoliCalTeamAgendasNone          = No team agenda yet.
+DoliCalTeamAgendaEvents         = %s events
+DoliCalTeamAgendaEventsNone     = No event
+DoliCalTeamAgendaEventsOne      = 1 event
+DoliCalTeamAgendaOpen           = Open in the calendar
+DoliCalTeamAgendaImport         = Import a .ics
+DoliCalTeamAgendaEdit           = Edit
+DoliCalTeamAgendaCreated        = Team agenda "%s" created
+DoliCalTeamAgendaSaved          = Team agenda "%s" saved
+DoliCalTeamAgendaDeleted        = Team agenda "%s" deleted
+DoliCalTeamAgendaDeletedWith    = Team agenda "%s" deleted, with %s
+DoliCalTeamAgendaDeleteFailed   = Team agenda "%s" kept: %s of its events could not be deleted
+DoliCalTeamAgendaDeleteTitle    = Delete a team agenda
+DoliCalTeamAgendaDeleteHeading  = Delete the agenda "%s"?
+DoliCalTeamAgendaDeleteText     = Its %s events are deleted with it, for everyone, phones included.
+DoliCalTeamAgendaDeleteTextNone = It holds no event.
+DoliCalTeamAgendaDeleteTextOne  = Its event is deleted with it, for everyone, phones included.
+DoliCalTeamAgendaDeleteWarning  = This deletion cannot be undone.
+DoliCalAgenda                   = Agenda
+DoliCalPeople                   = People

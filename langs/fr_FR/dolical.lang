@@ -748,3 +748,38 @@ DoliCalKeyRightClickHelp   = Sur un événement ou une case vide : ses actions
 DoliCalMenuOpen            = Ouvrir
 DoliCalMenuNewHere         = Nouvel événement ici
 DoliCalMenuShowDay         = Afficher ce jour
+
+#
+# Team agendas - Agendas d'équipe
+#
+DoliCalTeamAgendas              = Agendas d'équipe
+DoliCalTeamAgenda               = agenda d'équipe
+DoliCalTeamAgendasManage        = Gérer les agendas d'équipe
+DoliCalTeamAgendaNew            = Nouvel agenda d'équipe
+DoliCalTeamAgendasIntro         = Un agenda qui n'appartient à personne : réunions d'équipe, salons, salle de réunion… Il se coche dans le calendrier comme celui d'un collègue, se synchronise sur les téléphones et peut recevoir l'import d'un agenda Nextcloud, Google ou Outlook.
+DoliCalTeamAgendasRights        = Le voient ceux qui voient les agendas des collègues ; y écrivent ceux qui peuvent créer des rendez-vous pour les autres (droits du module Agenda).
+DoliCalTeamAgendaName           = Nom
+DoliCalTeamAgendaNamePlaceholder = Équipe commerciale, Salons, Salle de réunion…
+DoliCalTeamAgendaColor          = Couleur
+DoliCalTeamAgendaCreate         = Créer l'agenda
+DoliCalTeamAgendasList          = Agendas
+DoliCalTeamAgendasNone          = Aucun agenda d'équipe pour le moment.
+DoliCalTeamAgendaEvents         = %s événements
+DoliCalTeamAgendaEventsNone     = Aucun événement
+DoliCalTeamAgendaEventsOne      = 1 événement
+DoliCalTeamAgendaOpen           = Ouvrir dans le calendrier
+DoliCalTeamAgendaImport         = Importer un .ics
+DoliCalTeamAgendaEdit           = Modifier
+DoliCalTeamAgendaCreated        = Agenda d'équipe « %s » créé
+DoliCalTeamAgendaSaved          = Agenda d'équipe « %s » enregistré
+DoliCalTeamAgendaDeleted        = Agenda d'équipe « %s » supprimé
+DoliCalTeamAgendaDeletedWith    = Agenda d'équipe « %s » supprimé, avec %s
+DoliCalTeamAgendaDeleteFailed   = Agenda d'équipe « %s » gardé : %s de ses événements n'ont pas pu être supprimés
+DoliCalTeamAgendaDeleteTitle    = Supprimer un agenda d'équipe
+DoliCalTeamAgendaDeleteHeading  = Supprimer l'agenda « %s » ?
+DoliCalTeamAgendaDeleteText     = Ses %s événements sont supprimés avec lui, pour tout le monde, téléphones compris.
+DoliCalTeamAgendaDeleteTextNone = Il ne contient aucun événement.
+DoliCalTeamAgendaDeleteTextOne  = Son événement est supprimé avec lui, pour tout le monde, téléphones compris.
+DoliCalTeamAgendaDeleteWarning  = Cette suppression est définitive.
+DoliCalAgenda                   = Agenda
+DoliCalPeople                   = Personnes

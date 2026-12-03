@@ -164,7 +164,7 @@ function dolical_calendar_assets(): array
 {
     // The entry point first, then the modules in the order their init must run
     $js = [dolical_asset('js/dolical.js')];
-    foreach (['calendar', 'eventcard', 'eventform', 'import', 'report', 'sync', 'util', 'single', 'shortcuts'] as $module) {
+    foreach (['calendar', 'eventcard', 'eventform', 'import', 'agendas', 'report', 'sync', 'util', 'single', 'shortcuts'] as $module) {
         $js[] = dolical_asset('js/modules/' . $module . '.js');
     }
 
@@ -455,7 +455,7 @@ function dolical_palette(): array
  * Colors the current user gave to people in his calendar : a preference of his (user parameter DOLICAL_COLORS), the
  * others keep theirs
  *
- * @return array [user id => 'rrggbb']
+ * @return array [user id, or key of a team agenda => 'rrggbb']
  */
 function dolical_my_colors(): array
 {
@@ -463,8 +463,9 @@ function dolical_my_colors(): array
 
     $colors = json_decode((string) (is_object($user) && isset($user->conf->DOLICAL_COLORS) ? $user->conf->DOLICAL_COLORS : ''), true);
     $clean  = [];
+    // People by their id, team agendas by their key, negative
     foreach (is_array($colors) ? $colors : [] as $personId => $color) {
-        if ((int) $personId > 0 && preg_match('/^[0-9a-f]{6}$/i', (string) $color)) {
+        if ((int) $personId !== 0 && preg_match('/^[0-9a-f]{6}$/i', (string) $color)) {
             $clean[(int) $personId] = strtolower((string) $color);
         }
     }
@@ -668,3 +669,6 @@ function dolical_get_event_types(): array
 
     return $types;
 }
+
+// The team agendas sit beside the people everywhere the people of the calendar are
+require_once __DIR__ . '/dolical_agenda.lib.php';

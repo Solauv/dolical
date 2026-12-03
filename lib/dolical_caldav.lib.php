@@ -296,6 +296,23 @@ function dolical_caldav_calendar_users(User $user): array
 }
 
 /**
+ * Team agendas a person gets on the phone, after the agendas of the people : the ones he chose among the colleagues
+ * (their negative key in the same user parameter DOLICAL_CALDAV_SHARED), written as those
+ *
+ * @param  User  $user Person
+ * @return int[]       Ids of team agendas, in the order of their names
+ */
+function dolical_caldav_calendar_teams(User $user): array
+{
+    if (!dolical_can_read_all($user)) {
+        return [];
+    }
+    $chosen = array_map('dolical_agenda_from_key', array_map('intval', explode(',', (string) ($user->conf->DOLICAL_CALDAV_SHARED ?? ''))));
+
+    return array_values(array_intersect(array_keys(dolical_team_agenda_rows()), $chosen));
+}
+
+/**
  * Whether the phone of a person gets the list of reminders of someone : his own always, the ones of the colleagues
  * whose agenda he chose only when he asked for them too (user parameter DOLICAL_CALDAV_SHARED_REMINDERS)
  *
@@ -314,10 +331,10 @@ function dolical_caldav_reminders_listed(User $user, int $ownerId): bool
 
 /**
  * Whether the phone of a person changes the agenda of someone, and his list of reminders : his own always, the ones
- * of the colleagues when he may change the events of everyone, as in the calendar of Dolibarr
+ * of the colleagues and the team agendas when he may change the events of everyone, as in the calendar of Dolibarr
  *
  * @param  User $user    Person synchronizing
- * @param  int  $ownerId Person whose agenda it is
+ * @param  int  $ownerId Person whose agenda it is, or key of a team agenda (negative)
  * @return bool
  */
 function dolical_caldav_writable(User $user, int $ownerId): bool
@@ -347,7 +364,7 @@ function dolical_caldav_moves_file(User $user): string
  * removal from the agenda they left
  *
  * @param  User  $user Person synchronizing
- * @return array       [event id => ['event', 'to' => person whose agenda got it, 'at' => time]]
+ * @return array       [event id => ['event', 'to' => person whose agenda got it, or key of a team agenda, 'at' => time]]
  */
 function dolical_caldav_moves(User $user): array
 {
@@ -356,7 +373,7 @@ function dolical_caldav_moves(User $user): array
     $since = dol_now() - DOLICAL_CALDAV_MOVE_WINDOW;
     $moves = [];
     foreach (is_array($lines) ? $lines : [] as $line) {
-        if (is_array($line) && (int) ($line['at'] ?? 0) > $since && (int) ($line['event'] ?? 0) > 0 && (int) ($line['to'] ?? 0) > 0) {
+        if (is_array($line) && (int) ($line['at'] ?? 0) > $since && (int) ($line['event'] ?? 0) > 0 && (int) ($line['to'] ?? 0) !== 0) {
             $moves[(int) $line['event']] = ['event' => (int) $line['event'], 'to' => (int) $line['to'], 'at' => (int) $line['at']];
         }
     }
@@ -381,7 +398,7 @@ function dolical_caldav_moved_to(User $user, int $eventId): int
  *
  * @param  User $user    Person synchronizing
  * @param  int  $eventId Event
- * @param  int  $toUser  Person whose agenda got it, 0 to forget it
+ * @param  int  $toUser  Person whose agenda got it, or key of a team agenda (negative), 0 to forget it
  * @return void
  */
 function dolical_caldav_remember_move(User $user, int $eventId, int $toUser): void
@@ -389,7 +406,7 @@ function dolical_caldav_remember_move(User $user, int $eventId, int $toUser): vo
     $file  = dolical_caldav_moves_file($user);
     $moves = dolical_caldav_moves($user);
     unset($moves[$eventId]);
-    if ($toUser > 0) {
+    if ($toUser !== 0) {
         $moves[$eventId] = ['event' => $eventId, 'to' => $toUser, 'at' => dol_now()];
     }
     if (empty($moves)) {
@@ -429,19 +446,30 @@ function dolical_caldav_known_event(User $user, string $uid): ?ActionComm
 
 /**
  * A person takes part in an event a phone put in his agenda : no copy is made, the documents, links and report stay
- * with the event
+ * with the event. Put in a team agenda, the event goes in it, its owner staying among its participants
  *
  * @param  User       $user    Person synchronizing
  * @param  ActionComm $event   Event, resources loaded
- * @param  int        $ownerId Person whose agenda got the event
+ * @param  int        $ownerId Person whose agenda got the event, or key of a team agenda (negative)
  * @return int                 > 0 when done
  */
 function dolical_caldav_join(User $user, ActionComm $event, int $ownerId): int
 {
-    if ((int) $event->userownerid === $ownerId || isset($event->userassigned[$ownerId])) {
+    $data = dolical_event_values($event);
+    if ($ownerId < 0) {
+        if ((int) $data['owner_id'] === $ownerId) {
+            return 1;
+        }
+        if ((int) $data['owner_id'] > 0) {
+            $data['user_ids'][] = (int) $data['owner_id'];
+        }
+        $data['owner_id'] = $ownerId;
+
+        return dolical_save_event($event, $data, $user);
+    }
+    if ((int) $data['owner_id'] === $ownerId || in_array($ownerId, $data['user_ids'], true)) {
         return 1;
     }
-    $data               = dolical_event_values($event);
     $data['user_ids'][] = $ownerId;
 
     return dolical_save_event($event, $data, $user);
@@ -449,12 +477,12 @@ function dolical_caldav_join(User $user, ActionComm $event, int $ownerId): int
 
 /**
  * A person leaves an event the phone moved from his agenda to the agenda of someone else : the event goes on, the
- * other one owning it when the person did
+ * other one owning it when the person did. The same for a team agenda the event left : the agenda it went to gets it
  *
  * @param  User       $user      Person synchronizing
  * @param  ActionComm $event     Event, resources loaded
- * @param  int        $leaverId  Person whose agenda the event left
- * @param  int        $toUser    Person whose agenda got it
+ * @param  int        $leaverId  Person whose agenda the event left, or key of a team agenda (negative)
+ * @param  int        $toUser    Person whose agenda got it, or key of a team agenda (negative)
  * @return int                   > 0 when done
  */
 function dolical_caldav_leave(User $user, ActionComm $event, int $leaverId, int $toUser): int
@@ -469,7 +497,7 @@ function dolical_caldav_leave(User $user, ActionComm $event, int $leaverId, int 
     }
 
     $result = dolical_save_event($event, $data, $user);
-    if ($result > 0) {
+    if ($result > 0 && $leaverId > 0) {
         // His reminders to come leave with him : he would be told of an event no longer his
         $db->query('DELETE FROM ' . MAIN_DB_PREFIX . 'actioncomm_reminder WHERE fk_actioncomm = ' . ((int) $event->id) . ' AND fk_user = ' . $leaverId . ' AND status = ' . ActionCommReminder::STATUS_TODO);
     }
@@ -526,10 +554,11 @@ function dolical_caldav_report_mark(): string
 }
 
 /**
- * Events of the agenda of a person, as iCalendar objects
+ * Events of the agenda of a person, or of a team agenda, as iCalendar objects
  *
  * @param  User $user           Person synchronizing
- * @param  int  $calendarUserId Person whose agenda it is
+ * @param  int  $calendarUserId Person whose agenda it is, or key of a team agenda (negative) : the alarms are then the
+ *                              ones of the person synchronizing
  * @return array                [uri => ['id', 'uri', 'etag', 'size', 'lastmodified', 'calendardata', 'component', 'event' => id]]
  */
 function dolical_caldav_objects(User $user, int $calendarUserId): array
@@ -547,10 +576,16 @@ function dolical_caldav_objects(User $user, int $calendarUserId): array
     // The reminders go to the list beside the agenda, not twice
     $sql .= " AND (ca.code IS NULL OR ca.code <> '" . $db->escape(DOLICAL_TODO_TYPE) . "')";
     $sql .= " AND (ca.type IS NULL OR ca.type <> 'systemauto')";
-    $sql .= ' AND (a.fk_user_action = ' . $calendarUserId;
-    $sql .= ' OR EXISTS (SELECT r.fk_actioncomm FROM ' . MAIN_DB_PREFIX . "actioncomm_resources as r WHERE r.fk_actioncomm = a.id AND r.element_type = 'user' AND r.fk_element = " . $calendarUserId . '))';
-    // Declined : out of the calendar of the phone, as it is out of the day of the person
-    $sql .= ' AND NOT EXISTS (SELECT r.fk_actioncomm FROM ' . MAIN_DB_PREFIX . "actioncomm_resources as r WHERE r.fk_actioncomm = a.id AND r.element_type = 'user' AND r.fk_element = " . $calendarUserId . ' AND r.answer_status = -1 AND a.fk_user_action <> ' . $calendarUserId . ')';
+    if ($calendarUserId < 0) {
+        // A team agenda : its events, whoever takes part in them
+        $sql .= ' AND ' . dolical_team_agenda_sql([dolical_agenda_from_key($calendarUserId)]);
+    } else {
+        $sql .= ' AND (a.fk_user_action = ' . $calendarUserId;
+        $sql .= ' OR EXISTS (SELECT r.fk_actioncomm FROM ' . MAIN_DB_PREFIX . "actioncomm_resources as r WHERE r.fk_actioncomm = a.id AND r.element_type = 'user' AND r.fk_element = " . $calendarUserId . '))';
+        // Declined : out of the calendar of the phone, as it is out of the day of the person (an event of a team
+        // agenda has no owner)
+        $sql .= ' AND NOT EXISTS (SELECT r.fk_actioncomm FROM ' . MAIN_DB_PREFIX . "actioncomm_resources as r WHERE r.fk_actioncomm = a.id AND r.element_type = 'user' AND r.fk_element = " . $calendarUserId . ' AND r.answer_status = -1 AND COALESCE(a.fk_user_action, 0) <> ' . $calendarUserId . ')';
+    }
     if ($user->socid > 0) {
         $sql .= ' AND a.fk_soc = ' . ((int) $user->socid);
     }
@@ -593,9 +628,10 @@ function dolical_caldav_objects(User $user, int $calendarUserId): array
         ];
     }
 
-    // The reminders of the person become the alarms of the phone
+    // The reminders of the person become the alarms of the phone ; a team agenda has none, as the agenda of a colleague
+    // changed from the phone sets none
     $alarms = [];
-    $resql  = $db->query('SELECT fk_actioncomm, offsetvalue, offsetunit FROM ' . MAIN_DB_PREFIX . 'actioncomm_reminder WHERE fk_user = ' . $calendarUserId . ' AND fk_actioncomm IN (' . $idList . ') ORDER BY rowid');
+    $resql  = $calendarUserId < 0 ? false : $db->query('SELECT fk_actioncomm, offsetvalue, offsetunit FROM ' . MAIN_DB_PREFIX . 'actioncomm_reminder WHERE fk_user = ' . $calendarUserId . ' AND fk_actioncomm IN (' . $idList . ') ORDER BY rowid');
     while ($resql && ($obj = $db->fetch_object($resql))) {
         $alarms[(int) $obj->fk_actioncomm][(int) $obj->offsetvalue * (DOLICAL_REMINDER_UNITS[$obj->offsetunit] ?? 60)] = true;
     }
@@ -1274,16 +1310,21 @@ function dolical_caldav_occurrences(array $read, int $until): array
  * @param  string     $uri    File name of the event in the calendar
  * @param  array      $read   From dolical_caldav_read(), read with the address of the owner ; 'extra' : text added to
  *                            every description, 'percent' : status, to do (0) when not given
- * @param  User|null  $owner  Person whose agenda gets the event, the one acting when null
- * @param  int        $until  Last start of a series ; a year after its first date when 0
- * @param  array|null $people From dolical_caldav_people(), when already found
- * @return int                Id of the event, < 0 on error
+ * @param  User|null  $owner    Person whose agenda gets the event, the one acting when null
+ * @param  int        $until    Last start of a series ; a year after its first date when 0
+ * @param  array|null $people   From dolical_caldav_people(), when already found
+ * @param  int        $agendaId Team agenda that gets the event instead of a person : no owner, nobody answers nor
+ *                              gets an alarm for it
+ * @return int                  Id of the event, < 0 on error
  */
-function dolical_caldav_create(User $user, string $uri, array $read, ?User $owner = null, int $until = 0, ?array $people = null): int
+function dolical_caldav_create(User $user, string $uri, array $read, ?User $owner = null, int $until = 0, ?array $people = null, int $agendaId = 0): int
 {
     global $db, $langs;
 
     $owner = $owner ?? $user;
+    if ($agendaId > 0) {
+        $read['alarm'] = null;
+    }
 
     // A series : the dates as the rule computes them, its extra dates and exceptions included. Read before anything
     // is written : a phone sends again what failed, it must not leave half a series behind
@@ -1307,7 +1348,7 @@ function dolical_caldav_create(User $user, string $uri, array $read, ?User $owne
         return trim(trim($text) . ($extra !== '' ? "\n\n" . $extra : ''));
     };
 
-    $people = $people ?? dolical_caldav_people($read['emails'], $user, (int) $owner->id, $read['names'] ?? []);
+    $people = $people ?? dolical_caldav_people($read['emails'], $user, $agendaId > 0 ? 0 : (int) $owner->id, $read['names'] ?? []);
     $types  = getDolGlobalString('AGENDA_USE_EVENT_TYPE') ? dolical_get_event_types() : [];
     $type   = getDolGlobalString('AGENDA_USE_EVENT_TYPE_DEFAULT', 'AC_RDV');
 
@@ -1322,7 +1363,7 @@ function dolical_caldav_create(User $user, string $uri, array $read, ?User $owne
         'location'     => $read['location'],
         'percent'      => (int) ($read['percent'] ?? 0),
         'busy'         => $read['busy'] ? 1 : 0,
-        'owner_id'     => (int) $owner->id,
+        'owner_id'     => $agendaId > 0 ? dolical_agenda_key($agendaId) : (int) $owner->id,
         'user_ids'     => $people['users'],
         'socid'        => $people['socid'],
         'contact_ids'  => $people['contacts'],
@@ -1338,7 +1379,7 @@ function dolical_caldav_create(User $user, string $uri, array $read, ?User $owne
 
     // The answers already given, before the dates of the series, which copy them : the owner's when he is the one
     // acting (a colleague's agenda imported does not answer for him), the others as dolical_caldav_people() kept them
-    if (!empty($read['answer']) && (int) $owner->id === (int) $user->id) {
+    if (!empty($read['answer']) && $agendaId === 0 && (int) $owner->id === (int) $user->id) {
         dolical_caldav_set_answer($event, (int) $owner->id, (int) $read['answer']);
     }
     foreach ($people['answers']['user'] as $userId => $answer) {

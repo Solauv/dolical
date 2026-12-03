@@ -21,7 +21,9 @@
  * \brief   Agendas of DoliCal for the CalDAV server of SabreDAV : the agenda of the person, and the ones of the
  *          colleagues he chose, written when he may change the events of everyone as in the calendar, else read only.
  *          Each agenda has its list of reminders beside it (VTODO), with the same rights. Every object is a native
- *          event. The id of an agenda is the id of its person, the one of a list of reminders its opposite.
+ *          event. The id of an agenda is the id of its person, the one of a list of reminders its opposite. The team
+ *          agendas he chose come after them, with the rights of the agendas of the colleagues and no list of
+ *          reminders : their id is team-<id of the team agenda>.
  */
 
 require_once __DIR__ . '/../lib/dolical_caldav.lib.php';
@@ -84,7 +86,7 @@ class DoliCalCalDavBackend extends \Sabre\CalDAV\Backend\AbstractBackend
                     'principaluri'                                                       => $principalUri,
                     '{DAV:}displayname'                                                  => $langs->transnoentities('DoliCalCalDavRemindersOf', $owner->getFullName($langs)),
                     '{http://apple.com/ns/ical/}calendar-color'                          => $color,
-                    '{http://apple.com/ns/ical/}calendar-order'                          => count($people) + $order + 1,
+                    '{http://apple.com/ns/ical/}calendar-order'                          => count($people) + count(dolical_caldav_calendar_teams($this->user)) + $order + 1,
                     '{' . \Sabre\CalDAV\Plugin::NS_CALENDARSERVER . '}getctag'           => $this->ctag(-$userId),
                     '{' . \Sabre\CalDAV\Plugin::NS_CALDAV . '}supported-calendar-component-set' => new \Sabre\CalDAV\Xml\Property\SupportedCalendarComponentSet(['VTODO']),
                     '{http://sabredav.org/ns}read-only'                                  => !dolical_caldav_writable($this->user, $userId),
@@ -104,6 +106,23 @@ class DoliCalCalDavBackend extends \Sabre\CalDAV\Backend\AbstractBackend
             ];
         }
 
+        // The team agendas chosen, after the agendas of the people : events only, no list of reminders
+        $rows = dolical_team_agenda_rows();
+        foreach (dolical_caldav_calendar_teams($this->user) as $order => $agendaId) {
+            $key         = dolical_agenda_key($agendaId);
+            $calendars[] = [
+                'id'                                                                 => 'team-' . $agendaId,
+                'uri'                                                                => 'team-' . $agendaId,
+                'principaluri'                                                       => $principalUri,
+                '{DAV:}displayname'                                                  => $rows[$agendaId]['label'],
+                '{http://apple.com/ns/ical/}calendar-color'                          => strtoupper(dolical_user_color($key, $rows[$agendaId]['color'])) . 'FF',
+                '{http://apple.com/ns/ical/}calendar-order'                          => count($people) + $order + 1,
+                '{' . \Sabre\CalDAV\Plugin::NS_CALENDARSERVER . '}getctag'           => $this->ctag('team-' . $agendaId),
+                '{' . \Sabre\CalDAV\Plugin::NS_CALDAV . '}supported-calendar-component-set' => new \Sabre\CalDAV\Xml\Property\SupportedCalendarComponentSet(['VEVENT']),
+                '{http://sabredav.org/ns}read-only'                                  => !dolical_caldav_writable($this->user, $key),
+            ];
+        }
+
         return array_map(function ($calendar) {
             return array_filter($calendar, function ($value) {
                 return $value !== null;
@@ -112,13 +131,50 @@ class DoliCalCalDavBackend extends \Sabre\CalDAV\Backend\AbstractBackend
     }
 
     /**
+     * Team agenda an agenda of the phone stands for
+     *
+     * @param  mixed $calendarId Agenda : team-<id> for a team agenda
+     * @return int               Id of the team agenda, 0 for the agenda or the reminders of a person
+     */
+    private function teamOf($calendarId): int
+    {
+        return is_string($calendarId) && preg_match('/^team-(\d+)$/', $calendarId, $matches) ? (int) $matches[1] : 0;
+    }
+
+    /**
+     * Key of the agenda among the agendas of DoliCal : the person, or the opposite of the id of the team agenda
+     *
+     * @param  mixed $calendarId Agenda of the phone
+     * @return int
+     */
+    private function agendaKey($calendarId): int
+    {
+        $teamId = $this->teamOf($calendarId);
+
+        return $teamId > 0 ? dolical_agenda_key($teamId) : abs((int) $calendarId);
+    }
+
+    /**
      * Objects of an agenda or of a list of reminders, built once per request
      *
-     * @param  int   $calendarId Person whose agenda it is, the opposite for his reminders
-     * @return array             [uri => object]
+     * @param  int|string $calendarId Person whose agenda it is, the opposite for his reminders, team-<id> for a team
+     *                                agenda
+     * @return array                  [uri => object]
      */
     private function objects($calendarId): array
     {
+        $teamId = $this->teamOf($calendarId);
+        if ($teamId > 0) {
+            if (!in_array($teamId, dolical_caldav_calendar_teams($this->user), true)) {
+                return [];
+            }
+            if (!isset($this->cache[$calendarId])) {
+                $this->cache[$calendarId] = dolical_caldav_objects($this->user, dolical_agenda_key($teamId));
+            }
+
+            return $this->cache[$calendarId];
+        }
+
         $calendarId = (int) $calendarId;
         if (!in_array(abs($calendarId), dolical_caldav_calendar_users($this->user), true)) {
             return [];
@@ -225,21 +281,32 @@ class DoliCalCalDavBackend extends \Sabre\CalDAV\Backend\AbstractBackend
         if ($object === null || $event->fetch((int) $object['event']) <= 0) {
             throw new \Sabre\DAV\Exception\NotFound('No such event');
         }
+        // An event of a team agenda has no owner, whatever ActionComm::fetch() guessed
+        dolical_event_load_agenda($event);
 
         return [$event, $object['calendardata']];
     }
 
     /**
-     * The agenda of the person and his list of reminders take changes, and the ones of the colleagues he gets when he
-     * may change the events of everyone
+     * The agenda of the person and his list of reminders take changes, and the ones of the colleagues and the team
+     * agendas he gets when he may change the events of everyone
      *
      * @param  mixed $calendarId Agenda, or list of reminders
-     * @return User              Person whose agenda it is
+     * @return User              Person whose agenda it is ; the person synchronizing for a team agenda
      * @throws \Sabre\DAV\Exception\Forbidden
      */
     private function checkWritable($calendarId): User
     {
         global $db;
+
+        $teamId = $this->teamOf($calendarId);
+        if ($teamId > 0) {
+            if (!in_array($teamId, dolical_caldav_calendar_teams($this->user), true) || !dolical_caldav_writable($this->user, dolical_agenda_key($teamId))) {
+                throw new \Sabre\DAV\Exception\Forbidden('This agenda is read only');
+            }
+
+            return $this->user;
+        }
 
         $ownerId = abs((int) $calendarId);
         $listed  = (int) $calendarId < 0 ? dolical_caldav_reminders_listed($this->user, $ownerId) : in_array($ownerId, dolical_caldav_calendar_users($this->user), true);
@@ -265,7 +332,7 @@ class DoliCalCalDavBackend extends \Sabre\CalDAV\Backend\AbstractBackend
      */
     private function isMine($calendarId): bool
     {
-        return abs((int) $calendarId) === (int) $this->user->id;
+        return $this->teamOf($calendarId) === 0 && abs((int) $calendarId) === (int) $this->user->id;
     }
 
     /**
@@ -326,21 +393,27 @@ class DoliCalCalDavBackend extends \Sabre\CalDAV\Backend\AbstractBackend
         }
 
         $read = dolical_caldav_read($calendarData, (string) $this->user->email);
+        // The person of this agenda, or the team agenda (negative key)
+        $teamId   = $this->teamOf($calendarId);
+        $agendaId = $teamId > 0 ? dolical_agenda_key($teamId) : (int) $owner->id;
         // An event Dolibarr has already, under the identifier the phone gave it : moved from another agenda of the
         // phone, which removes it there next. The person of this agenda takes part in it instead of a copy, the
         // documents, links and report stay with it
         $known = dolical_caldav_known_event($this->user, $read['uid']);
         if ($known !== null) {
-            if (dolical_caldav_join($this->user, $known, (int) $owner->id) <= 0) {
+            if (dolical_caldav_join($this->user, $known, $agendaId) <= 0) {
                 throw new \Sabre\DAV\Exception('The event could not be saved');
             }
-            dolical_caldav_remember_move($this->user, (int) $known->id, (int) $owner->id);
+            dolical_caldav_remember_move($this->user, (int) $known->id, $agendaId);
             $this->cache = [];
             // What the phone changed on the way (time, title...), against the event as this agenda now shows it
             $served = $this->servedData($calendarId, (int) $known->id);
             $event  = new ActionComm($db);
-            if ($served !== '' && $event->fetch((int) $known->id) > 0 && dolical_caldav_update($this->user, $event, $served, $read, $mine) <= 0) {
-                throw new \Sabre\DAV\Exception('The event could not be saved');
+            if ($served !== '' && $event->fetch((int) $known->id) > 0) {
+                dolical_event_load_agenda($event);
+                if (dolical_caldav_update($this->user, $event, $served, $read, $mine) <= 0) {
+                    throw new \Sabre\DAV\Exception('The event could not be saved');
+                }
             }
             $this->cache = [];
 
@@ -351,7 +424,7 @@ class DoliCalCalDavBackend extends \Sabre\CalDAV\Backend\AbstractBackend
         if (!$mine) {
             $read['alarm'] = null;
         }
-        if (dolical_caldav_create($this->user, $objectUri, $read, $owner) <= 0) {
+        if (dolical_caldav_create($this->user, $objectUri, $read, $owner, 0, null, $teamId) <= 0) {
             throw new \Sabre\DAV\Exception('The event could not be saved');
         }
         $this->cache = [];
@@ -413,10 +486,11 @@ class DoliCalCalDavBackend extends \Sabre\CalDAV\Backend\AbstractBackend
         $this->checkWritable($calendarId);
         [$event] = $this->load($calendarId, $objectUri);
 
-        // Put in another agenda just before : the phone moved it, the person of this agenda only leaves it
-        $leaverId = abs((int) $calendarId);
-        $movedTo  = (int) $calendarId > 0 ? dolical_caldav_moved_to($this->user, (int) $event->id) : 0;
-        if ($movedTo > 0 && $movedTo !== $leaverId) {
+        // Put in another agenda just before : the phone moved it, the person (or the team agenda) of this agenda only
+        // leaves it
+        $leaverId = $this->agendaKey($calendarId);
+        $movedTo  = ($this->teamOf($calendarId) > 0 || (int) $calendarId > 0) ? dolical_caldav_moved_to($this->user, (int) $event->id) : 0;
+        if ($movedTo !== 0 && $movedTo !== $leaverId) {
             if (dolical_caldav_leave($this->user, $event, $leaverId, $movedTo) <= 0) {
                 throw new \Sabre\DAV\Exception('The event could not be moved');
             }

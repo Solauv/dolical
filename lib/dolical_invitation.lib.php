@@ -1000,8 +1000,10 @@ function dolical_send_invitations(ActionComm $event, User $sender, array $recipi
     }
     $settings = DOLICAL_MAIL_MODES[$mode];
 
+    // The owner organizes ; an event of a team agenda has none, the person sending does
     $organizer = new User($db);
-    if ($event->userownerid <= 0 || $organizer->fetch($event->userownerid) <= 0) {
+    $ownerId   = dolical_event_owner_id($event);
+    if ($ownerId <= 0 || $organizer->fetch($ownerId) <= 0) {
         $organizer = $sender;
     }
     $organizerName = $organizer->getFullName($langs);
@@ -1261,8 +1263,10 @@ function dolical_send_due_reminders(int $days): array
         $pending  = array_values(array_filter(dolical_pending_recipients($event), function ($recipient) use ($reminded) {
             return !isset($reminded[dol_strtolower($recipient['email'])]);
         }));
-        $organizer = new User($db);
-        if (empty($pending) || $event->userownerid <= 0 || $organizer->fetch($event->userownerid) <= 0) {
+        // The organizer : the owner, or for an event of a team agenda, which has none, the person who created it
+        $organizerId = dolical_event_organizer_id($event);
+        $organizer   = new User($db);
+        if (empty($pending) || $organizerId <= 0 || $organizer->fetch($organizerId) <= 0) {
             continue;
         }
 
@@ -1349,8 +1353,10 @@ function dolical_record_answer(ActionComm $event, string $kind, int $personId, i
         }
     }
 
-    $organizer = new User($db);
-    if ($event->userownerid <= 0 || $organizer->fetch($event->userownerid) <= 0) {
+    // The organizer : the owner, or for an event of a team agenda, which has none, the person who created it
+    $organizerId = dolical_event_organizer_id($event);
+    $organizer   = new User($db);
+    if ($organizerId <= 0 || $organizer->fetch($organizerId) <= 0) {
         return true;
     }
 

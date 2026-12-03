@@ -21,8 +21,8 @@
  * \brief   Page of the synchronization : address and login, steps for each kind of device, agendas of the colleagues.
  *
  * Rendered by view/dolical_sync.php (inherits its scope). Expects: $syncUrl, $calendarUrl, $isSecure, $httpAllowed,
- * $newPassword, $syncPassword, $davx5Link, $profileUrl, $canShare, $sharedWrite, $calendarUsers, $shared, $onPhone,
- * $phoneDevice, $user, $langs.
+ * $newPassword, $syncPassword, $davx5Link, $profileUrl, $canShare, $sharedWrite, $calendarUsers, $teamAgendas, $shared,
+ * $onPhone, $phoneDevice, $user, $langs.
  */
 
 // The names the phone shows : the agenda and the reminders of the person, named like the ones of the colleagues
@@ -181,7 +181,7 @@ $device = function (array $device) use ($langs): string {
             </ul>
         </div>
 
-        <?php if ($canShare && count($calendarUsers) > 1) : ?>
+        <?php if ($canShare && (count($calendarUsers) > 1 || !empty($teamAgendas))) : ?>
             <form class="dolical-sync__card" method="POST" action="<?php echo dol_escape_htmltag($_SERVER['PHP_SELF']); ?>">
                 <input type="hidden" name="token" value="<?php echo newToken(); ?>">
                 <input type="hidden" name="action" value="saveshared">
@@ -199,6 +199,19 @@ $device = function (array $device) use ($langs): string {
                         </label>
                     <?php endforeach; ?>
                 </div>
+                <?php // The team agendas, apart : the same rights, no list of reminders ?>
+                <?php if (!empty($teamAgendas)) : ?>
+                    <p class="dolical-sync__subtitle"><i class="fas fa-users pictofixedwidth"></i><?php echo $langs->trans('DoliCalTeamAgendas'); ?></p>
+                    <div class="dolical-sync__people">
+                        <?php foreach ($teamAgendas as $teamAgenda) : ?>
+                            <label class="dolical-check">
+                                <input type="checkbox" name="shared[]" value="<?php echo $teamAgenda['id']; ?>"<?php echo in_array($teamAgenda['id'], $shared, true) ? ' checked' : ''; ?>>
+                                <span class="dolical-dot" data-color="<?php echo dol_escape_htmltag($teamAgenda['color']); ?>"></span>
+                                <span><?php echo dol_escape_htmltag($teamAgenda['name']); ?></span>
+                            </label>
+                        <?php endforeach; ?>
+                    </div>
+                <?php endif; ?>
                 <label class="dolical-check dolical-sync__shared-reminders">
                     <input type="checkbox" name="sharedreminders" value="1"<?php echo !empty($user->conf->DOLICAL_CALDAV_SHARED_REMINDERS) ? ' checked' : ''; ?>>
                     <span><?php echo $langs->trans($sharedWrite ? 'DoliCalSyncSharedRemindersWrite' : 'DoliCalSyncSharedReminders'); ?></span>
