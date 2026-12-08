@@ -283,7 +283,7 @@ select.dolical-select {
   left: 0;
   width: 100%;
   max-width: none;
-  max-height: 86vh;
+  max-height: min(86vh, var(--ra-max-height, 86vh));
   border-radius: 16px 16px 0 0;
 }
 .dolical-popover.is-drop-target {

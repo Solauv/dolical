@@ -193,18 +193,21 @@ window.dolical.eventcard.position = function() {
   const popover  = $popover[0];
   const margin   = 12;
 
-  // On a phone, a sheet at the bottom of the screen
+  // The top bar of Dolibarr stays above everything : the card starts below it
+  const header = document.getElementById('id-top');
+  const minTop = Math.max(margin, (header ? header.getBoundingClientRect().bottom : 0) + 8);
+
+  // On a phone, a sheet at the bottom of the screen, as high as the space below the top bar : on a phone this bar
+  // takes several rows of icons, and a long card went under it with its close button and its menu
   if (window.innerWidth < 768) {
     $popover.addClass('is-sheet');
     popover.style.removeProperty('--ra-left');
     popover.style.removeProperty('--ra-top');
+    popover.style.setProperty('--ra-max-height', (window.innerHeight - minTop) + 'px');
     return;
   }
   $popover.removeClass('is-sheet');
 
-  // The top bar of Dolibarr stays above everything : the card starts below it
-  const header = document.getElementById('id-top');
-  const minTop = Math.max(margin, (header ? header.getBoundingClientRect().bottom : 0) + 8);
   popover.style.setProperty('--ra-max-height', (window.innerHeight - minTop - margin) + 'px');
 
   const width  = popover.offsetWidth;
