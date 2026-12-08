@@ -41,6 +41,13 @@ window.dolical.calendar.HOUR_HEIGHT = 48;
 window.dolical.calendar.SNAP = 15;
 
 /**
+ * How long a finger stays on an event before it may move it, in milliseconds : a shorter press is a tap or a scroll.
+ *
+ * @type {Number}
+ */
+window.dolical.calendar.HOLD_DELAY = 450;
+
+/**
  * State of the calendar : view, displayed day, people, filters and loaded events.
  *
  * @type {Object|null}
@@ -199,6 +206,19 @@ window.dolical.calendar.event = function() {
   $(document).on('click', '.dolical-calendar .ra-tg__col, .dolical-calendar .ra-tg__allday-col, .dolical-calendar .ra-month__cell, .dolical-calendar .ra-team__cell', C.clickEmpty);
   $(document).on('pointerdown', '.dolical-calendar .dolical-event.is-editable', C.dragStart);
   $(document).on('pointerdown', '.dolical-calendar .ra-tg__col, .dolical-calendar .ra-tg__allday-col, .dolical-calendar .ra-month__cell', C.selectStart);
+  // A finger held on an event moves it : the page must not scroll under it, and lifting it must not end in a click.
+  // Listeners that may cancel (passive: false), on the document as the browser asks them before the gesture starts.
+  document.addEventListener('touchmove', function(event) {
+    if (C.drag && C.drag.held && event.cancelable) {
+      event.preventDefault();
+    }
+  }, {passive: false});
+  document.addEventListener('touchend', function(event) {
+    if (C.touchUsed && event.cancelable) {
+      event.preventDefault();
+    }
+    C.touchUsed = false;
+  }, {passive: false});
 
   $(document).on('keydown', C.keyboard);
   // Inside the page of another module, the keys belong to that page until the calendar is used (util.keysForCalendar)
@@ -1881,15 +1901,17 @@ window.dolical.calendar.createFromButton = function() {
  */
 
 /**
- * Start to drag an event, or to stretch it by its bottom edge. Mouse only : on a touch screen the gesture
- * scrolls the page.
+ * Start to drag an event, or to stretch it by its bottom edge. With a finger, after a long press only (dragHold()) :
+ * before, the gesture scrolls the page or taps the event.
  *
  * @param   {PointerEvent} event Pointer
  * @returns {void}
  */
 window.dolical.calendar.dragStart = function(event) {
-  const C = window.dolical.calendar;
-  if (event.button !== 0 || event.pointerType !== 'mouse') {
+  const C     = window.dolical.calendar;
+  const touch = event.pointerType !== 'mouse';
+  // A second finger while one holds an event : the first one keeps it
+  if (event.button !== 0 || (touch && C.drag && C.drag.touch)) {
     return;
   }
   const $element = $(this);
@@ -1924,11 +1946,54 @@ window.dolical.calendar.dragStart = function(event) {
     end: calendarEvent.e,
     active: false,
     $ghost: null,
-    $target: null
+    $target: null,
+    pointerId: event.pointerId,
+    touch: touch,
+    held: false,
+    timer: null
   };
 
-  event.preventDefault();
-  $(document).on('pointermove.dolicaldrag', C.dragMove).on('pointerup.dolicaldrag pointercancel.dolicaldrag', C.dragEnd);
+  if (touch) {
+    C.drag.timer = setTimeout(C.dragHold, C.HOLD_DELAY);
+  } else {
+    event.preventDefault();
+  }
+  $(document).off('.dolicaldrag').on('pointermove.dolicaldrag', C.dragMove).on('pointerup.dolicaldrag pointercancel.dolicaldrag', C.dragEnd);
+};
+
+/**
+ * A finger stayed on an event : the event is lifted, it now follows the finger, and the page no longer scrolls.
+ * Also called by the long press menu of the phone (shortcuts.eventMenu()), which may come first.
+ *
+ * @returns {void}
+ */
+window.dolical.calendar.dragHold = function() {
+  const drag = window.dolical.calendar.drag;
+  if (!drag || !drag.touch || drag.held) {
+    return;
+  }
+  clearTimeout(drag.timer);
+  drag.held = true;
+  drag.$element.addClass('is-held');
+  if (navigator.vibrate) {
+    navigator.vibrate(15);
+  }
+};
+
+/**
+ * Forget a press on an event that did not become a drag.
+ *
+ * @returns {void}
+ */
+window.dolical.calendar.dragCancel = function() {
+  const C    = window.dolical.calendar;
+  const drag = C.drag;
+  $(document).off('.dolicaldrag');
+  C.drag = null;
+  if (drag) {
+    clearTimeout(drag.timer);
+    drag.$element.removeClass('is-held');
+  }
 };
 
 /**
@@ -1941,7 +2006,14 @@ window.dolical.calendar.dragMove = function(event) {
   const C    = window.dolical.calendar;
   const U    = window.dolical.util;
   const drag = C.drag;
-  if (!drag) {
+  if (!drag || event.pointerId !== drag.pointerId) {
+    return;
+  }
+  // A finger that moves before the long press scrolls the page : not a drag
+  if (drag.touch && !drag.held) {
+    if (Math.abs(event.clientX - drag.startX) + Math.abs(event.clientY - drag.startY) > 10) {
+      C.dragCancel();
+    }
     return;
   }
 
@@ -2015,15 +2087,29 @@ window.dolical.calendar.dragMove = function(event) {
  *
  * @returns {void}
  */
-window.dolical.calendar.dragEnd = function() {
+window.dolical.calendar.dragEnd = function(event) {
   const C    = window.dolical.calendar;
   const U    = window.dolical.util;
   const drag = C.drag;
+  // Another finger lifted : the one holding the event goes on
+  if (drag && event && event.pointerId !== drag.pointerId) {
+    return;
+  }
 
-  $(document).off('.dolicaldrag');
-  C.drag = null;
+  C.dragCancel();
   $('body').removeClass('dolical-is-dragging');
+  if (drag && drag.held) {
+    // The touch that held the event ends without the click or the mouse events of a tap (touchend listener of init())
+    C.touchUsed = true;
+    setTimeout(function() {
+      C.touchUsed = false;
+    }, 600);
+  }
   if (!drag || !drag.active) {
+    // Held then lifted without moving : the menu of the event, as the right click of a mouse
+    if (drag && drag.held && event && event.type === 'pointerup') {
+      drag.$element.trigger($.Event('contextmenu', {clientX: event.clientX, clientY: event.clientY}));
+    }
     return;
   }
 

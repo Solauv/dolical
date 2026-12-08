@@ -2225,6 +2225,20 @@ button.ra-dayhead {
   box-shadow: 0 10px 24px rgba(15, 35, 52, 0.28);
   cursor: grabbing;
 }
+/* Held by a finger (calendar.dragHold()) : lifted, ready to move */
+.ra-block.is-held,
+.ra-chip.is-held {
+  z-index: 5;
+  box-shadow: 0 0 0 2px var(--ra-color), 0 10px 24px rgba(15, 35, 52, 0.28);
+}
+/* A long press on an event moves it : no text selection nor callout of the phone under the finger */
+@media (pointer: coarse) {
+  .dolical-calendar .dolical-event.is-editable {
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+}
 .ra-block.is-moving {
   left: 2px;
   width: calc(100% - 4px);
