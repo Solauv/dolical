@@ -33,6 +33,10 @@
   permet), il suit ensuite le doigt sans faire défiler la page. Relâché sans bouger, il ouvre le menu de l'événement,
   celui du clic droit, maintenant aussi sur iPhone. Un appui court ouvre toujours sa fiche et un geste rapide fait
   toujours défiler le calendrier.
+- Synchronisation du téléphone : changer le titre, les dates, le lieu, la disponibilité ou la description d'un
+  rendez-vous qu'on ne peut pas modifier (celui d'un collègue dont on n'est qu'invité, sans le droit de modifier les
+  événements des autres) est refusé, et le téléphone le signale. Avant, le changement était accepté sans erreur puis
+  disparaissait à la synchronisation suivante. Répondre à l'invitation et régler son alarme restent possibles.
 
 - Déposer dans le calendrier un élément glissé depuis la page ou depuis une autre fenêtre (double écran) : il ouvre le
   formulaire d'un nouvel événement à l'heure et pour la personne de la case, rempli de ce qu'il apporte (titre, type,
