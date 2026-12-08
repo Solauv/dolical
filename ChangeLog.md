@@ -2,6 +2,10 @@
 
 ## Non publié
 
+- « Masquer les événements automatiques » masque aussi les événements sans durée (fin vide ou égale au début) : une
+  note ou un e-mail consigné depuis la fiche d'un document, une signature, une relance. Ils s'affichaient même avec
+  l'option cochée quand leur type était manuel (« Email entrant », « Autre »…). Les rappels et les événements sur la
+  journée entière restent affichés.
 - Messagerie Inbox : DoliCal suit ce qu'elle annonce savoir faire (`capabilities`), plus son numéro de version.
   Avec `agenda_create`, « Planifier un rendez-vous » n'est plus proposé (son « Créer > Événement » ouvre la même page
   et relie le rendez-vous au mail). Avec `widgets`, le bloc « Rendez-vous » devient un widget du bandeau, à la même
