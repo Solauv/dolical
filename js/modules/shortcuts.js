@@ -83,6 +83,15 @@ window.dolical.shortcuts.eventOf = function(id) {
 window.dolical.shortcuts.eventMenu = function(event) {
   const S  = window.dolical.shortcuts;
   const U  = window.dolical.util;
+  // The long press of a phone on an event that may move lifts it (calendar.dragHold()) : the menu comes when the
+  // finger is lifted without moving (calendar.dragEnd())
+  const drag = window.dolical.calendar.drag;
+  if (drag && drag.touch) {
+    event.preventDefault();
+    event.stopPropagation();
+    window.dolical.calendar.dragHold();
+    return;
+  }
   const id = parseInt($(this).attr('data-id'), 10);
   const ev = S.eventOf(id);
   if (!id || !ev) {

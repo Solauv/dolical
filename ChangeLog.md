@@ -29,6 +29,10 @@
 - Téléphone : la fiche d'un événement s'arrête sous la barre du haut de Dolibarr. Une fiche longue (série,
   compte-rendu, participants) passait dessous, avec son bouton de fermeture et le menu « Plus d'actions » (marquer
   comme réalisé, dupliquer, supprimer).
+- Téléphone : un événement se déplace et s'étire au doigt. Un appui long le soulève (vibration si le téléphone le
+  permet), il suit ensuite le doigt sans faire défiler la page. Relâché sans bouger, il ouvre le menu de l'événement,
+  celui du clic droit, maintenant aussi sur iPhone. Un appui court ouvre toujours sa fiche et un geste rapide fait
+  toujours défiler le calendrier.
 
 - Déposer dans le calendrier un élément glissé depuis la page ou depuis une autre fenêtre (double écran) : il ouvre le
   formulaire d'un nouvel événement à l'heure et pour la personne de la case, rempli de ce qu'il apporte (titre, type,
