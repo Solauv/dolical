@@ -138,6 +138,10 @@ Un agenda qui n'appartient à personne : réunions d'équipe, salons, congés de
   une invitation remplit `answer_status` ; une alarme du téléphone devient un rappel, et inversement.
 - Une répétition créée sur le téléphone devient une série native. Un rendez-vous refusé quitte le téléphone ;
   supprimer un rendez-vous dont on n'est qu'invité le refuse.
+- Un rendez-vous d'un collègue dont on n'est qu'invité, sans le droit de modifier les événements des autres : le
+  téléphone peut y répondre et y régler son alarme, mais un autre changement (titre, dates, lieu, disponibilité,
+  description) est refusé (HTTP 403) et le téléphone le signale, comme dans le calendrier où le bouton « Modifier »
+  n'apparaît pas.
 - Les agendas de collègues choisis sur la page s'ajoutent, chacun avec sa couleur, avec les mêmes droits que dans le
   calendrier : modifiables avec le droit natif « Créer/modifier les événements des autres »
   (`agenda->allactions->create`), en lecture seule sinon. Un rendez-vous créé dans l'agenda d'un collègue lui

@@ -465,6 +465,11 @@ class DoliCalCalDavBackend extends \Sabre\CalDAV\Backend\AbstractBackend
             return null;
         }
         $read = dolical_caldav_read($calendarData, (string) $this->user->email);
+        // The title, the dates... of an event he may not change : refused as a whole (his answer too), the phone says
+        // so instead of losing the change at the next synchronization
+        if (dolical_caldav_forbidden_change($this->user, $event, $served, $read)) {
+            throw new \Sabre\DAV\Exception\Forbidden('Not allowed to change this event, only to answer it');
+        }
         if (dolical_caldav_update($this->user, $event, $served, $read, $mine) <= 0) {
             throw new \Sabre\DAV\Exception('The event could not be saved');
         }

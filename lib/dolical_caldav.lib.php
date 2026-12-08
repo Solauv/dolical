@@ -1426,34 +1426,16 @@ function dolical_caldav_create(User $user, string $uri, array $read, ?User $owne
 }
 
 /**
- * Write back what a phone changed : only what differs from what it was given, the rest of the event (documents,
- * third party, project, people without email...) stays as it is. Whoever may not change the event only answers
- * and sets his own reminder
+ * What the phone changed in the event itself, against what it was given : title, dates, place, availability and
+ * description. Not the answer of the person nor his alarm, which are his own
  *
- * @param  User       $user      Person synchronizing
- * @param  ActionComm $event     Event, resources loaded
- * @param  string     $served    iCalendar object the phone was given
- * @param  array      $read      From dolical_caldav_read()
- * @param  bool       $ownAgenda Whether the phone changed it in the agenda of the person : the alarms of the agenda
- *                               of a colleague are his, they stay as they are
- * @return int                   > 0 when done
+ * @param  array      $before From dolical_caldav_read(), on what the phone was given
+ * @param  array      $read   From dolical_caldav_read(), on what the phone sent
+ * @param  array      $data   Values of the event, from dolical_event_values()
+ * @return array|null         The values with what the phone changed, null when it changed none of them
  */
-function dolical_caldav_update(User $user, ActionComm $event, string $served, array $read, bool $ownAgenda = true): int
+function dolical_caldav_changed_values(array $before, array $read, array $data): ?array
 {
-    $before = dolical_caldav_read($served, (string) $user->email);
-
-    if ($read['answer'] !== null && $read['answer'] !== $before['answer'] && (int) $event->userownerid !== (int) $user->id) {
-        dolical_caldav_set_answer($event, (int) $user->id, (int) $read['answer']);
-    }
-    if ($ownAgenda && $read['alarm'] !== $before['alarm']) {
-        dolical_caldav_set_alarm($event, $read['alarm'], $user);
-    }
-
-    if (!dolical_can_edit_event($user, $event)) {
-        return 1;
-    }
-
-    $data    = dolical_event_values($event);
     $changed = false;
     if ($read['label'] !== $before['label']) {
         $data['label'] = $read['label'] !== '' ? $read['label'] : $data['label'];
@@ -1484,7 +1466,60 @@ function dolical_caldav_update(User $user, ActionComm $event, string $served, ar
         $data['note_changed'] = 1;
         $changed              = true;
     }
-    if (!$changed) {
+
+    return $changed ? $data : null;
+}
+
+/**
+ * Whether the phone changed an event the person may not change (dolical_can_edit_event()), such as the event of a
+ * colleague he takes part in. Only his answer and his alarm would be kept, and the next synchronization would put the
+ * rest back on the phone without a word : the phone is refused instead, and says so
+ *
+ * @param  User       $user   Person synchronizing
+ * @param  ActionComm $event  Event, resources loaded
+ * @param  string     $served iCalendar object the phone was given
+ * @param  array      $read   From dolical_caldav_read()
+ * @return bool
+ */
+function dolical_caldav_forbidden_change(User $user, ActionComm $event, string $served, array $read): bool
+{
+    if (dolical_can_edit_event($user, $event)) {
+        return false;
+    }
+
+    return dolical_caldav_changed_values(dolical_caldav_read($served, (string) $user->email), $read, dolical_event_values($event)) !== null;
+}
+
+/**
+ * Write back what a phone changed : only what differs from what it was given, the rest of the event (documents,
+ * third party, project, people without email...) stays as it is. Whoever may not change the event only answers
+ * and sets his own reminder (a phone that changed more is refused before : dolical_caldav_forbidden_change())
+ *
+ * @param  User       $user      Person synchronizing
+ * @param  ActionComm $event     Event, resources loaded
+ * @param  string     $served    iCalendar object the phone was given
+ * @param  array      $read      From dolical_caldav_read()
+ * @param  bool       $ownAgenda Whether the phone changed it in the agenda of the person : the alarms of the agenda
+ *                               of a colleague are his, they stay as they are
+ * @return int                   > 0 when done
+ */
+function dolical_caldav_update(User $user, ActionComm $event, string $served, array $read, bool $ownAgenda = true): int
+{
+    $before = dolical_caldav_read($served, (string) $user->email);
+
+    if ($read['answer'] !== null && $read['answer'] !== $before['answer'] && (int) $event->userownerid !== (int) $user->id) {
+        dolical_caldav_set_answer($event, (int) $user->id, (int) $read['answer']);
+    }
+    if ($ownAgenda && $read['alarm'] !== $before['alarm']) {
+        dolical_caldav_set_alarm($event, $read['alarm'], $user);
+    }
+
+    if (!dolical_can_edit_event($user, $event)) {
+        return 1;
+    }
+
+    $data = dolical_caldav_changed_values($before, $read, dolical_event_values($event));
+    if ($data === null) {
         return 1;
     }
 
