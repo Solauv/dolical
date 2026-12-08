@@ -26,6 +26,9 @@
   les téléphones. Leurs événements n'ont pas d'organisateur : les personnes ajoutées en sont les participants et les
   voient dans leur propre agenda. Ils peuvent bloquer les créneaux de la prise de rendez-vous en ligne. Droits : ceux des
   agendas des collègues. Nouvelle table `llx_dolical_agenda` : réactiver le module après la mise à jour.
+- Téléphone : la fiche d'un événement s'arrête sous la barre du haut de Dolibarr. Une fiche longue (série,
+  compte-rendu, participants) passait dessous, avec son bouton de fermeture et le menu « Plus d'actions » (marquer
+  comme réalisé, dupliquer, supprimer).
 
 - Déposer dans le calendrier un élément glissé depuis la page ou depuis une autre fenêtre (double écran) : il ouvre le
   formulaire d'un nouvel événement à l'heure et pour la personne de la case, rempli de ce qu'il apporte (titre, type,
