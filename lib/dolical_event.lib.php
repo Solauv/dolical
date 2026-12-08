@@ -303,6 +303,9 @@ function dolical_fetch_events(User $user, int $start, int $end, array $userIds, 
     }
     if (!empty($filters['hideauto'])) {
         $sql .= " AND (ca.type IS NULL OR ca.type <> 'systemauto')";
+        // An event without duration is a trace too (note or e-mail recorded on a document, signature, relaunch), even
+        // of a manual type : it takes no time in the agenda. The reminders and the all-day events stay.
+        $sql .= " AND (a.fulldayevent = 1 OR ca.code = 'AC_DOLICAL_TODO' OR a.datep2 > a.datep)";
     }
     if (($filters['status'] ?? 'all') === 'todo') {
         $sql .= ' AND a.percent >= 0 AND a.percent < 100';
