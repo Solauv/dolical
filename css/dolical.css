@@ -2999,7 +2999,32 @@ a.dolical-public-card__ics {
   text-align: center;
 }
 
-/* Page of a person for the online booking : his texts, on the layout of the synchronization page */
+/* Page of a person for the online booking : his link and his settings, on the layout of the setup */
+.dolical-booking-mine {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 1164px;
+  margin: 0 auto;
+  padding: 16px 0 32px;
+  color: #2d3748;
+  font-size: 14px;
+}
+.dolical-booking-mine h1 {
+  margin: 0 0 6px;
+  color: #014751;
+  font-size: 22px;
+}
+.dolical-booking-mine__intro p {
+  margin: 0;
+  color: #4a5568;
+}
+.dolical-booking-mine .dolical-setup {
+  margin-top: 0;
+}
+.dolical-booking-mine section.dolical-booking-mine__links {
+  gap: 10px;
+}
 a.dolical-booking-mine__back {
   align-self: flex-start;
   font-size: 13px;
@@ -3013,38 +3038,8 @@ a.dolical-booking-mine__back {
   align-items: center;
   justify-content: space-between;
   gap: 10px 16px;
-  font-weight: 600;
-}
-
-.dolical-booking-texts {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  margin: 12px 0 0;
-}
-
-.dolical-booking-texts__field {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  margin: 0;
-}
-.dolical-booking-texts__field > span {
-  color: #4a5568;
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.dolical-booking-texts .dolical-booking-texts__field input, .dolical-booking-texts .dolical-booking-texts__field textarea {
-  box-sizing: border-box;
   width: 100%;
-  height: auto;
-  margin: 0;
-  padding: 8px 10px;
-  border: 1px solid #cbd5e0;
-  border-radius: 8px;
-  font-family: inherit;
-  font-size: 14px;
+  font-weight: 600;
 }
 
 /* His types of appointment : a line for each, its name, how long it lasts, the button to remove it */
@@ -3057,9 +3052,6 @@ a.dolical-booking-mine__back {
 }
 .dolical-booking-types__list:empty {
   display: none;
-}
-.dolical-booking-types .dolical-sync__actions {
-  margin-top: 6px;
 }
 
 .dolical-booking-types__line {
@@ -3283,16 +3275,6 @@ a.dolical-booking-person:hover {
 .dolical-booking-intro img {
   max-width: 100%;
   height: auto;
-}
-
-.dolical-booking-texts__common {
-  padding: 10px 12px;
-  border: 1px dashed #cbd5e0;
-  border-radius: 8px;
-}
-.dolical-booking-texts__common .dolical-booking-intro {
-  margin: 6px 0 0;
-  font-size: 13px;
 }
 
 .dolical-booking-who.dolical-booking-who--compact {
@@ -4515,7 +4497,7 @@ button.dolical-template__menuitem.is-danger i {
   color: #b7791f;
 }
 
-/* The weekly template of each person offered : his name, his slots, the button to change them */
+/* Each person offered : his name, his slots, the button to set his page */
 .dolical-setting__people {
   display: flex;
   flex-direction: column;

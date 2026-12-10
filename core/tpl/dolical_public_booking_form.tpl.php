@@ -94,7 +94,7 @@ $pageTitle = dolical_booking_text('DOLICAL_BOOKING_TITLE', $userId);
             </label>
 
             <?php if ($consentText !== '') : ?>
-                <?php // The text of the setup, its lines kept : the box must be ticked to book ?>
+                <?php // The text of the person, its lines kept : the box must be ticked to book ?>
                 <label class="dolical-booking-consent">
                     <input type="checkbox" name="consent" value="1" required<?php echo $visitor['consent'] ? ' checked' : ''; ?>>
                     <span><?php echo dol_nl2br(dol_escape_htmltag($consentText, 0, 1)); ?> <em>*</em></span>

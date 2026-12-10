@@ -17,7 +17,7 @@
 /**
  * \file    js/modules/setup.js
  * \ingroup dolical
- * \brief   Setup of the online booking : the section in sight lit in the list on the side, the settings that depend on
+ * \brief   Setup of the module, and the page of a person for the online booking : the section in sight lit in the list on the side, the settings that depend on
  *          a switch shown with it, the addresses of the pages copied in one click.
  */
 

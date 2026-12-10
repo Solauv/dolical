@@ -46,9 +46,9 @@ window.dolical.booking.init = function() {
  * @returns {void}
  */
 window.dolical.booking.addType = function() {
-  const $form = $(this).closest('.dolical-booking-types');
-  $form.find('.dolical-booking-types__list').append($form.find('.dolical-booking-types__model').html());
-  $form.find('.dolical-booking-types__list .dolical-booking-types__line').last().find('input[type="text"]').trigger('focus');
+  const $types = $(this).closest('.dolical-booking-types');
+  $types.find('.dolical-booking-types__list').append($types.find('.dolical-booking-types__model').html());
+  $types.find('.dolical-booking-types__list .dolical-booking-types__line').last().find('input[type="text"]').trigger('focus');
   window.dolical.booking.toggleAdd();
 };
 
@@ -68,8 +68,8 @@ window.dolical.booking.removeType = function() {
  * @returns {void}
  */
 window.dolical.booking.toggleAdd = function() {
-  const $form = $('.dolical-booking-types');
-  $form.find('.dolical-booking-types__add').toggle($form.find('.dolical-booking-types__list .dolical-booking-types__line').length < Number($form.attr('data-max')));
+  const $types = $('.dolical-booking-types');
+  $types.find('.dolical-booking-types__add').toggle($types.find('.dolical-booking-types__list .dolical-booking-types__line').length < Number($types.attr('data-max')));
 };
 
 /**

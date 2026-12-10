@@ -80,7 +80,7 @@ class DoliCalCron
     }
 
     /**
-     * Remind the customers of their appointments booked online, at the delays chosen in the setup (a week, a day, an
+     * Remind the customers of their appointments booked online, at the delays each person chose (a week, a day, an
      * hour before...). Run every few minutes : a reminder leaves soon after its moment
      *
      * @return int 0 when done, < 0 on error
@@ -91,11 +91,6 @@ class DoliCalCron
 
         require_once __DIR__ . '/../lib/dolical_booking.lib.php';
         $langs->load('dolical@dolical');
-
-        if (empty(dolical_booking_reminder_delays())) {
-            $this->output = $langs->transnoentities('DoliCalBookingRemindDisabled');
-            return 0;
-        }
 
         $summary      = dolical_booking_send_due_reminders();
         $this->output = $langs->transnoentities('DoliCalBookingRemindDone', (string) $summary['sent'], (string) $summary['events']);

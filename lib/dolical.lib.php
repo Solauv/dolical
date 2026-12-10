@@ -170,13 +170,17 @@ function dolical_calendar_assets(): array
 /**
  * Header of a page of DoliCal : the Dolibarr header with the style and the scripts of the module
  *
- * @param  string $title         Title of the page
- * @param  string $morecssonbody Class of the body
+ * @param  string   $title         Title of the page
+ * @param  string   $morecssonbody Class of the body
+ * @param  string[] $modules       Scripts of js/modules/ the page needs besides the ones of the calendar
  * @return void
  */
-function dolical_header(string $title, string $morecssonbody = ''): void
+function dolical_header(string $title, string $morecssonbody = '', array $modules = []): void
 {
     $assets = dolical_calendar_assets();
+    foreach ($modules as $module) {
+        $assets['js'][] = dolical_asset('js/modules/' . $module . '.js');
+    }
 
     llxHeader('', $title, '', '', 0, 0, $assets['js'], $assets['css'], '', $morecssonbody);
 }

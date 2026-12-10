@@ -46,7 +46,7 @@ Un agenda qui n'appartient à personne : réunions d'équipe, salons, congés de
 - **Import** d'un agenda `.ics` dans un agenda d'équipe (bouton « Importer un .ics » de sa ligne, ou choix « Dans
   l'agenda de ») : un rendez-vous déjà présent dans l'agenda d'un collègue y est rangé plutôt que copié.
 - **Téléphones** : à cocher avec les agendas des collègues sur la page de synchronisation, sans liste de rappels.
-- **Prise de rendez-vous en ligne** : un agenda d'équipe peut bloquer les créneaux de tout le monde, ou d'une personne.
+- **Prise de rendez-vous en ligne** : un agenda d'équipe peut bloquer les créneaux d'une personne.
 - **Droits** : ceux des agendas des collègues. Le voient ceux qui ont « Lire les actions des autres » ; le créent, le
   renomment et y écrivent ceux qui ont « Créer/modifier les actions pour les autres » ; le suppriment ceux qui ont aussi
   « Supprimer les actions pour les autres ».
@@ -261,28 +261,34 @@ activé, chaque lien a aussi son **lien court** (`saturne/s/?code`, créé une f
 sinon (de même pour la page de réponse aux invitations). La page sans personne ne liste personne pour l'instant
 (constante cachée `DOLICAL_BOOKING_HUB` à 1 pour afficher la liste des personnes proposées).
 
-**Configuration** : fermée par défaut. Deux onglets de la configuration de DoliCal, sur le modèle des rendez-vous de
-Nextcloud.
+**Configuration** (onglet « Prise de rendez-vous en ligne ») : fermée par défaut. Elle garde ce qui vaut pour toute
+l'entreprise :
 
-- **Prise de rendez-vous en ligne**, en sections :
-  - *Agendas et planification* : ouverture de la page, personnes proposées, durée par défaut d'un créneau, tampons
+- *Page publique et personnes* : ouverture de la page, personnes proposées, et un bouton vers la page de chacune ;
+- *Sécurité* : adresses e-mail bloquées, code anti-robot, rendez-vous à venir par adresse e-mail, réservations par
+  heure et par connexion ;
+- *Avancé* : modèle du titre de l'événement, page de redirection après réservation, modèles d'e-mails.
+
+**Réglages de chaque personne**, sur « Ma page de prise de rendez-vous » (sous la liste des agendas), sur le modèle des
+rendez-vous de Nextcloud ; un administrateur règle celle d'un collègue depuis la configuration (bouton « Régler sa
+page », ou le crayon à côté de son lien) :
+
+- **Les sections** :
+  - *Agendas et planification* : modèle hebdomadaire, types de rendez-vous, durée par défaut d'un créneau, tampons
     avant et après un rendez-vous, préavis minimum (2 heures par défaut), réservable jusqu'à N semaines (4 par
-    défaut ; 5 semaines un lundi : jusqu'au lundi 35 jours plus tard, compris) ;
+    défaut ; 5 semaines un lundi : jusqu'au lundi 35 jours plus tard, compris), agendas qui bloquent aussi les
+    créneaux ;
   - *Informations de contact* : titre de la page, e-mail de l'organisateur, lieu, téléphone, présentation,
     photo Dolibarr ou Gravatar de la personne à la place de ses initiales (désactivé par défaut) ;
   - *E-mails et notifications* : e-mails au client (confirmation, annulation), e-mails à la personne (réservation,
     annulation), texte en plus de la confirmation, description en plus du `.ics` ;
   - *Paramètres du formulaire* : titre des créneaux, champ « Téléphone » (facultatif, obligatoire ou masqué), case de
     consentement (RGPD) ;
-  - *Sécurité* : adresses e-mail bloquées, code anti-robot, rendez-vous à venir par adresse e-mail, réservations par
-    heure et par connexion ;
   - *Rappels* : rappels au client et leur texte en plus ;
-  - *Visioconférence* : lien de visio commun, ou une salle Jitsi par rendez-vous ;
-  - *Avancé* : modèle du titre de l'événement, page de redirection après réservation.
+  - *Visioconférence* : lien de visio, ou une salle Jitsi par rendez-vous.
 - **Modèle hebdomadaire, propre à chaque personne** : les créneaux qu'elle propose chaque jour, posés dans une semaine
-  type comme sur Nextcloud. Chacun règle le sien depuis « Ma page de prise de rendez-vous » (carte « Vos créneaux ») ;
-  l'administrateur règle celui d'un collègue depuis la configuration (une ligne par personne proposée, ou l'icône
-  calendrier à côté de son lien) :
+  type comme sur Nextcloud. Chacun règle le sien depuis « Ma page de prise de rendez-vous » ; l'administrateur règle
+  celui d'un collègue depuis la page de celui-ci, ou l'icône calendrier à côté de son lien dans la configuration :
   - glisser dans une journée crée un créneau, un clic en crée un de la durée par défaut ;
   - un créneau se déplace (aussi vers un autre jour) et s'étire à la souris ; clic ou clic droit pour changer ses
     heures ou le supprimer ;
@@ -294,27 +300,26 @@ Tant qu'une personne n'a pas enregistré le sien, elle a les créneaux communs d
 défaut les jours cochés et plages horaires découpés à la durée choisie, ou du lundi au vendredi 9 h – 12 h, 14 h –
 18 h). L'ancienne adresse `admin/booking_template.php` ouvre son propre modèle.
 
-Le titre de la page, la présentation et le titre des créneaux sont communs, et **chaque personne peut écrire les
-siens** sur « Ma page de prise de rendez-vous » (sous la liste des agendas : son lien à copier, ses textes, les textes
-communs en grisé, son lien de visio) ; l'administrateur fait de même sur la page de chacun (crayon à côté de son lien
-dans la configuration). Un texte laissé vide reprend le texte commun. La présentation se met en forme dans l'éditeur
-WYSIWYG de Dolibarr (gras, couleurs, listes, liens ; nettoyée de tout script à l'enregistrement et à l'affichage). Les
-emojis sont gardés, même sur une base en latin1 : ils sont enregistrés en entités numériques.
+Ces réglages étaient communs à tous avant. **Tant qu'une personne n'a pas enregistré les siens, les communs d'avant
+valent pour elle** et s'affichent sur sa page ; une fois enregistrés, tous ses réglages sont les siens, même laissés
+vides. La présentation se met en forme dans l'éditeur WYSIWYG de Dolibarr (gras, couleurs, listes, liens ; nettoyée de
+tout script à l'enregistrement et à l'affichage). Les emojis sont gardés, même sur une base en latin1 : ils sont
+enregistrés en entités numériques.
 
 - **Le client** choisit un créneau libre de la semaine (semaines suivantes en flèches), puis donne son nom, son e-mail
-  et, selon la configuration, son téléphone, sa société, un message et son consentement.
+  et, selon les réglages de la personne, son téléphone, sa société, un message et son consentement.
 - **Créneaux libres** : les créneaux du modèle hebdomadaire, après le préavis et jusqu'au nombre de semaines choisi.
   Sont écartés les créneaux pris, tampons compris, par un événement de la personne (organisatrice ou invitée, sauf si
   elle l'a refusé ; les événements automatiques ne comptent pas), ses congés validés (module Congés) et les jours
   fériés du pays de l'entreprise. Un événement marqué *disponible* qui dure une journée ou plus ne bloque pas (journée
   de télétravail, tâche étalée sur des semaines) ; plus court, il bloque même marqué disponible.
 - **Le rendez-vous** est un événement natif de type « Rendez-vous », de la durée de son créneau, dans l'agenda de la
-  personne, avec le rappel par défaut, le lieu et le titre de la configuration. Le client devient un contact (retrouvé
+  personne, avec le rappel par défaut, son lieu et le titre de la configuration. Le client devient un contact (retrouvé
   par son e-mail, sinon créé et rattaché au tiers du domaine de son adresse quand il n'y en a qu'un), participant avec
   la réponse « acceptée » ; ses coordonnées, son message et le texte du consentement accepté sont dans la description.
 - **E-mails** : le client reçoit la confirmation avec le `.ics` et un lien signé (comme celui d'une invitation) pour
   revoir ou **annuler** son rendez-vous ; la personne reçoit « Nouveau rendez-vous », avec la réponse directe au
-  client. Le client répond à l'e-mail de l'organisateur de la configuration, à défaut à celui de la personne. Le texte
+  client. Le client répond à l'e-mail de l'organisateur choisi par la personne, à défaut au sien. Le texte
   de la confirmation est modifiable (modèle « DoliCal – Confirmation d'un rendez-vous pris en ligne »,
   `__DOLICAL_ANSWER_LINK__` étant le lien du client). Déplacer ou supprimer le rendez-vous dans le calendrier prévient
   le client comme un invité, sous le titre de sa page et avec le lien de son rendez-vous.
@@ -323,9 +328,8 @@ emojis sont gardés, même sur une base en latin1 : ils sont enregistrés en ent
   avec la date, la visio et le lien pour annuler. Un rappel dont l'heure était passée quand le rendez-vous a été pris
   n'est pas envoyé ; plusieurs dus d'un coup (tâche arrêtée un moment) n'en font qu'un. Modèle modifiable « DoliCal –
   Rappel d'un rendez-vous pris en ligne » ; chaque envoi laisse une trace `AC_DOLICAL_BOOKREMIND` sur le rendez-vous.
-- **Visio** : le lien de la personne (« Ma page de prise de rendez-vous »), sinon le lien commun de la configuration,
-  ou une salle Jitsi nouvelle par rendez-vous (au nom de la page et de la date, suivie d'une partie aléatoire) quand la
-  configuration le demande. Il est mis sur chaque rendez-vous pris et envoyé dans la confirmation (« Rejoindre la
+- **Visio** : le lien de la personne (« Ma page de prise de rendez-vous »), ou une salle Jitsi nouvelle par rendez-vous
+  (au nom de la page et de la date, suivie d'une partie aléatoire) quand elle le demande. Il est mis sur chaque rendez-vous pris et envoyé dans la confirmation (« Rejoindre la
   visio », et dans le `.ics`). Pour un seul rendez-vous, le champ « Lien de visio » du formulaire le change :
   enregistré avec « Prévenir les invités de ce changement » activé, le client reçoit l'e-mail « Lien de la visio ».
 - **Annulation par le client** : l'événement est supprimé, le créneau se libère, la personne est prévenue, le client
@@ -356,11 +360,10 @@ emojis sont gardés, même sur une base en latin1 : ils sont enregistrés en ent
 | Événement créé sur un téléphone | `llx_actioncomm.ref_ext` : `dav:` + nom du fichier + `\|` + identifiant |
 | Import d'un agenda (.ics) | `llx_actioncomm.import_key` : même clé pour tous les événements d'un import |
 | Rendez-vous pris en ligne | `llx_actioncomm.ref_ext` = `dolical-booking` ; le client est un contact natif |
-| Textes de la page d'une personne | paramètres utilisateur `DOLICAL_BOOKING_TITLE`, `_INTRO`, `_FORM_TITLE` (communs : constantes du même nom) |
-| Lien de visio d'une personne | paramètre utilisateur `DOLICAL_BOOKING_VISIO` (commun : constante du même nom) |
+| Réglages de la page d'une personne | paramètres utilisateur `DOLICAL_BOOKING_*` ; sans eux, les constantes du même nom d'avant, communes à tous. Textes en entités numériques pour les emojis |
 | Modèle hebdomadaire des créneaux | paramètre utilisateur `DOLICAL_BOOKING_SLOTS` : `{"<jour ISO>": [[début en minutes, durée en minutes], …]}` (`{}` : aucun créneau) ; sans lui, la constante du même nom d'avant |
-| Agendas qui bloquent les créneaux | constante `DOLICAL_BOOKING_CONFLICT_USERS` (tout le monde) et paramètre utilisateur du même nom (une personne) : ids d'utilisateurs séparés par des virgules, un agenda d'équipe par l'opposé de son id |
-| Réglages de la prise de rendez-vous | constantes `DOLICAL_BOOKING_*` de l'entité ; textes en entités numériques pour les emojis |
+| Agendas qui bloquent les créneaux | paramètre utilisateur `DOLICAL_BOOKING_AGENDAS` : ids d'utilisateurs séparés par des virgules, un agenda d'équipe par l'opposé de son id ; sans lui, la constante et le paramètre utilisateur `DOLICAL_BOOKING_CONFLICT_USERS` d'avant |
+| Réglages communs de la prise de rendez-vous | constantes `DOLICAL_BOOKING_*` de l'entité |
 | Lien court d'une page (avec Saturne) | table de Saturne `llx_saturne_object_redirection` |
 | Réservations récentes par adresse IP | `documents/dolical/temp/booking/` (quelques octets, oubliés après une heure) |
 | Agendas de collègues synchronisés | paramètre utilisateur `DOLICAL_CALDAV_SHARED` (un agenda d'équipe par l'opposé de son id) |

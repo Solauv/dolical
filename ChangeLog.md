@@ -2,9 +2,15 @@
 
 ## Non publié
 
-- Prise de rendez-vous en ligne : réglage « Photo de la personne » dans la configuration (désactivé par défaut). La page
-  publique montre la photo Dolibarr de la personne à la place de ses initiales, sinon son Gravatar si le module Gravatar
-  est activé. Sans l'un ni l'autre, les initiales restent.
+- Prise de rendez-vous en ligne : chaque personne règle sa page. Les sections « Agendas et planification »,
+  « Informations de contact », « E-mails et notifications », « Paramètres du formulaire », « Rappels » et
+  « Visioconférence » quittent la configuration pour « Ma page de prise de rendez-vous », avec un seul bouton
+  « Enregistrer » ; un administrateur règle celle d'un collègue depuis la configuration. Tant qu'une personne n'a rien
+  enregistré, les réglages communs d'avant valent pour elle : rien ne change à la mise à jour. La configuration garde
+  l'ouverture de la page publique, les personnes proposées, la sécurité, les réglages avancés et les modèles d'e-mails.
+- Prise de rendez-vous en ligne : réglage « Photo de la personne » (désactivé par défaut). La page publique montre la
+  photo Dolibarr de la personne à la place de ses initiales, sinon son Gravatar si le module Gravatar est activé. Sans
+  l'un ni l'autre, les initiales restent.
 - Calendrier : un lien « Configuration » en bas de la colonne de gauche, pour les personnes qui ont accès à la
   configuration du module. Les liens du bas sont dans un bloc, comme « Agendas » et « Filtres ».
 - Prise de rendez-vous en ligne : types de rendez-vous. Dans la carte « Types de rendez-vous » de sa page, chaque

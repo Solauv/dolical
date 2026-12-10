@@ -18,9 +18,9 @@
 /**
  * \file    view/dolical_booking.php
  * \ingroup dolical
- * \brief   Page of a person for the online booking : the link of his public page to share, his weekly template of the
- *          slots (view/dolical_booking_template.php), and the texts he writes for it (the common ones of the setup
- *          when he writes none). An administrator opens the one of a colleague with ?id=
+ * \brief   Page of a person for the online booking : the link of his public page to share and its settings, in the
+ *          sections of the appointments of Nextcloud (planning, contact, mails and notifications, form, reminders,
+ *          video call). An administrator opens the one of a colleague with ?id=
  */
 
 // Load DoliCal environment
@@ -67,35 +67,24 @@ $selfUrl   = $_SERVER['PHP_SELF'] . (!empty($selfQuery) ? '?' . http_build_query
  * Actions
  */
 
-if ($action === 'savetexts' && dolical_valid_post()) {
-    $texts = [];
-    // The presentation is HTML of the editor, cleaned of anything that runs ; the titles are plain text
-    foreach (array_keys(DOLICAL_BOOKING_TEXTS) as $constName) {
-        $texts[$constName] = GETPOST($constName, $constName === 'DOLICAL_BOOKING_INTRO' ? 'restricthtml' : 'nohtml');
+if ($action === 'update' && dolical_valid_post()) {
+    $settings = [];
+    foreach (array_keys(DOLICAL_BOOKING_SWITCHES) as $name) {
+        $settings[$name] = GETPOSTINT($name) ? 1 : 0;
     }
-    if (dolical_booking_save_person_texts($person, $texts)) {
-        setEventMessages($langs->trans('DoliCalBookingTextsSaved'), null);
-    } else {
-        setEventMessages($langs->trans('Error'), null, 'errors');
+    foreach (DOLICAL_BOOKING_NUMBERS as $name => [$default, $min, $max]) {
+        $settings[$name] = min($max, max($min, GETPOSTINT($name)));
     }
-    header('Location: ' . $selfUrl);
-    exit;
-}
+    $phoneField = GETPOST('DOLICAL_BOOKING_PHONE_FIELD', 'aZ09');
+    $settings['DOLICAL_BOOKING_PHONE_FIELD'] = isset(DOLICAL_BOOKING_PHONE_MODES[$phoneField]) ? $phoneField : 'optional';
 
-// The agendas that take the slots of this page too : active users, the person left out
-if ($action === 'saveconflicts' && dolical_valid_post()) {
-    $conflicts = dolical_filter_agenda_keys(GETPOST('DOLICAL_BOOKING_CONFLICT_USERS', 'array:int'));
-    if (dolical_booking_save_person_conflicts($person, $conflicts)) {
-        setEventMessages($langs->trans('DoliCalBookingConflictsSaved'), null);
-    } else {
-        setEventMessages($langs->trans('Error'), null, 'errors');
-    }
-    header('Location: ' . $selfUrl);
-    exit;
-}
+    // Lists : none chosen is a choice too
+    $agendas = array_diff(dolical_filter_agenda_keys(GETPOST('DOLICAL_BOOKING_AGENDAS', 'array:int')), [$personId]);
+    $settings['DOLICAL_BOOKING_AGENDAS']   = implode(',', $agendas);
+    $reminders = array_intersect(array_keys(DOLICAL_BOOKING_REMINDER_DELAYS), array_map('intval', GETPOST('DOLICAL_BOOKING_REMINDERS', 'array:int')));
+    $settings['DOLICAL_BOOKING_REMINDERS'] = implode(',', $reminders);
 
-// The types of appointment offered on this page, in the order of the form
-if ($action === 'savetypes' && dolical_valid_post()) {
+    // The types of appointment, in the order of the form
     $keys    = GETPOST('DOLICAL_BOOKING_TYPE_KEY', 'array:aZ09');
     $hours   = GETPOST('DOLICAL_BOOKING_TYPE_HOURS', 'array:int');
     $minutes = GETPOST('DOLICAL_BOOKING_TYPE_MINUTES', 'array:int');
@@ -109,22 +98,37 @@ if ($action === 'savetypes' && dolical_valid_post()) {
             'visio'  => (int) ($visios[$index] ?? 1),
         ];
     }
-    if (dolical_booking_save_person_types($person, dolical_booking_clean_types($typed))) {
-        setEventMessages($langs->trans('DoliCalBookingTypesSaved'), null);
-    } else {
-        setEventMessages($langs->trans('Error'), null, 'errors');
-    }
-    header('Location: ' . $selfUrl);
-    exit;
-}
+    $types = dolical_booking_clean_types($typed);
+    $settings['DOLICAL_BOOKING_TYPES'] = empty($types) ? '' : (string) json_encode(array_values($types));
 
-if ($action === 'savevisio' && dolical_valid_post()) {
-    $typed = GETPOST('DOLICAL_BOOKING_VISIO', 'nohtml');
-    $visio = dolical_visio_clean($typed);
-    if ($visio === '' && trim($typed) !== '') {
-        setEventMessages($langs->trans('DoliCalVisioInvalid'), null, 'errors');
-    } elseif (dolical_booking_save_person_visio($person, $visio)) {
-        setEventMessages($langs->trans($visio !== '' ? 'DoliCalBookingVisioSaved' : 'DoliCalBookingVisioRemoved'), null);
+    // The presentation is HTML of the editor, cleaned of anything that runs ; the titles are plain text
+    foreach (array_keys(DOLICAL_BOOKING_TEXTS) as $name) {
+        $settings[$name] = dolical_booking_store_text($name, GETPOST($name, $name === 'DOLICAL_BOOKING_INTRO' ? 'restricthtml' : 'nohtml'));
+    }
+    // The other texts, plain : an address typed wrong is said and the one before is kept
+    foreach (array_diff(array_keys(DOLICAL_BOOKING_SETTING_TEXTS), DOLICAL_BOOKING_COMMON_TEXTS) as $name) {
+        $text = trim(GETPOST($name, 'nohtml'));
+        if ($text !== '' && in_array($name, ['DOLICAL_BOOKING_VISIO', 'DOLICAL_BOOKING_VISIO_SERVER'], true)) {
+            $url = dolical_clean_url($text);
+            if ($url === '') {
+                setEventMessages($langs->trans('DoliCalBookingUrlInvalid', $text), null, 'errors');
+                continue;
+            }
+            $text = $url;
+        }
+        if ($name === 'DOLICAL_BOOKING_EMAIL' && $text !== '' && !isValidEmail($text)) {
+            setEventMessages($langs->trans('DoliCalBookingEmailInvalid', $text), null, 'errors');
+            continue;
+        }
+        $settings[$name] = dolical_booking_store_setting($name, $text);
+    }
+    // The section of the video call is not on the page without its extra field
+    if (!dolical_visio_available()) {
+        unset($settings['DOLICAL_BOOKING_VISIO_ROOMS'], $settings['DOLICAL_BOOKING_VISIO_SERVER'], $settings['DOLICAL_BOOKING_VISIO']);
+    }
+
+    if (dolical_booking_save_person_settings($person, $settings)) {
+        setEventMessages($langs->trans('DoliCalBookingSettingsSaved'), null);
     } else {
         setEventMessages($langs->trans('Error'), null, 'errors');
     }
@@ -141,30 +145,20 @@ $isOffered = in_array($personId, dolical_booking_user_ids(), true);
 $publicUrl = dolical_booking_public_url($personId);
 // The short link to share, when Saturne makes them : made once, only for a page that is open
 $shortUrl  = $isOpen && $isOffered ? dolical_booking_short_url($personId, $user) : '';
-$ownTexts  = dolical_booking_person_texts($personId);
-$ownVisio  = dolical_booking_person_visio($personId);
 $types     = dolical_booking_types($personId);
 // The slots of his weekly template in a few words, and its page, from the setup going back there
 $slotSummary    = dolical_booking_template_summary($personId);
 $hasOwnTemplate = dolical_booking_has_own_template($personId);
 $templateUrl    = dol_buildpath('/dolical/view/dolical_booking_template.php', 1) . (!empty($selfQuery) ? '?' . http_build_query($selfQuery) : '');
-// The agendas that take the slots of the page : the ones of the person, those of the setup told beside ; the team
-// agendas among them
-$candidates      = dolical_booking_conflict_candidates();
-unset($candidates[$personId]);
-$ownConflicts    = dolical_booking_person_conflict_ids($personId);
-$globalConflicts = array_values(array_intersect_key($candidates + dolical_booking_conflict_candidates(), array_flip(dolical_booking_conflict_user_ids())));
-$form            = new Form($db);
-$fields    = [
-    'DOLICAL_BOOKING_TITLE'      => 'DoliCalBookingPageTitle',
-    'DOLICAL_BOOKING_INTRO'      => 'DoliCalBookingIntro',
-    'DOLICAL_BOOKING_FORM_TITLE' => 'DoliCalBookingFormTitle',
-];
+// The agendas that may take the slots of the page, the team agendas among them
+$agendas = dolical_booking_conflict_candidates();
+unset($agendas[$personId]);
+$form    = new Form($db);
 
 // Plain text, escaped once where it is shown : a name with accents would show its entities
 $title = $isSelf ? $langs->transnoentities('DoliCalBookingMyPage') : $langs->transnoentities('DoliCalBookingPageOf', $person->getFullName($langs));
 
-dolical_header($title, 'dolical-page');
+dolical_header($title, 'dolical-page', ['setup']);
 
 require __DIR__ . '/../core/tpl/dolical_booking.tpl.php';
 
