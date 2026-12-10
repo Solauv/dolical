@@ -89,13 +89,6 @@ $visitor    = [
 // One line : the name and the company become the title of the event
 $visitor['name']    = trim(preg_replace('/\s+/', ' ', $visitor['name']));
 $visitor['company'] = trim(preg_replace('/\s+/', ' ', $visitor['company']));
-// The phone number only when the form asks for it ; the consent when the setup has a text for it
-$phoneField         = dolical_booking_phone_field();
-$consentText        = dolical_booking_text('DOLICAL_BOOKING_CONSENT');
-if ($phoneField === 'hidden') {
-    $visitor['phone'] = '';
-}
-$visitor['consent'] = $consentText !== '' && GETPOSTINT('consent') === 1;
 
 // The anti-robot code of Dolibarr, when the setup asks for it (DOLICAL_BOOKING_CAPTCHA)
 $captchaObject = null;
@@ -200,6 +193,14 @@ if ($showScreen === 'slots') {
     $person     = $people[$userId];
     $typeLength = $type !== null ? $type['length'] : 0;
 
+    // The phone number only when the form of the person asks for it ; the consent when he wrote a text for it
+    $phoneField  = dolical_booking_phone_field($userId);
+    $consentText = dolical_booking_text('DOLICAL_BOOKING_CONSENT', $userId);
+    if ($phoneField === 'hidden') {
+        $visitor['phone'] = '';
+    }
+    $visitor['consent'] = $consentText !== '' && GETPOSTINT('consent') === 1;
+
     if ($action === 'book' && $isPost && $slot > 0) {
         // A field the visitors do not see : only a robot fills it
         if (GETPOST('website', 'alphanohtml') !== '' || !dolical_booking_check_form_token(GETPOST('ft', 'alphanohtml'), $userId, $slot, $type ?? [])) {
@@ -258,13 +259,13 @@ if ($showScreen === 'slots') {
         $countSlots = function (array $days): int {
             return (int) array_sum(array_map('count', array_column($days, 'slots')));
         };
-        $weekCount = dolical_booking_week_count();
+        $weekCount = dolical_booking_week_count($userId);
         $week      = min($week, $weekCount - 1);
-        $days      = dolical_booking_slots($userId, dolical_booking_week_start($week), 7, $typeLength);
+        $days      = dolical_booking_slots($userId, dolical_booking_week_start($userId, $week), 7, $typeLength);
         // The page opens on the first week that has a free slot, else on the first one
         if (!GETPOSTISSET('w') && $countSlots($days) === 0) {
             for ($offset = $week + 1; $offset < $weekCount; $offset++) {
-                $next = dolical_booking_slots($userId, dolical_booking_week_start($offset), 7, $typeLength);
+                $next = dolical_booking_slots($userId, dolical_booking_week_start($userId, $offset), 7, $typeLength);
                 if ($countSlots($next) > 0) {
                     $week = $offset;
                     $days = $next;
@@ -273,9 +274,9 @@ if ($showScreen === 'slots') {
             }
         }
         $hasSlot   = $countSlots($days) > 0;
-        $weekStart = dolical_booking_week_start($week);
+        $weekStart = dolical_booking_week_start($userId, $week);
         $openDays  = dolical_booking_days($userId, $typeLength);
-        $firstOpen = dolical_booking_window()[0];
+        $firstOpen = dolical_booking_window($userId)[0];
     }
 }
 

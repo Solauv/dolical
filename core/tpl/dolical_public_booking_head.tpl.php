@@ -27,8 +27,8 @@
 
 $pageTitle = dolical_booking_text('DOLICAL_BOOKING_TITLE', $userId);
 $intro     = dolical_booking_text('DOLICAL_BOOKING_INTRO', $userId);
-$location  = dolical_booking_text('DOLICAL_BOOKING_LOCATION');
-$phone     = dolical_booking_text('DOLICAL_BOOKING_PHONE');
+$location  = dolical_booking_text('DOLICAL_BOOKING_LOCATION', $userId);
+$phone     = dolical_booking_text('DOLICAL_BOOKING_PHONE', $userId);
 $zoneLabel = $langs->transnoentities('DoliCalBookingTimezone', dolical_timezone_label(dolical_booking_timezone(), isset($weekStart) ? $weekStart->getTimestamp() : 0));
 
 // How long it lasts : the type, else the slots of the template when they all have the same length

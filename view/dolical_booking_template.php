@@ -100,7 +100,7 @@ foreach (range(1, 7) as $isoDay) {
 $pageTitle = dolical_booking_text('DOLICAL_BOOKING_TITLE', $personId);
 $config    = [
     'slots'    => (object) $template,
-    'length'   => dolical_booking_duration(),
+    'length'   => dolical_booking_duration($personId),
     // The hours out of the day of work greyed, as in the calendar
     'dayStart' => min(23, max(0, getDolGlobalInt('DOLICAL_DAY_START_HOUR', 8))),
     'dayEnd'   => min(24, max(1, getDolGlobalInt('DOLICAL_DAY_END_HOUR', 19))),

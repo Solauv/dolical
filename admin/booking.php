@@ -18,9 +18,8 @@
 /**
  * \file    admin/booking.php
  * \ingroup dolical
- * \brief   Setup of the online booking, in the sections of the appointments of Nextcloud : planning, contact, mails and
- *          notifications, form, security, reminders, video call, advanced. The slots are set in the weekly template of
- *          each person (view/dolical_booking_template.php)
+ * \brief   Setup of the online booking : the page open and its people, the security, the advanced settings. Each person
+ *          sets the rest on his page (view/dolical_booking.php) : planning, contact, mails, form, reminders, video call
  */
 
 // Load DoliCal environment
@@ -52,27 +51,14 @@ if (!$permissionToRead || $user->socid > 0) {
 
 // Switches of the page and their value by default
 $switches = [
-    'DOLICAL_BOOKING'               => 0,
-    'DOLICAL_BOOKING_PHOTO'         => 0,
-    'DOLICAL_BOOKING_MAIL_CONFIRM'  => 1,
-    'DOLICAL_BOOKING_MAIL_CANCEL'   => 1,
-    'DOLICAL_BOOKING_NOTIFY_NEW'    => 1,
-    'DOLICAL_BOOKING_NOTIFY_CANCEL' => 1,
-    'DOLICAL_BOOKING_CAPTCHA'       => 0,
-    'DOLICAL_BOOKING_VISIO_ROOMS'   => 0,
+    'DOLICAL_BOOKING'         => 0,
+    'DOLICAL_BOOKING_CAPTCHA' => 0,
 ];
 // Numbers of the page : [default, min, max]
 $numbers = [
-    'DOLICAL_BOOKING_DURATION'      => [30, 5, 480],
-    'DOLICAL_BOOKING_BUFFER_BEFORE' => [0, 0, 240],
-    'DOLICAL_BOOKING_BUFFER_AFTER'  => [0, 0, 240],
-    'DOLICAL_BOOKING_NOTICE_HOURS'  => [2, 0, 720],
-    'DOLICAL_BOOKING_HORIZON_WEEKS' => [4, 1, 52],
     'DOLICAL_BOOKING_MAX_PER_EMAIL' => [3, 0, 100],
     'DOLICAL_BOOKING_MAX_PER_IP'    => [5, 0, 100],
 ];
-// Addresses of the web among the texts : refused when they are not one
-$urls = ['DOLICAL_BOOKING_VISIO', 'DOLICAL_BOOKING_VISIO_SERVER', 'DOLICAL_BOOKING_REDIRECT_URL'];
 
 /*
  * Actions
@@ -99,34 +85,17 @@ if ($action === 'update' && $permissionToWrite && dolical_valid_post()) {
 
     $bookingUsers = dolical_filter_active_users(GETPOST('DOLICAL_BOOKING_USERS', 'array:int'));
     dolibarr_set_const($db, 'DOLICAL_BOOKING_USERS', implode(',', $bookingUsers), 'chaine', 0, '', $conf->entity);
-    // The agendas whose events take everybody (an agenda of the team) : none chosen is a choice too
-    $conflictUsers = dolical_filter_agenda_keys(GETPOST('DOLICAL_BOOKING_CONFLICT_USERS', 'array:int'));
-    dolibarr_set_const($db, 'DOLICAL_BOOKING_CONFLICT_USERS', implode(',', $conflictUsers), 'chaine', 0, '', $conf->entity);
-    // The reminders of the customers : none chosen is a choice too, the empty list sends nothing
-    $reminders = array_values(array_intersect(array_keys(DOLICAL_BOOKING_REMINDER_DELAYS), array_map('intval', GETPOST('DOLICAL_BOOKING_REMINDERS', 'array:int'))));
-    dolibarr_set_const($db, 'DOLICAL_BOOKING_REMINDERS', implode(',', $reminders), 'chaine', 0, '', $conf->entity);
-    $phoneField = GETPOST('DOLICAL_BOOKING_PHONE_FIELD', 'aZ09');
-    dolibarr_set_const($db, 'DOLICAL_BOOKING_PHONE_FIELD', in_array($phoneField, ['optional', 'required', 'hidden'], true) ? $phoneField : 'optional', 'chaine', 0, '', $conf->entity);
 
-    // Texts of the page : plain titles, the presentation as HTML of the editor, cleaned of anything that runs
-    foreach (array_keys(DOLICAL_BOOKING_TEXTS) as $constName) {
-        $typed = GETPOST($constName, $constName === 'DOLICAL_BOOKING_INTRO' ? 'restricthtml' : 'nohtml');
-        dolibarr_set_const($db, $constName, dolical_booking_store_text($constName, $typed), 'chaine', 0, '', $conf->entity);
-    }
-    // The other texts, plain : an address typed wrong is said and the one before is kept
-    foreach (array_keys(DOLICAL_BOOKING_SETTING_TEXTS) as $constName) {
+    // The texts, plain : an address typed wrong is said and the one before is kept
+    foreach (DOLICAL_BOOKING_COMMON_TEXTS as $constName) {
         $typed = trim(GETPOST($constName, 'nohtml'));
-        if ($typed !== '' && in_array($constName, $urls, true)) {
+        if ($typed !== '' && $constName === 'DOLICAL_BOOKING_REDIRECT_URL') {
             $clean = dolical_clean_url($typed);
             if ($clean === '') {
                 setEventMessages($langs->trans('DoliCalBookingUrlInvalid', $typed), null, 'errors');
                 continue;
             }
             $typed = $clean;
-        }
-        if ($constName === 'DOLICAL_BOOKING_EMAIL' && $typed !== '' && !isValidEmail($typed)) {
-            setEventMessages($langs->trans('DoliCalBookingEmailInvalid', $typed), null, 'errors');
-            continue;
         }
         dolibarr_set_const($db, $constName, dolical_booking_store_setting($constName, $typed), 'chaine', 0, '', $conf->entity);
     }
@@ -147,14 +116,14 @@ if ($action === 'update' && $permissionToWrite && dolical_valid_post()) {
 $title = $langs->trans('ModuleSetup', 'DoliCal');
 $form  = new Form($db);
 
-// The weekly template of each person offered, in one line : how many slots, which days
-$templates = [];
+// The people offered, in one line each : how many slots, which days, and the page that holds the rest of his settings
+$peopleRows = [];
 foreach (dolical_booking_people() as $person) {
-    $templates[] = [
+    $peopleRows[] = [
         'name'    => $person['name'],
         'summary' => dolical_booking_template_summary((int) $person['id']),
         // Opened from here : its link goes back here
-        'edit'    => $permissionToWrite ? dol_buildpath('/dolical/view/dolical_booking_template.php', 1) . '?id=' . ((int) $person['id']) . '&from=setup' : '',
+        'edit'    => $permissionToWrite ? dol_buildpath('/dolical/view/dolical_booking.php', 1) . '?id=' . ((int) $person['id']) . '&from=setup' : '',
     ];
 }
 
