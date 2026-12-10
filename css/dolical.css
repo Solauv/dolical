@@ -3893,19 +3893,31 @@ button.dolical-btn.dolical-btn--destructive:hover {
   font-size: 13.5px;
 }
 
-.dolical-sidebar__sync,
-.dolical-sidebar__import,
-.dolical-sidebar__booking {
-  display: block;
-  margin-top: 4px;
-  padding: 8px 4px;
-  color: #4a5568;
-  font-size: 13px;
+/* Side bar : the links to the other pages of the module, in a block like the people and the filters */
+.dolical-sidebar__links {
+  flex: none;
+  gap: 2px;
+  padding: 6px;
 }
-.dolical-sidebar__sync:hover,
-.dolical-sidebar__import:hover,
-.dolical-sidebar__booking:hover {
-  color: #4f9ab8;
+.dolical-sidebar a.dolical-sidebar__link {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 6px;
+  border-radius: 6px;
+  color: #2d3748;
+  font-size: 13px;
+  text-decoration: none;
+}
+.dolical-sidebar a.dolical-sidebar__link i {
+  flex: none;
+  width: 18px;
+  color: #63acc9;
+  opacity: 1;
+  text-align: center;
+}
+.dolical-sidebar a.dolical-sidebar__link:hover {
+  background: #f5f8fa;
 }
 
 /* Page of one event (view/dolical_event.php) : the form or the card fill the page, no calendar behind them. The

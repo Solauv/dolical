@@ -2,6 +2,8 @@
 
 ## Non publié
 
+- Calendrier : un lien « Configuration » en bas de la colonne de gauche, pour les personnes qui ont accès à la
+  configuration du module. Les liens du bas sont dans un bloc, comme « Agendas » et « Filtres ».
 - « Masquer les événements automatiques » masque aussi les événements sans durée (fin vide ou égale au début) : une
   note ou un e-mail consigné depuis la fiche d'un document, une signature, une relance. Ils s'affichaient même avec
   l'option cochée quand leur type était manuel (« Email entrant », « Autre »…). Les rappels et les événements sur la
