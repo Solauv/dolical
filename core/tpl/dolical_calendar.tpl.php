@@ -131,14 +131,28 @@
                 <?php endif; ?>
             </div>
 
-            <?php if (getDolGlobalInt('DOLICAL_CALDAV', 1)) : ?>
-                <a class="dolical-sidebar__sync" href="<?php echo dol_buildpath('/dolical/view/dolical_sync.php', 1); ?>"><i class="fas fa-mobile-alt pictofixedwidth"></i><?php echo $langs->trans('DoliCalSyncPhone'); ?></a>
-            <?php endif; ?>
-            <?php if (dolical_can_create($user)) : ?>
-                <a class="dolical-sidebar__import" href="<?php echo dol_buildpath('/dolical/view/dolical_import.php', 1); ?>"><i class="fas fa-file-upload pictofixedwidth"></i><?php echo $langs->trans('DoliCalImport'); ?></a>
-            <?php endif; ?>
-            <?php if (getDolGlobalInt('DOLICAL_BOOKING') && in_array((int) $user->id, dolical_booking_user_ids(), true)) : ?>
-                <a class="dolical-sidebar__booking" href="<?php echo dol_buildpath('/dolical/view/dolical_booking.php', 1); ?>"><i class="far fa-calendar-check pictofixedwidth"></i><?php echo $langs->trans('DoliCalBookingMyPage'); ?></a>
+            <?php
+            // The other pages of the module : the left menu that leads to them is hidden on the calendar
+            $sidebarLinks = [];
+            if (getDolGlobalInt('DOLICAL_CALDAV', 1)) {
+                $sidebarLinks[] = ['url' => '/dolical/view/dolical_sync.php', 'icon' => 'fa-mobile-alt', 'label' => 'DoliCalSyncPhone'];
+            }
+            if (dolical_can_create($user)) {
+                $sidebarLinks[] = ['url' => '/dolical/view/dolical_import.php', 'icon' => 'fa-file-upload', 'label' => 'DoliCalImport'];
+            }
+            if (getDolGlobalInt('DOLICAL_BOOKING') && in_array((int) $user->id, dolical_booking_user_ids(), true)) {
+                $sidebarLinks[] = ['url' => '/dolical/view/dolical_booking.php', 'icon' => 'fa-calendar-check', 'label' => 'DoliCalBookingMyPage'];
+            }
+            if (!$calendarConfig['embedded'] && ($user->admin || $user->hasRight('dolical', 'adminpage', 'read'))) {
+                $sidebarLinks[] = ['url' => '/dolical/admin/setup.php', 'icon' => 'fa-cog', 'label' => 'DoliCalSetup'];
+            }
+            ?>
+            <?php if (!empty($sidebarLinks)) : ?>
+                <nav class="dolical-sidebar__block dolical-sidebar__links">
+                    <?php foreach ($sidebarLinks as $sidebarLink) : ?>
+                        <a class="dolical-sidebar__link" href="<?php echo dol_buildpath($sidebarLink['url'], 1); ?>"><i class="fas <?php echo $sidebarLink['icon']; ?>"></i><?php echo $langs->trans($sidebarLink['label']); ?></a>
+                    <?php endforeach; ?>
+                </nav>
             <?php endif; ?>
         </div>
     </aside>
