@@ -32,6 +32,10 @@
             <button type="button" class="dolical-btn dolical-btn--primary dolical-btn--create" data-action="create" title="<?php echo dol_escape_htmltag($langs->trans('DoliCalNewEvent') . ' (N)'); ?>"><i class="fas fa-plus"></i><?php echo $langs->trans('DoliCalNewEvent'); ?></button>
         <?php endif; ?>
 
+        <?php if ($calendarConfig['interventions']) : ?>
+            <button type="button" class="dolical-btn dolical-plan-open" title="<?php echo dol_escape_htmltag($langs->trans('DoliCalPlanHelp')); ?>"><i class="fas fa-tools"></i><?php echo $langs->trans('DoliCalPlanToPlan'); ?><span class="dolical-badge dolical-plan-open__count"></span></button>
+        <?php endif; ?>
+
         <?php // Everything under the new event button scrolls on its own : the page keeps the height of the screen ?>
         <div class="dolical-sidebar__scroll">
             <div class="dolical-minical"></div>
@@ -167,6 +171,10 @@
             </div>
             <h2 class="dolical-toolbar__period"></h2>
             <div class="dolical-toolbar__spacer"></div>
+            <?php if ($calendarConfig['interventions']) : ?>
+                <?php // The side bar is folded on a phone, its button with it ?>
+                <button type="button" class="dolical-btn dolical-plan-open dolical-toolbar__plan" title="<?php echo dol_escape_htmltag($langs->trans('DoliCalPlanHelp')); ?>"><i class="fas fa-tools"></i><?php echo $langs->trans('DoliCalPlanToPlan'); ?><span class="dolical-badge dolical-plan-open__count"></span></button>
+            <?php endif; ?>
             <div class="dolical-toolbar__search">
                 <i class="fas fa-search"></i>
                 <input type="search" class="dolical-filter" data-filter="search" placeholder="<?php echo dol_escape_htmltag($langs->trans('DoliCalSearchEvents')); ?>">

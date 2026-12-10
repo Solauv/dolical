@@ -2,6 +2,13 @@
 
 ## Non publié
 
+- Interventions : « Planifier l'intervention » arrive dans DoliCal, il était dans ReedCRM. Le bouton sous une ligne de
+  service d'un devis ouvre une fenêtre, sans quitter le devis : les blocs à poser d'un côté, la semaine de l'autre. Un
+  clic sur un créneau pose le bloc dans l'agenda de l'intervenant choisi, ou on l'y fait glisser. Posé, il se déplace ; un
+  clic dessus ouvre sa fiche : date, heure, intervenant, couper en deux, retirer. Chaque geste s'annule.
+  Le bouton « À planifier » du calendrier ouvre la même fenêtre avec les interventions de tous les devis. Réglages : tags
+  des services, date des devis, durée par défaut, repris de ReedCRM avec les dates déjà posées. Nouvelle table
+  `llx_dolical_intervention` : réactiver le module après la mise à jour.
 - Prise de rendez-vous en ligne : chaque personne règle sa page. Les sections « Agendas et planification »,
   « Informations de contact », « E-mails et notifications », « Paramètres du formulaire », « Rappels » et
   « Visioconférence » quittent la configuration pour « Ma page de prise de rendez-vous », avec un seul bouton

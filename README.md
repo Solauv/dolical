@@ -1,7 +1,7 @@
 # DoliCal
 
 Agenda d'équipe pour Dolibarr. Il s'appuie **sur les événements natifs** de l'agenda Dolibarr : tout ce que l'on voit
-et modifie reste visible dans l'agenda standard. Seule table ajoutée : le nom et la couleur des agendas d'équipe. Il ne
+et modifie reste visible dans l'agenda standard. Tables ajoutées : le nom et la couleur des agendas d'équipe, les blocs des interventions. Il ne
 dépend d'aucun module externe, pour pouvoir rejoindre le cœur de Dolibarr.
 
 ## Ce que fait le module
@@ -30,6 +30,28 @@ dépend d'aucun module externe, pour pouvoir rejoindre le cœur de Dolibarr.
   (acceptée, peut-être, refusée, en attente), copie des e-mails et e-mail groupé, tiers, projet, **facturation** (devis
   et factures, montant, reste à payer, retard de paiement), autres éléments liés, pièces jointes (dépôt direct sur la
   carte), description, auteur. Réponse à l'invitation, passage à « réalisé », duplication, suppression.
+
+## Interventions à planifier
+
+Les prestations des devis, posées dans l'agenda.
+
+- **Sous une ligne de service d'un devis**, le bouton « Planifier l'intervention » ouvre une fenêtre, sans quitter le
+  devis : les blocs à poser d'un côté, la semaine de l'autre. Un clic sur un créneau pose le bloc choisi, ou on l'y fait
+  glisser : l'événement est créé tout de suite (devis et service en titre, tiers et projet du devis, devis lié), dans l'agenda de
+  l'intervenant choisi à gauche. Un créneau déjà pris, ou passé, demande confirmation.
+- **Un bloc par unité de quantité** (2,5 en demande 3), de la durée indiquée sur la fiche du service.
+- **Une fois posé**, un bloc se déplace (au doigt : le maintenir un instant). Un clic dessus ouvre sa fiche : date, heure,
+  intervenant, « Couper en deux », « Retirer du calendrier » (il redevient à poser). « Annuler » revient sur le dernier
+  geste.
+- **Couper** : un bloc posé se coupe à l'heure où l'on clique, en deux événements indépendants. Les ciseaux d'un bloc à
+  poser le partagent en parts égales, que l'on peut recoller. Un bloc plus long que la journée du calendrier doit
+  être coupé avant d'être posé.
+- Le bouton **« À planifier »** du calendrier ouvre la même fenêtre avec les blocs de tous les devis validés, signés ou
+  facturés. Dans le calendrier, le clic droit sur une intervention la coupe ou la remet à planifier.
+- Un événement supprimé, depuis n'importe où, redevient à planifier.
+- Une ligne de devis supprimée, ou dont la quantité baisse, retire du calendrier ses interventions à venir.
+- **Réglages** : les tags des services à planifier (aucun : fonction éteinte), la date des premiers devis, la durée d'un
+  bloc quand le service n'en indique pas. À l'activation, ceux de ReedCRM et ses dates d'intervention sont repris.
 
 ## Agendas d'équipe
 
@@ -349,6 +371,7 @@ enregistrés en entités numériques.
 | Événement | `llx_actioncomm` |
 | Collègues et contacts invités, réponses | `llx_actioncomm_resources` (`user`, `socpeople`, `answer_status`) |
 | Agendas d'équipe | table `llx_dolical_agenda` (nom, couleur) |
+| Blocs des interventions | table `llx_dolical_intervention` (ligne du devis, durée, événement) ; chaque bloc posé est un événement natif lié au devis |
 | Événement d'un agenda d'équipe | `llx_actioncomm_resources` (`dolical_agenda`, id de l'agenda) ; `fk_user_action` vide |
 | Premier document lié | `llx_actioncomm.fk_element` / `elementtype` (onglet *Événements* du document) |
 | Autres documents liés | `llx_element_element` (type `action`) |

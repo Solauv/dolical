@@ -86,7 +86,7 @@ class modDoliCal extends DolibarrModules
         // Define some features supported by module (triggers, login, substitutions, menus, css, etc...)
         $this->module_parts = [
             // Set this to 1 if module has its own trigger directory (core/triggers)
-            'triggers' => 0,
+            'triggers' => 1,
             // Set this to 1 if module has its own login method file (core/login)
             'login' => 0,
             // Set this to 1 if module has its own substitution function file (core/substitutions)
@@ -103,7 +103,8 @@ class modDoliCal extends DolibarrModules
             'printing' => 0,
             // Set this to 1 if module has its own theme directory (theme)
             'theme' => 0,
-            // Set this to relative path of css file if module has its own css file : the colors of the icon of the top menu
+            // Set this to relative path of css file if module has its own css file : the colors of the icon of the top menu, the
+            // button of the interventions on the lines of a proposal
             'css' => ['/dolical/css/dolical_menu.css'],
             // Set this to relative path of js file if module must load a js on all pages
             'js' => [],
@@ -428,12 +429,12 @@ class modDoliCal extends DolibarrModules
      */
     public function init($options = ''): int
     {
-        global $conf, $langs;
+        global $conf, $langs, $user;
 
         dolibarr_set_const($this->db, 'DOLICAL_VERSION', $this->version, 'chaine', 0, '', $conf->entity);
         dolibarr_set_const($this->db, 'DOLICAL_DB_VERSION', $this->version, 'chaine', 0, '', $conf->entity);
 
-        // The team agendas (sql/llx_dolical_agenda.sql) : made once, kept with their events when the module is enabled again
+        // The team agendas and the interventions (sql/llx_dolical_*.sql) : made once, kept when the module is enabled again
         if ($this->_load_tables('/dolical/sql/') < 0) {
             return 0;
         }
@@ -474,6 +475,13 @@ class modDoliCal extends DolibarrModules
         // The reminders of the phones are events of their own type, in the dictionary of the event types
         require_once __DIR__ . '/../../lib/dolical_caldav_todo.lib.php';
         if (dolical_todo_type_id() <= 0) {
+            $this->error = $this->db->lasterror();
+            return 0;
+        }
+
+        // The interventions planned in ReedCRM before they were here : its setup, and the dates already chosen
+        require_once __DIR__ . '/../../lib/dolical_intervention.lib.php';
+        if (dolical_intervention_import_reedcrm($user) < 0) {
             $this->error = $this->db->lasterror();
             return 0;
         }

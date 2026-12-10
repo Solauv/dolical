@@ -60,6 +60,12 @@ $billingIcons  = ['paid' => 'fas fa-check-circle', 'unpaid' => 'fas fa-hourglass
                     <?php if ($card['canReport'] && $card['report'] === '' && !$card['reportDue']) : ?>
                         <button type="button" class="dolical-card__action" data-action="report"><i class="far fa-file-alt pictofixedwidth"></i><?php echo $langs->trans('DoliCalReportAdd'); ?></button>
                     <?php endif; ?>
+                    <?php if ($card['intervention'] && $card['canEdit']) : ?>
+                        <button type="button" class="dolical-card__action" data-action="cutevent"><i class="fas fa-cut pictofixedwidth"></i><?php echo $langs->trans('DoliCalPlanCutTwo'); ?></button>
+                    <?php endif; ?>
+                    <?php if ($card['intervention'] && $card['canDelete']) : ?>
+                        <button type="button" class="dolical-card__action" data-action="unplace"><i class="fas fa-inbox pictofixedwidth"></i><?php echo $langs->trans('DoliCalPlanUnplace'); ?></button>
+                    <?php endif; ?>
                     <button type="button" class="dolical-card__action" data-action="clone"><i class="far fa-clone pictofixedwidth"></i><?php echo $langs->trans('DoliCalDuplicate'); ?></button>
                     <button type="button" class="dolical-card__action" data-action="copylink" data-copy="<?php echo dol_escape_htmltag(dol_buildpath('/dolical/dolicalindex.php', 2) . '?event=' . $card['id']); ?>"><i class="fas fa-link pictofixedwidth"></i><?php echo $langs->trans('DoliCalCopyLink'); ?></button>
                     <a class="dolical-card__action" href="<?php echo dol_escape_htmltag($card['nativeUrl']); ?>"><i class="fas fa-external-link-alt pictofixedwidth"></i><?php echo $langs->trans('DoliCalOpenNativeCard'); ?></a>

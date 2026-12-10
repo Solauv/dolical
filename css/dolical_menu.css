@@ -17,10 +17,52 @@
 /**
  * \file    css/dolical_menu.css
  * \ingroup dolical
- * \brief   Loaded on every page : the icon of DoliCal in the top menu keeps its colors, as in the list of modules.
+ * \brief   Loaded on every page : the icon of DoliCal in the top menu keeps its colors, as in the list of modules, and the
+ *          button that plans the intervention of a service line, on the card of a proposal.
  */
 
 /* The eldy theme greys the icons of the modules (filter: saturate(0)) */
 div.mainmenu.dolical {
   filter: none;
+}
+
+/* "Plan the intervention", under a service line of a proposal */
+.dolical-plan-line {
+  padding-top: 6px;
+}
+.dolical-plan-line a,
+.dolical-plan-line > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 13px;
+  border: 1px solid #2b7a9b;
+  border-radius: 16px;
+  background: #2b7a9b;
+  color: #fff;
+  font-size: 0.9em;
+  text-decoration: none;
+}
+.dolical-plan-line a:link,
+.dolical-plan-line a:visited {
+  color: #fff;
+}
+.dolical-plan-line a:hover {
+  background: #24687f;
+  color: #fff;
+}
+.dolical-plan-line a.is-done,
+.dolical-plan-line > span.is-done {
+  border-color: #a8d3b0;
+  background: #eaf7ef;
+  color: #2f6b3f;
+}
+.dolical-plan-line a.is-done:hover {
+  background: #d9f0e1;
+}
+.dolical-plan-line .dolical-plan-line__dates:empty {
+  display: none;
+}
+.dolical-plan-line .dolical-plan-line__count {
+  font-weight: 600;
 }

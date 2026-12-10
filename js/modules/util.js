@@ -81,7 +81,7 @@ window.dolical.util.broadcast = function(type, data) {
  */
 window.dolical.util.config = function() {
   if (!window.dolical.util.configCache) {
-    const raw = $('.dolical-app, .dolical-sync, .dolical-single, .dolical-setup').first().attr('data-config');
+    const raw = $('.dolical-app, .dolical-sync, .dolical-single, .dolical-setup, .dolical-plan').first().attr('data-config');
     window.dolical.util.configCache = raw ? JSON.parse(raw) : {i18n: {}, urls: {}, users: [], groups: []};
   }
   return window.dolical.util.configCache;

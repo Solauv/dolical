@@ -158,8 +158,130 @@ class ActionsDoliCal
         }
         $url = dol_buildpath('/dolical/dolicalindex.php', 1) . '?' . http_build_query(array_filter($params));
 
+        // A proposal with interventions to plan : they have their button here too, where the buttons are looked for, and
+        // the other one tells it makes any event
+        $label = 'DoliCalPlanEvent';
+        if ($context === 'propalcard') {
+            require_once __DIR__ . '/../lib/dolical_intervention.lib.php';
+            $states = dolical_intervention_available($user) ? $this->interventionsOf((int) $object->id) : [];
+            if (!empty($states)) {
+                $left   = array_filter($states, function ($state) {
+                    return $state['placed'] < $state['total'];
+                });
+                $lineId = (int) array_key_first(!empty($left) ? $left : $states);
+                $label  = 'DoliCalOtherEvent';
+                print dolGetButtonAction('', '<i class="fas fa-calendar-plus pictofixedwidth"></i>' . $langs->trans('DoliCalPlanIntervention'), 'default', dol_buildpath('/dolical/dolicalindex.php', 1) . '?plan=' . $lineId, 'dolical-plan-all', 1, ['attr' => ['class' => 'dolical-plan-all', 'data-line' => $lineId, 'data-url' => dol_buildpath('/dolical/ajax/interventions.php', 1)]]);
+            }
+        }
+
         // The cards print the buttons inline and ignore resPrint for this hook
-        print dolGetButtonAction('', '<i class="far fa-calendar-plus pictofixedwidth"></i>' . $langs->trans('DoliCalPlanEvent'), 'default', $url, 'dolical-plan-event');
+        print dolGetButtonAction('', '<i class="far fa-calendar-plus pictofixedwidth"></i>' . $langs->trans($label), 'default', $url, 'dolical-plan-event');
+
+        return 0;
+    }
+
+    /**
+     * Style and scripts of the window that plans the interventions, on the card of a proposal
+     *
+     * @param  array $parameters Hook metadatas (context, etc...)
+     * @return int               0
+     */
+    public function addHtmlHeader(array $parameters): int
+    {
+        global $user;
+
+        if (!in_array('propalcard', explode(':', $parameters['context']), true) || !isModEnabled('dolical')) {
+            return 0;
+        }
+        require_once __DIR__ . '/../lib/dolical_intervention.lib.php';
+        if (!dolical_intervention_available($user)) {
+            return 0;
+        }
+
+        $this->resprints = '<link rel="stylesheet" type="text/css" href="' . dol_buildpath(dolical_asset('css/dolical.css'), 1) . '">' . "\n";
+        foreach (['js/dolical.js', 'js/modules/util.js', 'js/modules/plan.js'] as $script) {
+            $this->resprints .= '<script nonce="' . getNonce() . '" src="' . dol_buildpath(dolical_asset($script), 1) . '"></script>' . "\n";
+        }
+
+        return 0;
+    }
+
+    /**
+     * Interventions of a proposal, read once : each line of its card asks, and its buttons
+     *
+     * @param  int   $propalId Proposal
+     * @return array           See dolical_intervention_of_proposal()
+     */
+    private function interventionsOf(int $propalId): array
+    {
+        static $states = [];
+
+        if (!isset($states[$propalId])) {
+            $states[$propalId] = dolical_intervention_of_proposal($propalId);
+        }
+
+        return $states[$propalId];
+    }
+
+    /**
+     * Button "Plan the intervention" under the service lines of a proposal : a window opens with the block of the line and
+     * the calendar to place it in (js/modules/plan.js). Only the services the setup plans
+     *
+     * @param  array        $parameters Hook metadatas (context, line, etc...)
+     * @param  CommonObject $object     Current object
+     * @param  string|null  $action     Current action
+     * @return int                      0 : the native block of the supplier is still displayed
+     */
+    public function objectLineView_ProductSupplier(array $parameters, $object, ?string $action): int
+    {
+        global $langs, $user;
+
+        $line = $parameters['line'] ?? null;
+        if (!is_object($object) || ($object->element ?? '') !== 'propal' || !is_object($line) || (int) $line->product_type !== 1) {
+            return 0;
+        }
+
+        require_once __DIR__ . '/../lib/dolical_intervention.lib.php';
+        if (!dolical_intervention_available($user)) {
+            return 0;
+        }
+
+        $state = $this->interventionsOf((int) $object->id)[(int) $line->id] ?? null;
+        if ($state === null || $state['total'] <= 0) {
+            return 0;
+        }
+
+        $langs->load('dolical@dolical');
+
+        $done  = $state['placed'] >= $state['total'];
+        $title = $langs->trans('DoliCalPlanInterventionHelp');
+        $dates = '';
+        if (!empty($state['events'])) {
+            static $names = null;
+            if ($names === null) {
+                $names = array_column(dolical_get_calendar_users($user), 'name', 'id');
+            }
+            $title = implode('<br>', array_map(function ($event) use ($names) {
+                return dol_print_date($event['start'], 'dayhour', 'tzuserrel') . (isset($names[$event['ownerId']]) ? ' - ' . $names[$event['ownerId']] : '');
+            }, $state['events']));
+            $days  = array_values(array_unique(array_map(function ($event) {
+                return dol_print_date($event['start'], 'day', 'tzuserrel');
+            }, $state['events'])));
+            $dates = implode(', ', array_slice($days, 0, 3)) . (count($days) > 3 ? '…' : '');
+        }
+        $dates = '<span class="dolical-plan-line__dates">' . $dates . '</span>';
+        if (!dolical_can_create($user)) {
+            if ($state['placed'] > 0) {
+                $this->resprints = '<div class="dolical-plan-line"><span class="classfortooltip' . ($done ? ' is-done' : '') . '" title="' . dol_escape_htmltag($title) . '"><i class="fas fa-calendar-check"></i>' . $langs->trans('DoliCalInterventionPlanned')
+                    . '<span class="dolical-plan-line__count">' . $state['placed'] . '/' . $state['total'] . '</span>' . $dates . '</span></div>';
+            }
+            return 0;
+        }
+
+        // The link still works without the script : the same window, over the calendar
+        $this->resprints = '<div class="dolical-plan-line"><a class="classfortooltip' . ($done ? ' is-done' : '') . '" href="' . dol_escape_htmltag(dol_buildpath('/dolical/dolicalindex.php', 1) . '?plan=' . ((int) $line->id)) . '" title="' . dol_escape_htmltag($title) . '" data-line="' . ((int) $line->id) . '" data-url="' . dol_escape_htmltag(dol_buildpath('/dolical/ajax/interventions.php', 1)) . '">'
+            . '<i class="fas fa-' . ($done ? 'calendar-check' : 'calendar-plus') . '"></i><span class="dolical-plan-line__label">' . $langs->trans($done ? 'DoliCalInterventionPlanned' : 'DoliCalPlanIntervention') . '</span>'
+            . '<span class="dolical-plan-line__count">' . $state['placed'] . '/' . $state['total'] . '</span>' . $dates . '</a></div>';
 
         return 0;
     }
