@@ -312,6 +312,60 @@ function dolical_booking_people(): array
 }
 
 /**
+ * Picture of a person as Dolibarr shows it (Form::showphoto()) : the photo of the user, else the Gravatar when that
+ * module is on. Only the source of the image is kept : viewimage.php asks to be logged in to show the photo of a user,
+ * and the image of Gravatar comes with the email of the person in its tooltip
+ *
+ * @param  int    $userId Person
+ * @return string         Photo as a data URI, or address of the Gravatar ; empty when the person has neither
+ */
+function dolical_booking_photo(int $userId): string
+{
+    global $conf, $db;
+
+    require_once DOL_DOCUMENT_ROOT . '/core/class/html.form.class.php';
+
+    $person = new User($db);
+    if ($person->fetch($userId) <= 0 || !preg_match('/<img [^>]*src="([^"]+)"/', Form::showphoto('userphoto', $person, 128, 0, 0, '', 'small', 0, 1), $matches)) {
+        return '';
+    }
+    $url = $matches[1];
+
+    // Nobody at this email on Gravatar : a transparent image, the initials show through it
+    if (strpos($url, 'https://www.gravatar.com/') === 0) {
+        return str_replace('d=identicon', 'd=blank', $url);
+    }
+
+    // The silhouette of Dolibarr is no photo : the initials say more
+    parse_str((string) parse_url($url, PHP_URL_QUERY), $query);
+    if (($query['modulepart'] ?? '') !== 'userphoto' || empty($query['file'])) {
+        return '';
+    }
+    $data = @file_get_contents($conf->user->dir_output . '/' . $query['file']);
+
+    return $data ? 'data:' . dol_mimetype($query['file']) . ';base64,' . base64_encode($data) : '';
+}
+
+/**
+ * Round picture of a person on the public page : the initials, or the picture of Dolibarr when the setup asks for it
+ *
+ * @param  array  $person One of dolical_booking_people()
+ * @param  bool   $large  In the large size
+ * @return string         HTML
+ */
+function dolical_booking_avatar(array $person, bool $large = false): string
+{
+    $photo    = getDolGlobalInt('DOLICAL_BOOKING_PHOTO') > 0 ? dolical_booking_photo((int) $person['id']) : '';
+    $hasPhoto = strpos($photo, 'data:') === 0;
+
+    $html  = '<span class="dolical-booking-avatar dolical-booking-avatar--' . ($hasPhoto ? 'photo' : abs((int) $person['id']) % 12) . ($large ? ' dolical-booking-avatar--large' : '') . '">';
+    $html .= $hasPhoto ? '' : dol_escape_htmltag($person['initials']);
+    $html .= $photo !== '' ? '<img src="' . dol_escape_htmltag($photo) . '" alt="">' : '';
+
+    return $html . '</span>';
+}
+
+/**
  * Default length of an appointment, in minutes : the length of a new slot of the weekly template
  *
  * @return int

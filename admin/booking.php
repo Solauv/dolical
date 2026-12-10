@@ -53,6 +53,7 @@ if (!$permissionToRead || $user->socid > 0) {
 // Switches of the page and their value by default
 $switches = [
     'DOLICAL_BOOKING'               => 0,
+    'DOLICAL_BOOKING_PHOTO'         => 0,
     'DOLICAL_BOOKING_MAIL_CONFIRM'  => 1,
     'DOLICAL_BOOKING_MAIL_CANCEL'   => 1,
     'DOLICAL_BOOKING_NOTIFY_NEW'    => 1,

@@ -3163,6 +3163,7 @@ a.dolical-booking-back:hover {
 }
 
 .dolical-booking-avatar {
+  position: relative;
   display: inline-flex;
   flex: none;
   align-items: center;
@@ -3191,6 +3192,17 @@ a.dolical-booking-back:hover {
 .dolical-booking-avatar--9 { background: #5c7cfa; }
 .dolical-booking-avatar--10 { background: #c0a020; }
 .dolical-booking-avatar--11 { background: #65a30d; }
+.dolical-booking-avatar--photo { background: none; }
+
+/* The picture over the initials : they show through a Gravatar that does not exist */
+.dolical-booking-avatar img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
 
 .dolical-booking-people {
   display: flex;
