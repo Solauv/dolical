@@ -268,7 +268,8 @@ Nextcloud.
   - *Agendas et planification* : ouverture de la page, personnes proposées, durée par défaut d'un créneau, tampons
     avant et après un rendez-vous, préavis minimum (2 heures par défaut), réservable jusqu'à N semaines (4 par
     défaut ; 5 semaines un lundi : jusqu'au lundi 35 jours plus tard, compris) ;
-  - *Informations de contact* : titre de la page, e-mail de l'organisateur, lieu, téléphone, présentation ;
+  - *Informations de contact* : titre de la page, e-mail de l'organisateur, lieu, téléphone, présentation,
+    photo Dolibarr ou Gravatar de la personne à la place de ses initiales (désactivé par défaut) ;
   - *E-mails et notifications* : e-mails au client (confirmation, annulation), e-mails à la personne (réservation,
     annulation), texte en plus de la confirmation, description en plus du `.ics` ;
   - *Paramètres du formulaire* : titre des créneaux, champ « Téléphone » (facultatif, obligatoire ou masqué), case de

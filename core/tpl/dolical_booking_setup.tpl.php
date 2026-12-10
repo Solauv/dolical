@@ -125,6 +125,7 @@ $phoneModes = ['optional' => 'DoliCalBookingPhoneOptional', 'required' => 'DoliC
                 <?php echo $setting('DoliCalBookingLocation', $langs->trans('DoliCalBookingLocationHelp'), $text('DOLICAL_BOOKING_LOCATION'), 'stacked'); ?>
                 <?php echo $setting('DoliCalBookingPhone', $langs->trans('DoliCalBookingPhoneHelp'), $text('DOLICAL_BOOKING_PHONE'), 'stacked'); ?>
             </div>
+            <?php echo $setting('DoliCalBookingPhoto', $langs->trans('DoliCalBookingPhotoHelp'), $switch('DOLICAL_BOOKING_PHOTO')); ?>
             <?php // Not a label : a click in the toolbar of the editor would go to its hidden field ?>
             <?php echo $setting('DoliCalBookingIntro', $langs->trans('DoliCalBookingIntroHelp'), dolical_booking_intro_editor('DOLICAL_BOOKING_INTRO', dolical_booking_text('DOLICAL_BOOKING_INTRO')), 'stacked'); ?>
             <p class="dolical-setup__note"><i class="fas fa-info-circle pictofixedwidth"></i><?php echo $langs->trans('DoliCalBookingOwnTextsNote'); ?></p>

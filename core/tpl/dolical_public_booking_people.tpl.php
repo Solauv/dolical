@@ -34,7 +34,7 @@
         <div class="dolical-booking-people">
             <?php foreach ($people as $person) : ?>
                 <a class="dolical-booking-person" href="<?php echo dol_escape_htmltag(dolical_booking_public_url($person['id'], 1)); ?>">
-                    <span class="dolical-booking-avatar dolical-booking-avatar--<?php echo abs($person['id']) % 12; ?>"><?php echo dol_escape_htmltag($person['initials']); ?></span>
+                    <?php echo dolical_booking_avatar($person); ?>
                     <span class="dolical-booking-person__text">
                         <strong><?php echo dol_escape_htmltag($person['name']); ?></strong>
                         <?php if ($person['job'] !== '') : ?>

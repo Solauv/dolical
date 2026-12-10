@@ -73,7 +73,7 @@ if ($type !== null) {
         <?php endif; ?>
 
         <div class="dolical-booking-who<?php echo $pageTitle !== '' ? ' dolical-booking-who--compact' : ''; ?>">
-            <span class="dolical-booking-avatar<?php echo $pageTitle !== '' ? '' : ' dolical-booking-avatar--large'; ?> dolical-booking-avatar--<?php echo abs($person['id']) % 12; ?>"><?php echo dol_escape_htmltag($person['initials']); ?></span>
+            <?php echo dolical_booking_avatar($person, $pageTitle === ''); ?>
             <div>
                 <?php if ($pageTitle !== '') : ?>
                     <div class="dolical-booking-who__name"><?php echo str_replace('%NAME%', '<strong>' . dol_escape_htmltag($person['name']) . '</strong>', dol_escape_htmltag($langs->transnoentities('DoliCalBookingWithName', '%NAME%'))) . ($person['job'] !== '' ? ' <span class="dolical-booking-who__job">· ' . dol_escape_htmltag($person['job']) . '</span>' : ''); ?></div>
