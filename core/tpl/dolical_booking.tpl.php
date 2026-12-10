@@ -22,7 +22,7 @@
  *          his texts. Same layout as the page of the synchronization, whose script copies the link.
  *
  * Rendered by view/dolical_booking.php (inherits its scope). Expects: $title, $isSelf, $fromSetup, $isOpen, $isOffered,
- * $publicUrl, $shortUrl, $ownTexts, $ownVisio, $fields, $personId, $person, $candidates, $ownConflicts, $globalConflicts,
+ * $publicUrl, $shortUrl, $ownTexts, $ownVisio, $types, $fields, $personId, $person, $candidates, $ownConflicts, $globalConflicts,
  * $slotSummary, $hasOwnTemplate, $templateUrl, $form, $user, $langs.
  */
 ?>
@@ -81,6 +81,37 @@
         <?php if (!$hasOwnTemplate) : ?>
             <p class="dolical-card__muted"><?php echo $langs->trans('DoliCalBookingTemplateInheritedShort'); ?></p>
         <?php endif; ?>
+    </div>
+
+    <div class="dolical-sync__card">
+        <h2><i class="fas fa-list pictofixedwidth"></i><?php echo $langs->trans('DoliCalBookingTypes'); ?></h2>
+        <p class="dolical-card__muted"><?php echo $langs->trans('DoliCalBookingTypesHelp'); ?></p>
+        <form method="POST" action="<?php echo dol_escape_htmltag($_SERVER['PHP_SELF']); ?>" class="dolical-booking-types" data-max="<?php echo DOLICAL_BOOKING_TYPES_MAX; ?>">
+            <input type="hidden" name="token" value="<?php echo newToken(); ?>">
+            <input type="hidden" name="action" value="savetypes">
+            <?php if (!$isSelf) : ?>
+                <input type="hidden" name="id" value="<?php echo (int) $personId; ?>">
+            <?php endif; ?>
+            <?php if ($fromSetup) : ?>
+                <input type="hidden" name="from" value="setup">
+            <?php endif; ?>
+            <div class="dolical-booking-types__list">
+                <?php foreach ($types as $line) : ?>
+                    <?php require __DIR__ . '/dolical_booking_type.tpl.php'; ?>
+                <?php endforeach; ?>
+            </div>
+            <template class="dolical-booking-types__model">
+                <?php $line = ['key' => '', 'label' => '', 'length' => dolical_booking_duration(), 'visio' => true]; ?>
+                <?php require __DIR__ . '/dolical_booking_type.tpl.php'; ?>
+            </template>
+            <?php if (in_array(true, array_column($types, 'visio'), true) && dolical_visio_available() && !dolical_booking_has_visio($personId)) : ?>
+                <p class="dolical-card__muted"><?php echo $langs->trans('DoliCalBookingTypeNoVisio'); ?></p>
+            <?php endif; ?>
+            <div class="dolical-sync__actions">
+                <button type="button" class="dolical-btn dolical-booking-types__add"><i class="fas fa-plus"></i><?php echo $langs->trans('DoliCalBookingTypeAdd'); ?></button>
+                <button type="submit" class="dolical-btn dolical-btn--primary"><i class="fas fa-save"></i><?php echo $langs->trans('Save'); ?></button>
+            </div>
+        </form>
     </div>
 
     <?php if (dolical_visio_available()) : ?>

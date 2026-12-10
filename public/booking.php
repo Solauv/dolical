@@ -75,6 +75,8 @@ $isPost    = ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST';
 $errors     = [];
 $showScreen = 'closed';
 $people     = dolical_booking_enabled() ? dolical_booking_people() : [];
+$types      = [];
+$type       = null;
 $owner      = null;
 $visitor    = [
     'name'    => dol_trunc(trim(GETPOST('name', 'alphanohtml')), 100, 'right', 'UTF-8', 1),
@@ -168,6 +170,24 @@ if ($bookingId > 0) {
         $userId = 0;
     }
     $showScreen = $userId > 0 ? 'slots' : ($hub ? 'people' : 'closed');
+
+    // The types of appointment of the person : one to choose first, unless there is a single one
+    $types   = dolical_booking_types($userId);
+    // The ones too long for the weekly template are left out, unless they all are : the page says it has no slot
+    $fitting = array_filter($types, function ($choice) use ($userId) {
+        return !empty(dolical_booking_days($userId, $choice['length']));
+    });
+    $types   = !empty($fitting) ? $fitting : $types;
+    $typeKey = GETPOST('k', 'aZ09');
+    $type    = $types[$typeKey] ?? (count($types) === 1 ? reset($types) : null);
+    if (!empty($types) && $type === null) {
+        $showScreen = 'types';
+        $person     = $people[$userId];
+        // Removed since the page was shown, or a form of before the types
+        if ($typeKey !== '' || $action === 'book') {
+            $errors[] = $langs->trans('DoliCalBookingTypeGone');
+        }
+    }
 }
 
 /*
@@ -177,11 +197,12 @@ if ($bookingId > 0) {
 if ($showScreen === 'slots') {
     $owner = new User($db);
     $owner->fetch($userId);
-    $person = $people[$userId];
+    $person     = $people[$userId];
+    $typeLength = $type !== null ? $type['length'] : 0;
 
     if ($action === 'book' && $isPost && $slot > 0) {
         // A field the visitors do not see : only a robot fills it
-        if (GETPOST('website', 'alphanohtml') !== '' || !dolical_booking_check_form_token(GETPOST('ft', 'alphanohtml'), $userId, $slot)) {
+        if (GETPOST('website', 'alphanohtml') !== '' || !dolical_booking_check_form_token(GETPOST('ft', 'alphanohtml'), $userId, $slot, $type ?? [])) {
             $errors[] = $langs->trans('DoliCalBookingFormExpired');
         }
         if ($visitor['name'] === '') {
@@ -210,7 +231,7 @@ if ($showScreen === 'slots') {
         }
         if (empty($errors)) {
             $error  = '';
-            $booked = dolical_booking_create($owner, $slot, $visitor, $error);
+            $booked = dolical_booking_create($owner, $slot, $visitor, $error, $type ?? []);
             if (!empty($booked)) {
                 dolical_booking_record_ip();
                 // The page of the setup when there is one (a thank-you page of the website), else his appointment
@@ -225,9 +246,9 @@ if ($showScreen === 'slots') {
         }
     }
 
-    if ($slot > 0 && dolical_booking_is_free($userId, $slot)) {
+    if ($slot > 0 && dolical_booking_is_free($userId, $slot, $typeLength)) {
         $showScreen = 'form';
-        $formToken  = dolical_booking_form_token($userId, $slot);
+        $formToken  = dolical_booking_form_token($userId, $slot, 0, $type ?? []);
     } else {
         if ($slot > 0 && empty($errors)) {
             $errors[] = $langs->trans('DoliCalBookingSlotTaken');
@@ -239,11 +260,11 @@ if ($showScreen === 'slots') {
         };
         $weekCount = dolical_booking_week_count();
         $week      = min($week, $weekCount - 1);
-        $days      = dolical_booking_slots($userId, dolical_booking_week_start($week), 7);
+        $days      = dolical_booking_slots($userId, dolical_booking_week_start($week), 7, $typeLength);
         // The page opens on the first week that has a free slot, else on the first one
         if (!GETPOSTISSET('w') && $countSlots($days) === 0) {
             for ($offset = $week + 1; $offset < $weekCount; $offset++) {
-                $next = dolical_booking_slots($userId, dolical_booking_week_start($offset), 7);
+                $next = dolical_booking_slots($userId, dolical_booking_week_start($offset), 7, $typeLength);
                 if ($countSlots($next) > 0) {
                     $week = $offset;
                     $days = $next;
@@ -253,7 +274,7 @@ if ($showScreen === 'slots') {
         }
         $hasSlot   = $countSlots($days) > 0;
         $weekStart = dolical_booking_week_start($week);
-        $openDays  = dolical_booking_days($userId);
+        $openDays  = dolical_booking_days($userId, $typeLength);
         $firstOpen = dolical_booking_window()[0];
     }
 }

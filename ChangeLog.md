@@ -4,6 +4,12 @@
 
 - Calendrier : un lien « Configuration » en bas de la colonne de gauche, pour les personnes qui ont accès à la
   configuration du module. Les liens du bas sont dans un bloc, comme « Agendas » et « Filtres ».
+- Prise de rendez-vous en ligne : types de rendez-vous. Dans la carte « Types de rendez-vous » de sa page, chaque
+  personne nomme ceux qu'elle propose, règle leur durée (de 5 minutes à 8 heures) et choisit si le lien de visio est
+  envoyé : « Point téléphonique » 30 min sans visio, « Audit sur site » 4 h… Le client choisit d'abord le type, puis
+  une heure où il tient en entier dans les plages libres ; le type s'affiche dans le titre de l'événement, dans les
+  mails et dans l'agenda du client. Sans type, la page reste comme avant. Titre de l'événement personnalisé : nouveau
+  jeton `__TYPE__`.
 - « Masquer les événements automatiques » masque aussi les événements sans durée (fin vide ou égale au début) : une
   note ou un e-mail consigné depuis la fiche d'un document, une signature, une relance. Ils s'affichaient même avec
   l'option cochée quand leur type était manuel (« Email entrant », « Autre »…). Les rappels et les événements sur la

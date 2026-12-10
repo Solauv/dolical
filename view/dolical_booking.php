@@ -94,6 +94,30 @@ if ($action === 'saveconflicts' && dolical_valid_post()) {
     exit;
 }
 
+// The types of appointment offered on this page, in the order of the form
+if ($action === 'savetypes' && dolical_valid_post()) {
+    $keys    = GETPOST('DOLICAL_BOOKING_TYPE_KEY', 'array:aZ09');
+    $hours   = GETPOST('DOLICAL_BOOKING_TYPE_HOURS', 'array:int');
+    $minutes = GETPOST('DOLICAL_BOOKING_TYPE_MINUTES', 'array:int');
+    $visios  = GETPOST('DOLICAL_BOOKING_TYPE_VISIO', 'array:int');
+    $typed   = [];
+    foreach (GETPOST('DOLICAL_BOOKING_TYPE_LABEL', 'array:nohtml') as $index => $label) {
+        $typed[] = [
+            'key'    => $keys[$index] ?? '',
+            'label'  => $label,
+            'length' => 60 * (int) ($hours[$index] ?? 0) + (int) ($minutes[$index] ?? 0),
+            'visio'  => (int) ($visios[$index] ?? 1),
+        ];
+    }
+    if (dolical_booking_save_person_types($person, dolical_booking_clean_types($typed))) {
+        setEventMessages($langs->trans('DoliCalBookingTypesSaved'), null);
+    } else {
+        setEventMessages($langs->trans('Error'), null, 'errors');
+    }
+    header('Location: ' . $selfUrl);
+    exit;
+}
+
 if ($action === 'savevisio' && dolical_valid_post()) {
     $typed = GETPOST('DOLICAL_BOOKING_VISIO', 'nohtml');
     $visio = dolical_visio_clean($typed);
@@ -119,6 +143,7 @@ $publicUrl = dolical_booking_public_url($personId);
 $shortUrl  = $isOpen && $isOffered ? dolical_booking_short_url($personId, $user) : '';
 $ownTexts  = dolical_booking_person_texts($personId);
 $ownVisio  = dolical_booking_person_visio($personId);
+$types     = dolical_booking_types($personId);
 // The slots of his weekly template in a few words, and its page, from the setup going back there
 $slotSummary    = dolical_booking_template_summary($personId);
 $hasOwnTemplate = dolical_booking_has_own_template($personId);
