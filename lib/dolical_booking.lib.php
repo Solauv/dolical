@@ -483,11 +483,12 @@ function dolical_booking_store_template(array $template): string
  * Days of the week a person is open to the bookings, ISO numbers : 1 monday … 7 sunday
  *
  * @param  int   $userId Person
+ * @param  int   $length Length of the type of appointment in minutes, 0 without type
  * @return int[]
  */
-function dolical_booking_days(int $userId): array
+function dolical_booking_days(int $userId, int $length = 0): array
 {
-    return array_keys(array_filter(dolical_booking_template($userId)));
+    return array_keys(array_filter(dolical_booking_offers($userId, $length)));
 }
 
 /**
@@ -526,6 +527,159 @@ function dolical_booking_slot_length(int $userId, int $start): int
     }
 
     return dolical_booking_duration();
+}
+
+/**
+ * Most types of appointment a person may offer, and longest name of one
+ */
+const DOLICAL_BOOKING_TYPES_MAX      = 20;
+const DOLICAL_BOOKING_TYPE_LABEL_MAX = 60;
+
+/**
+ * Where the type of an appointment is kept : this key of the native « extraparams » of its event
+ */
+const DOLICAL_BOOKING_TYPE_PARAM = 'dolical_booking_type';
+
+/**
+ * Types of appointment a person offers on his page (« Phone call » half an hour, « Audit on site » four hours) : the
+ * customer chooses one, then a slot of its length. Each says whether its appointments have the video call link of the
+ * page. Stored as JSON in his parameter of the user DOLICAL_BOOKING_TYPES, in the entity of the page. Without any, the
+ * customer chooses among the slots of the weekly template
+ *
+ * @param  int   $userId Person
+ * @return array         [key => ['key', 'label', 'length' in minutes, 'visio' => bool]], in the order of the page
+ */
+function dolical_booking_types(int $userId): array
+{
+    global $conf, $db;
+
+    static $cache = [];
+    if ($userId <= 0) {
+        return [];
+    }
+    if (isset($cache[$userId])) {
+        return $cache[$userId];
+    }
+
+    $sql   = 'SELECT value FROM ' . MAIN_DB_PREFIX . 'user_param';
+    $sql  .= ' WHERE fk_user = ' . $userId . ' AND entity = ' . ((int) $conf->entity) . " AND param = 'DOLICAL_BOOKING_TYPES'";
+    $resql = $db->query($sql);
+    $obj   = $resql ? $db->fetch_object($resql) : null;
+
+    return $cache[$userId] = dolical_booking_clean_types($obj ? json_decode((string) $obj->value, true) : []);
+}
+
+/**
+ * Types of appointment as they were posted or stored, made safe : a name on one line, from 5 minutes to 8 hours, the
+ * ones without name left out. The key of a type goes in its address : it stays the same when its name changes
+ *
+ * @param  mixed $data [['key', 'label', 'length', 'visio']]
+ * @return array       [key => ['key', 'label', 'length', 'visio']]
+ */
+function dolical_booking_clean_types($data): array
+{
+    $types = [];
+    foreach (is_array($data) ? $data : [] as $type) {
+        // No emoji : the name becomes the title of the event, that a database in latin1 could not hold
+        $label = is_array($type) ? (string) preg_replace('/[\x{10000}-\x{10FFFF}]/u', '', (string) ($type['label'] ?? '')) : '';
+        $label = dol_trunc(trim((string) preg_replace('/\s+/u', ' ', $label)), DOLICAL_BOOKING_TYPE_LABEL_MAX, 'right', 'UTF-8', 1);
+        if ($label === '' || count($types) >= DOLICAL_BOOKING_TYPES_MAX) {
+            continue;
+        }
+        $key = (string) ($type['key'] ?? '');
+        if (!preg_match('/^[0-9a-f]{8}$/', $key) || isset($types[$key])) {
+            $key = bin2hex(random_bytes(4));
+        }
+        $types[$key] = [
+            'key'    => $key,
+            'label'  => $label,
+            'length' => min(480, max(5, (int) ($type['length'] ?? 0))),
+            'visio'  => !isset($type['visio']) || !empty($type['visio']),
+        ];
+    }
+
+    return $types;
+}
+
+/**
+ * Save the types of appointment of a person ; without any, the parameter is removed
+ *
+ * @param  User  $person Person whose page it is
+ * @param  array $types  From dolical_booking_clean_types()
+ * @return bool
+ */
+function dolical_booking_save_person_types(User $person, array $types): bool
+{
+    global $conf, $db;
+
+    require_once DOL_DOCUMENT_ROOT . '/core/lib/functions2.lib.php';
+
+    $value = empty($types) ? '' : (string) json_encode(array_values($types));
+
+    return dol_set_user_param($db, $conf, $person, ['DOLICAL_BOOKING_TYPES' => $value], (int) $conf->entity) > 0;
+}
+
+/**
+ * Starts a person offers each day of the week. Without length, the slots of his weekly template ; with the one of a
+ * type of appointment, every start where it fits : the slots of the template that touch make one opening, a start is
+ * offered each half hour in it (more often for a type shorter than that)
+ *
+ * @param  int   $userId Person
+ * @param  int   $length Length of the type in minutes, 0 without type
+ * @return array         [ISO day 1 monday … 7 sunday => [[start minute, length in minutes]]], every day given
+ */
+function dolical_booking_offers(int $userId, int $length = 0): array
+{
+    $template = dolical_booking_template($userId);
+    if ($length <= 0) {
+        return $template;
+    }
+
+    $step   = min(30, max(15, $length));
+    $offers = [];
+    foreach ($template as $isoDay => $slots) {
+        $openings = [];
+        foreach ($slots as [$start, $slotLength]) {
+            $last = count($openings) - 1;
+            if ($last >= 0 && $start <= $openings[$last][1]) {
+                $openings[$last][1] = $start + $slotLength;
+            } else {
+                $openings[] = [$start, $start + $slotLength];
+            }
+        }
+        $offers[$isoDay] = [];
+        foreach ($openings as [$from, $to]) {
+            for ($minute = $from; $minute + $length <= $to; $minute += $step) {
+                $offers[$isoDay][] = [$minute, $length];
+            }
+        }
+    }
+
+    return $offers;
+}
+
+/**
+ * Type of an appointment booked online, as it was named when it was booked
+ *
+ * @param  ActionComm $event Event
+ * @return string            Plain text, empty when it was booked without type
+ */
+function dolical_booking_event_type(ActionComm $event): string
+{
+    global $db;
+
+    $params = is_array($event->extraparams) ? $event->extraparams : [];
+    if (!isset($params[DOLICAL_BOOKING_TYPE_PARAM]) && $event->id > 0) {
+        // The native fetch does not read it. Kept on the event : asked again once it is deleted (its cancellation)
+        $resql  = $db->query('SELECT extraparams FROM ' . MAIN_DB_PREFIX . 'actioncomm WHERE id = ' . ((int) $event->id));
+        $obj    = $resql ? $db->fetch_object($resql) : null;
+        $stored = $obj ? json_decode((string) $obj->extraparams, true) : null;
+
+        $params[DOLICAL_BOOKING_TYPE_PARAM] = is_array($stored) ? (string) ($stored[DOLICAL_BOOKING_TYPE_PARAM] ?? '') : '';
+        $event->extraparams = $params;
+    }
+
+    return (string) ($params[DOLICAL_BOOKING_TYPE_PARAM] ?? '');
 }
 
 /**
@@ -757,25 +911,60 @@ function dolical_booking_visio_for(User $owner, int $start): string
 }
 
 /**
- * Title of an appointment booked online in the agenda of the person : the model of the setup
- * (DOLICAL_BOOKING_EVENT_LABEL, with __NAME__, __COMPANY__, __EMAIL__, __PHONE__, __TITLE__), « Appointment with »
- * the customer and his company when none is set
+ * Whether the appointments of a person have a video call link to send : a room each, his own link, or the common one
  *
- * @param  array  $visitor ['name', 'email', 'phone', 'company']
- * @param  User   $owner   Person booked
+ * @param  int  $userId Person
+ * @return bool
+ */
+function dolical_booking_has_visio(int $userId): bool
+{
+    return getDolGlobalInt('DOLICAL_BOOKING_VISIO_ROOMS') > 0 || dolical_booking_person_visio($userId) !== '' || dolical_clean_url(dolical_booking_text('DOLICAL_BOOKING_VISIO')) !== '';
+}
+
+/**
+ * Video call links the texts of the setup must not give for an appointment : its type has none, though a text may hold
+ * the link of the page or its token
+ *
+ * @param  ActionComm $event   Event
+ * @param  int        $ownerId Person booked
+ * @return string[]            Links without their scheme, and the token ; empty when the texts stay whole
+ */
+function dolical_booking_hidden_links(ActionComm $event, int $ownerId): array
+{
+    if (dolical_booking_event_type($event) === '' || dolical_get_visio($event) !== '') {
+        return [];
+    }
+    $links = [dolical_booking_person_visio($ownerId), dolical_clean_url(dolical_booking_text('DOLICAL_BOOKING_VISIO'))];
+
+    return array_values(array_filter(array_merge(['__DOLICAL_EVENT_VISIO__'], preg_replace('~^https?://~i', '', $links))));
+}
+
+/**
+ * Title of an appointment booked online in the agenda of the person : the model of the setup
+ * (DOLICAL_BOOKING_EVENT_LABEL, with __NAME__, __COMPANY__, __EMAIL__, __PHONE__, __TITLE__, __TYPE__), « Appointment
+ * with » the customer and his company when none is set. The type of the appointment comes first, unless the model
+ * places it
+ *
+ * @param  array  $visitor   ['name', 'email', 'phone', 'company']
+ * @param  User   $owner     Person booked
+ * @param  string $typeLabel Type of the appointment, empty without type
  * @return string
  */
-function dolical_booking_event_label(array $visitor, User $owner): string
+function dolical_booking_event_label(array $visitor, User $owner, string $typeLabel = ''): string
 {
     global $langs;
 
     $model = dolical_booking_text('DOLICAL_BOOKING_EVENT_LABEL');
     if ($model === '') {
-        $label = $langs->transnoentities('DoliCalBookingEventLabel', $visitor['name'] . ($visitor['company'] !== '' ? ' (' . $visitor['company'] . ')' : ''));
+        $customer = $visitor['name'] . ($visitor['company'] !== '' ? ' (' . $visitor['company'] . ')' : '');
+        $label    = $typeLabel !== '' ? $typeLabel . ' – ' . $customer : $langs->transnoentities('DoliCalBookingEventLabel', $customer);
     } else {
+        if ($typeLabel !== '' && strpos($model, '__TYPE__') === false) {
+            $model = '__TYPE__ – ' . $model;
+        }
         $label = str_replace(
-            ['__NAME__', '__COMPANY__', '__EMAIL__', '__PHONE__', '__TITLE__'],
-            [$visitor['name'], $visitor['company'], $visitor['email'], $visitor['phone'], dolical_booking_text('DOLICAL_BOOKING_TITLE', (int) $owner->id)],
+            ['__NAME__', '__COMPANY__', '__EMAIL__', '__PHONE__', '__TITLE__', '__TYPE__'],
+            [$visitor['name'], $visitor['company'], $visitor['email'], $visitor['phone'], dolical_booking_text('DOLICAL_BOOKING_TITLE', (int) $owner->id), $typeLabel],
             $model
         );
         // A value left empty leaves no empty brackets nor dashes behind
@@ -990,16 +1179,17 @@ function dolical_booking_buffers(): array
 }
 
 /**
- * Free slots of a person, day by day : the slots of his weekly template, those already taken left out
+ * Free slots of a person, day by day : the ones he offers (dolical_booking_offers()), those already taken left out
  *
  * @param  int               $userId Person
  * @param  DateTimeImmutable $from   First day, at midnight in the time zone of the bookings
  * @param  int               $days   Number of days
+ * @param  int               $length Length of the type of appointment in minutes, 0 without type
  * @return array                     ['Ymd' => ['date' => midnight, 'open' => bool, 'slots' => [start timestamps]]]
  */
-function dolical_booking_slots(int $userId, DateTimeImmutable $from, int $days): array
+function dolical_booking_slots(int $userId, DateTimeImmutable $from, int $days, int $length = 0): array
 {
-    $template          = dolical_booking_template($userId);
+    $offers            = dolical_booking_offers($userId, $length);
     [$before, $after]  = dolical_booking_buffers();
     [$first, $last]    = dolical_booking_window();
     $closed            = dolical_booking_closed_days($userId, $from, $days);
@@ -1017,14 +1207,14 @@ function dolical_booking_slots(int $userId, DateTimeImmutable $from, int $days):
         $day      = $from->modify('+' . $i . ' days');
         $key      = $day->format('Ymd');
         // The slots of that day of the week : a day without any is closed
-        $daySlots = $template[(int) $day->format('N')] ?? [];
+        $daySlots = $offers[(int) $day->format('N')] ?? [];
         $open     = !empty($daySlots) && !isset($closed[$key]);
 
         $slots = [];
-        foreach ($open ? $daySlots : [] as [$minute, $length]) {
+        foreach ($open ? $daySlots : [] as [$minute, $slotLength]) {
             // The wall clock of the day : the change of time does not shift the hours
             $start = $day->setTime(intdiv($minute, 60), $minute % 60)->getTimestamp();
-            $end   = $start + $length * 60;
+            $end   = $start + $slotLength * 60;
             if ($start < $first || $start >= $last) {
                 continue;
             }
@@ -1046,12 +1236,13 @@ function dolical_booking_slots(int $userId, DateTimeImmutable $from, int $days):
  *
  * @param  int  $userId Person
  * @param  int  $start  Start of the slot
+ * @param  int  $length Length of the type of appointment in minutes, 0 without type
  * @return bool
  */
-function dolical_booking_is_free(int $userId, int $start): bool
+function dolical_booking_is_free(int $userId, int $start, int $length = 0): bool
 {
     $day   = (new DateTimeImmutable('@' . $start))->setTimezone(new DateTimeZone(dolical_booking_timezone()))->setTime(0, 0);
-    $slots = dolical_booking_slots($userId, $day, 1);
+    $slots = dolical_booking_slots($userId, $day, 1, $length);
 
     return in_array($start, $slots[$day->format('Ymd')]['slots'] ?? [], true);
 }
@@ -1145,17 +1336,21 @@ function dolical_booking_user_from_key(string $key): int
 /**
  * Address of the public page, for a person or for all of them
  *
- * @param  int    $userId Person, 0 for the choice of the person
- * @param  int    $mode   Mode of dol_buildpath() : 1 relative, 3 absolute
+ * @param  int    $userId  Person, 0 for the choice of the person
+ * @param  int    $mode    Mode of dol_buildpath() : 1 relative, 3 absolute
+ * @param  string $typeKey Type of appointment, empty for the choice of the type
  * @return string
  */
-function dolical_booking_public_url(int $userId = 0, int $mode = 3): string
+function dolical_booking_public_url(int $userId = 0, int $mode = 3, string $typeKey = ''): string
 {
     global $conf;
 
     $params = ['entity' => (int) $conf->entity];
     if ($userId > 0) {
         $params['p'] = dolical_booking_page_key($userId);
+    }
+    if ($typeKey !== '') {
+        $params['k'] = $typeKey;
     }
 
     return dol_buildpath('/dolical/public/booking.php', $mode) . '?' . http_build_query($params);
@@ -1216,15 +1411,21 @@ function dolical_booking_manage_url(ActionComm $event, int $contactId, array $mo
  * @param  int    $userId Person
  * @param  int    $start  Slot
  * @param  int    $issued When the form was given, now when 0
+ * @param  array  $type   Type of the appointment, from dolical_booking_types() : its length changed meanwhile, the
+ *                        form no longer stands
  * @return string
  */
-function dolical_booking_form_token(int $userId, int $start, int $issued = 0): string
+function dolical_booking_form_token(int $userId, int $start, int $issued = 0, array $type = []): string
 {
     global $conf;
 
     $issued = $issued > 0 ? $issued : dol_now();
+    $proof  = 'dolical-booking-form|' . ((int) $conf->entity) . '|' . $userId . '|' . $start . '|' . $issued;
+    if (!empty($type)) {
+        $proof .= '|' . $type['key'] . '|' . $type['length'];
+    }
 
-    return $issued . '.' . substr(hash_hmac('sha256', 'dolical-booking-form|' . ((int) $conf->entity) . '|' . $userId . '|' . $start . '|' . $issued, dolical_invitation_secret()), 0, 32);
+    return $issued . '.' . substr(hash_hmac('sha256', $proof, dolical_invitation_secret()), 0, 32);
 }
 
 /**
@@ -1233,9 +1434,10 @@ function dolical_booking_form_token(int $userId, int $start, int $issued = 0): s
  * @param  string $token  From dolical_booking_form_token()
  * @param  int    $userId Person
  * @param  int    $start  Slot
+ * @param  array  $type   Type of the appointment, from dolical_booking_types()
  * @return bool
  */
-function dolical_booking_check_form_token(string $token, int $userId, int $start): bool
+function dolical_booking_check_form_token(string $token, int $userId, int $start, array $type = []): bool
 {
     if (!preg_match('/^(\d+)\.[0-9a-f]{32}$/', $token, $matches)) {
         return false;
@@ -1243,7 +1445,7 @@ function dolical_booking_check_form_token(string $token, int $userId, int $start
     $issued = (int) $matches[1];
     $age    = dol_now() - $issued;
 
-    return hash_equals(dolical_booking_form_token($userId, $start, $issued), $token) && $age >= 2 && $age <= 7200;
+    return hash_equals(dolical_booking_form_token($userId, $start, $issued, $type), $token) && $age >= 2 && $age <= 7200;
 }
 
 /**
@@ -1400,11 +1602,15 @@ function dolical_booking_contact(array $visitor, User $owner, string &$error): a
  * @param  int    $start   Slot
  * @param  array  $visitor ['name', 'email', 'phone', 'company', 'message']
  * @param  string $error   Why the booking failed, filled : a key of translation
+ * @param  array  $type    Type of the appointment, from dolical_booking_types(), empty without type
  * @return array           ['event' => ActionComm, 'contactId' => int], empty on error
  */
-function dolical_booking_create(User $owner, int $start, array $visitor, string &$error): array
+function dolical_booking_create(User $owner, int $start, array $visitor, string &$error, array $type = []): array
 {
     global $conf, $db, $langs;
+
+    $typeLabel  = (string) ($type['label'] ?? '');
+    $typeLength = (int) ($type['length'] ?? 0);
 
     // Two visitors on the same slot at the same moment : the second one waits, then finds it taken
     $lockFile = DOL_DATA_ROOT . '/dolical/temp/booking/lock-' . ((int) $owner->id);
@@ -1422,7 +1628,7 @@ function dolical_booking_create(User $owner, int $start, array $visitor, string 
                 return ['event' => $existing, 'contactId' => (int) array_key_first($existing->socpeopleassigned)];
             }
         }
-        if (!dolical_booking_is_free((int) $owner->id, $start)) {
+        if (!dolical_booking_is_free((int) $owner->id, $start, $typeLength)) {
             $error = 'DoliCalBookingSlotTaken';
             return [];
         }
@@ -1459,11 +1665,11 @@ function dolical_booking_create(User $owner, int $start, array $visitor, string 
 
         $event                    = new ActionComm($db);
         $event->type_code         = dolical_booking_type_code();
-        $event->label             = dolical_booking_event_label($visitor, $owner);
+        $event->label             = dolical_booking_event_label($visitor, $owner, $typeLabel);
         $event->location          = dol_trunc(preg_replace('/\s+/', ' ', dolical_booking_text('DOLICAL_BOOKING_LOCATION')), 128, 'right', 'UTF-8', 1);
         $event->datep             = $start;
-        // The length of its slot in the weekly template
-        $event->datef             = $start + dolical_booking_slot_length((int) $owner->id, $start) * 60;
+        // The length of its type, else the one of its slot in the weekly template
+        $event->datef             = $start + ($typeLength > 0 ? $typeLength : dolical_booking_slot_length((int) $owner->id, $start)) * 60;
         $event->fulldayevent      = 0;
         $event->percentage        = 0;
         $event->transparency      = 1;
@@ -1489,6 +1695,11 @@ function dolical_booking_create(User $owner, int $start, array $visitor, string 
         }
         // The customer chose the slot : his answer is given
         $db->query('UPDATE ' . MAIN_DB_PREFIX . 'actioncomm_resources SET answer_status = 1 WHERE fk_actioncomm = ' . ((int) $eventId) . " AND element_type = 'socpeople' AND fk_element = " . $contact['id']);
+        if ($typeLabel !== '') {
+            // Written here : create() escapes the accents in its JSON, then cuts it to 250 characters
+            $params = (string) json_encode([DOLICAL_BOOKING_TYPE_PARAM => $typeLabel], JSON_UNESCAPED_UNICODE);
+            $db->query('UPDATE ' . MAIN_DB_PREFIX . "actioncomm SET extraparams = '" . $db->escape($params) . "' WHERE id = " . ((int) $eventId));
+        }
         $db->commit();
     } finally {
         if ($lock) {
@@ -1500,8 +1711,8 @@ function dolical_booking_create(User $owner, int $start, array $visitor, string 
     $event->fetch($eventId);
     dolical_save_reminders($event, dolical_reminder_default($event->type_code), $owner);
     // The video call link : a room of its own, the one of the person or the common one. It goes with the confirmation,
-    // and the person may change it in the agenda for this appointment only
-    $visio = dolical_booking_visio_for($owner, $start);
+    // and the person may change it in the agenda for this appointment only. None for a type without video call
+    $visio = ($type['visio'] ?? true) ? dolical_booking_visio_for($owner, $start) : '';
     if ($visio !== '' && dolical_set_visio($event, $visio, $owner) <= 0) {
         dol_syslog(__FUNCTION__ . ' visio: ' . $event->error, LOG_WARNING);
     }
@@ -1562,10 +1773,16 @@ function dolical_booking_customer_view(ActionComm $event, User $owner): ActionCo
 {
     global $langs;
 
-    // The title of the page when it is set, « Product demonstration » rather than « Appointment with … »
-    $title       = dolical_booking_text('DOLICAL_BOOKING_TITLE', (int) $owner->id);
-    $view        = clone $event;
-    $view->label = $title !== '' ? $title : $langs->transnoentities('DoliCalBookingCustomerLabel', $owner->getFullName($langs));
+    // The type he chose, « Audit on site with … », else the title of the page when it is set, « Product
+    // demonstration » rather than « Appointment with … »
+    $type  = dolical_booking_event_type($event);
+    $title = dolical_booking_text('DOLICAL_BOOKING_TITLE', (int) $owner->id);
+    $view  = clone $event;
+    if ($type !== '') {
+        $view->label = $langs->transnoentities('DoliCalBookingCustomerTypeLabel', $type, $owner->getFullName($langs));
+    } else {
+        $view->label = $title !== '' ? $title : $langs->transnoentities('DoliCalBookingCustomerLabel', $owner->getFullName($langs));
+    }
 
     return $view;
 }
@@ -1618,13 +1835,20 @@ function dolical_booking_mail_blocks(array $rows, string $text): array
  * of the appointment, the ones of the email templates. In one pass : a value typed by the customer is not replaced in
  * its turn. Plain text, escaped where it is shown
  *
- * @param  string $constName Constant of the text
- * @param  array  $values    [__DOLICAL_*__ => value], the other keys left out
+ * @param  string   $constName   Constant of the text
+ * @param  array    $values      [__DOLICAL_*__ => value], the other keys left out
+ * @param  string[] $hiddenLinks The lines that hold one of these are left out, from dolical_booking_hidden_links()
  * @return string
  */
-function dolical_booking_text_values(string $constName, array $values): string
+function dolical_booking_text_values(string $constName, array $values, array $hiddenLinks = []): string
 {
-    $text   = dolical_booking_text($constName);
+    $text = dolical_booking_text($constName);
+    if (!empty($hiddenLinks)) {
+        $lines = array_filter(explode("\n", $text), function ($line) use ($hiddenLinks) {
+            return str_ireplace($hiddenLinks, '', $line) === $line;
+        });
+        $text  = trim(implode("\n", $lines));
+    }
     $tokens = [];
     foreach ($values as $key => $value) {
         if (strpos((string) $key, '__DOLICAL_') === 0) {
@@ -1678,7 +1902,7 @@ function dolical_booking_ics(ActionComm $view, User $owner, string $url, int $se
     $when   = dolical_booking_when((int) $view->datep, (int) ($view->datef ?: $view->datep));
     $values = dolical_booking_token_values($view, $when, $owner->getFullName($langs), $recipientName, $url, $url !== '' ? $url . '&ics=1' : '');
 
-    return dolical_build_ics($view, dolical_booking_organizer($owner), $url, $sequence, 'PUBLISH', ['urlLabel' => 'DoliCalBookingIcsManage', 'description' => dolical_booking_text_values('DOLICAL_BOOKING_ICS_TEXT', $values)]);
+    return dolical_build_ics($view, dolical_booking_organizer($owner), $url, $sequence, 'PUBLISH', ['urlLabel' => 'DoliCalBookingIcsManage', 'description' => dolical_booking_text_values('DOLICAL_BOOKING_ICS_TEXT', $values, dolical_booking_hidden_links($view, (int) $owner->id))]);
 }
 
 /**
@@ -1703,7 +1927,7 @@ function dolical_booking_send_confirmation(ActionComm $event, User $owner, array
     $visio     = dolical_get_visio($event);
     $rows      = dolical_booking_mail_rows($event, $when, $ownerName, $visio, $langs);
     $values    = dolical_booking_token_values($view, $when, $ownerName, $visitor['name'], $url, $icsUrl);
-    $extra     = dolical_booking_text_values('DOLICAL_BOOKING_CONFIRM_TEXT', $values);
+    $extra     = dolical_booking_text_values('DOLICAL_BOOKING_CONFIRM_TEXT', $values, dolical_booking_hidden_links($event, (int) $owner->id));
     $template  = dolical_mail_template('dolical_booking', $langs->defaultlang);
 
     if ($template !== null) {
@@ -1761,6 +1985,10 @@ function dolical_booking_notify_owner(ActionComm $event, User $owner, array $vis
     $when       = dolical_booking_when((int) $event->datep, (int) ($event->datef ?: $event->datep));
 
     $rows = [[$langs->transnoentities('DoliCalMailWhen'), $when], [$langs->transnoentities('Email'), $visitor['email']]];
+    $type = dolical_booking_event_type($event);
+    if ($type !== '') {
+        array_unshift($rows, [$langs->transnoentities('DoliCalBookingType'), $type]);
+    }
     if (($visitor['phone'] ?? '') !== '') {
         $rows[] = [$langs->transnoentities('Phone'), $visitor['phone']];
     }
@@ -1970,7 +2198,7 @@ function dolical_booking_send_reminder(ActionComm $event, User $owner): array
         $icsUrl    = dolical_booking_manage_url($event, (int) $contactId, ['ics' => 1]);
         $rows      = dolical_booking_mail_rows($event, $when, $ownerName, $visio, $langs);
         $values    = dolical_booking_token_values($view, $when, $ownerName, $name, $url, $icsUrl);
-        $extra     = dolical_booking_text_values('DOLICAL_BOOKING_REMINDER_TEXT', $values);
+        $extra     = dolical_booking_text_values('DOLICAL_BOOKING_REMINDER_TEXT', $values, dolical_booking_hidden_links($event, (int) $owner->id));
         $template  = dolical_mail_template('dolical_booking_reminder', $langs->defaultlang);
 
         if ($template !== null) {

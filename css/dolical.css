@@ -3047,6 +3047,92 @@ a.dolical-booking-mine__back {
   font-size: 14px;
 }
 
+/* His types of appointment : a line for each, its name, how long it lasts, the button to remove it */
+.dolical-booking-types,
+.dolical-booking-types__list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+}
+.dolical-booking-types__list:empty {
+  display: none;
+}
+.dolical-booking-types .dolical-sync__actions {
+  margin-top: 6px;
+}
+
+.dolical-booking-types__line {
+  display: grid;
+  grid-template-columns: minmax(0, 420px) auto auto auto;
+  align-items: center;
+  justify-content: start;
+  gap: 4px 18px;
+}
+.dolical-booking-types__line p.dolical-setting__warning {
+  grid-column: 1/-1;
+  margin: 0 0 4px;
+  color: #b7791f;
+  font-size: 13px;
+}
+
+.dolical-booking-types__length,
+.dolical-booking-types__visio {
+  display: inline-flex;
+  gap: 10px;
+  white-space: nowrap;
+}
+.dolical-booking-types__length label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0;
+  color: #4a5568;
+}
+
+.dolical-booking-types .dolical-booking-types__line input[type=text],
+.dolical-booking-types .dolical-booking-types__line input[type=number] {
+  box-sizing: border-box;
+  width: 100%;
+  height: 36px;
+  margin: 0;
+  padding: 0 10px;
+  border: 1px solid #cbd5e0;
+  border-radius: 8px;
+  background: #fff;
+  color: #2d3748;
+  font-family: inherit;
+  font-size: 14px;
+}
+.dolical-booking-types .dolical-booking-types__line input[type=number] {
+  width: 62px;
+  padding-right: 4px;
+  text-align: right;
+}
+.dolical-booking-types .dolical-booking-types__line input:focus {
+  border-color: #63acc9;
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(99, 172, 201, 0.2);
+}
+@media (max-width: 768px) {
+  .dolical-booking-types__line {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    column-gap: 12px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid #e7edf2;
+  }
+  .dolical-booking-types .dolical-booking-types__line input[type=text] {
+    grid-column: 1/-1;
+  }
+  .dolical-booking-types .dolical-booking-types__line input[type=number] {
+    width: 52px;
+  }
+  .dolical-booking-types__visio {
+    justify-self: end;
+    gap: 8px;
+  }
+}
+
 /* Header of the public pages : the logo of the company alone */
 .dolical-public-header {
   padding: 28px 16px 0;
@@ -3343,6 +3429,22 @@ a.dolical-booking-slot:hover, a.dolical-booking-slot:focus {
     grid-column: 1/-1;
     padding: 0 0 6px;
     text-align: left;
+  }
+}
+
+/* Starts of a type of appointment : two by line, or the whole hours of a long one */
+@media (min-width: 769px) {
+  .dolical-booking-day__slots.dolical-booking-day__slots--pairs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .dolical-booking-day__slots--pairs .dolical-booking-day__empty {
+    grid-column: 1/-1;
+  }
+}
+@media (max-width: 768px) {
+  .dolical-booking-day__slots.dolical-booking-day__slots--hours {
+    grid-template-columns: repeat(auto-fill, minmax(124px, 1fr));
   }
 }
 

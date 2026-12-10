@@ -20,13 +20,13 @@
  * \ingroup dolical
  * \brief   Public booking page, last step : the slot chosen, the name and the email of the customer.
  *
- * Rendered by public/booking.php (inherits its scope). Expects: $person, $userId, $week, $slot, $formToken, $visitor,
- * $errors, $captchaObject, $conf, $langs.
+ * Rendered by public/booking.php (inherits its scope). Expects: $person, $userId, $type, $week, $slot, $formToken,
+ * $visitor, $errors, $captchaObject, $conf, $langs.
  */
 
-// The length of this slot in the weekly template
-$duration  = dolical_booking_slot_length($userId, $slot);
-$slotsUrl  = dolical_booking_public_url($userId, 1) . '&w=' . $week;
+// The length of the type of appointment, else the one of this slot in the weekly template
+$duration  = $type !== null ? $type['length'] : dolical_booking_slot_length($userId, $slot);
+$slotsUrl  = dolical_booking_public_url($userId, 1, $type['key'] ?? '') . '&w=' . $week;
 $pageTitle = dolical_booking_text('DOLICAL_BOOKING_TITLE', $userId);
 ?>
 <div class="dolical-public-page">
@@ -40,6 +40,9 @@ $pageTitle = dolical_booking_text('DOLICAL_BOOKING_TITLE', $userId);
             <?php if ($pageTitle !== '') : ?>
                 <div class="dolical-public-card__row"><i class="far fa-user"></i><span><?php echo dol_escape_htmltag($langs->transnoentities('DoliCalBookingWithName', $person['name'])); ?></span></div>
             <?php endif; ?>
+            <?php if ($type !== null) : ?>
+                <div class="dolical-public-card__row"><i class="fas fa-tag"></i><span><?php echo dol_escape_htmltag($type['label']); ?></span></div>
+            <?php endif; ?>
             <div class="dolical-public-card__row"><i class="far fa-clock"></i><span><?php echo dolical_booking_hour($slot) . ' – ' . dolical_booking_hour($slot + $duration * 60); ?> <span class="dolical-public-card__muted">(<?php echo dol_escape_htmltag(dolical_format_duration($duration * 60)); ?>)</span></span></div>
             <div class="dolical-public-card__row"><i class="fas fa-globe-europe"></i><span><?php echo dol_escape_htmltag($langs->transnoentities('DoliCalBookingTimezone', dolical_timezone_label(dolical_booking_timezone(), $slot))); ?></span></div>
         </div>
@@ -52,6 +55,9 @@ $pageTitle = dolical_booking_text('DOLICAL_BOOKING_TITLE', $userId);
             <input type="hidden" name="action" value="book">
             <input type="hidden" name="entity" value="<?php echo (int) $conf->entity; ?>">
             <input type="hidden" name="p" value="<?php echo dol_escape_htmltag(dolical_booking_page_key($userId)); ?>">
+            <?php if ($type !== null) : ?>
+                <input type="hidden" name="k" value="<?php echo dol_escape_htmltag($type['key']); ?>">
+            <?php endif; ?>
             <input type="hidden" name="w" value="<?php echo (int) $week; ?>">
             <input type="hidden" name="t" value="<?php echo (int) $slot; ?>">
             <input type="hidden" name="ft" value="<?php echo dol_escape_htmltag($formToken); ?>">

@@ -160,7 +160,7 @@ function dolical_calendar_assets(): array
 {
     // The entry point first, then the modules in the order their init must run
     $js = [dolical_asset('js/dolical.js')];
-    foreach (['calendar', 'eventcard', 'eventform', 'import', 'agendas', 'report', 'sync', 'util', 'single', 'shortcuts'] as $module) {
+    foreach (['calendar', 'eventcard', 'eventform', 'import', 'agendas', 'report', 'sync', 'booking', 'util', 'single', 'shortcuts'] as $module) {
         $js[] = dolical_asset('js/modules/' . $module . '.js');
     }
 
