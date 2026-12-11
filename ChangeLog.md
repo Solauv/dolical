@@ -2,6 +2,8 @@
 
 ## Non publié
 
+- Calendrier : réglage « Événements par jour dans la vue Mois » (3 par défaut, de 1 à 20). Les suivants restent
+  regroupés sous « N de plus », qui ouvre la journée ; une case plus remplie s'agrandit.
 - Synchronisation : les événements sans durée (note ou e-mail consigné sur un document, signature, relance) ne partent
   plus sur les téléphones, comme les événements automatiques. Ils s'y affichaient en lignes d'une minute alors que le
   calendrier les masquait déjà. Ceux créés sur le téléphone, importés ou dans une série restent.

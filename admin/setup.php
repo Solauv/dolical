@@ -80,6 +80,7 @@ if ($action == 'update' && $permissionToWrite && dolical_valid_post()) {
     dolibarr_set_const($db, 'DOLICAL_DAY_END_HOUR', $dayEnd, 'integer', 0, '', $conf->entity);
     dolibarr_set_const($db, 'DOLICAL_DEFAULT_DURATION', $duration, 'integer', 0, '', $conf->entity);
     dolibarr_set_const($db, 'DOLICAL_SHOW_WEEKENDS', GETPOSTINT('DOLICAL_SHOW_WEEKENDS') ? 1 : 0, 'integer', 0, '', $conf->entity);
+    dolibarr_set_const($db, 'DOLICAL_MONTH_MAX_EVENTS', min(20, max(1, GETPOSTINT('DOLICAL_MONTH_MAX_EVENTS'))), 'integer', 0, '', $conf->entity);
     dolibarr_set_const($db, 'DOLICAL_HIDE_AUTO_EVENTS', GETPOSTINT('DOLICAL_HIDE_AUTO_EVENTS') ? 1 : 0, 'integer', 0, '', $conf->entity);
     dolibarr_set_const($db, 'DOLICAL_NOTIFY_ORGANIZER', GETPOSTINT('DOLICAL_NOTIFY_ORGANIZER') ? 1 : 0, 'integer', 0, '', $conf->entity);
     dolibarr_set_const($db, 'DOLICAL_AUTO_REMIND', GETPOSTINT('DOLICAL_AUTO_REMIND') ? 1 : 0, 'integer', 0, '', $conf->entity);

@@ -1778,6 +1778,7 @@ function dolical_calendar_config(User $user, array $calendarUsers, array $calend
         'dayStart'        => min(23, max(0, getDolGlobalInt('DOLICAL_DAY_START_HOUR', 8))),
         'dayEnd'          => min(24, max(1, getDolGlobalInt('DOLICAL_DAY_END_HOUR', 19))),
         'showWeekends'    => getDolGlobalInt('DOLICAL_SHOW_WEEKENDS', 1),
+        'monthMaxEvents'  => min(20, max(1, getDolGlobalInt('DOLICAL_MONTH_MAX_EVENTS', 3))),
         'hideAuto'        => getDolGlobalInt('DOLICAL_HIDE_AUTO_EVENTS', 1),
         'defaultDuration' => max(5, getDolGlobalInt('DOLICAL_DEFAULT_DURATION', 60)),
         'locale'          => str_replace('_', '-', $langs->defaultlang),
