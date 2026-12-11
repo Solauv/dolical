@@ -575,7 +575,11 @@ function dolical_caldav_objects(User $user, int $calendarUserId): array
     $sql .= " AND a.datep IS NOT NULL AND COALESCE(a.datep2, a.datep) >= '" . $db->idate(dol_now() - DOLICAL_CALDAV_PAST_DAYS * 86400) . "'";
     // The reminders go to the list beside the agenda, not twice
     $sql .= " AND (ca.code IS NULL OR ca.code <> '" . $db->escape(DOLICAL_TODO_TYPE) . "')";
+    // No automatic event, nor an event without duration (note or e-mail recorded on a document, signature, relaunch), as
+    // in the calendar (dolical_fetch_events()). The ones made on a phone or imported stay, and the dates of a series :
+    // what a person puts in his agenda does not vanish from it
     $sql .= " AND (ca.type IS NULL OR ca.type <> 'systemauto')";
+    $sql .= " AND (a.fulldayevent = 1 OR a.datep2 > a.datep OR a.ref_ext LIKE 'dav:%' OR a.recurid <> '')";
     if ($calendarUserId < 0) {
         // A team agenda : its events, whoever takes part in them
         $sql .= ' AND ' . dolical_team_agenda_sql([dolical_agenda_from_key($calendarUserId)]);
