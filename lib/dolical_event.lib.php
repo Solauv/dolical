@@ -213,7 +213,8 @@ function dolical_type_icon(string $typeCode, string $type = '', string $typePict
     if (preg_match('/^AC_EMAIL/', $typeCode) || preg_match('/_SENTBYMAIL$/', $code)) {
         return 'fas fa-envelope';
     }
-    if ($typeCode === 'AC_INT') {
+    // The interventions planned in ReedCRM before they were in DoliCal keep their own type
+    if (in_array($typeCode, ['AC_INT', 'AC_REEDCRM_INTERVENTION'], true)) {
         return 'fas fa-tools';
     }
     if (preg_match('/^TICKET_MSG/', $code)) {
@@ -371,6 +372,7 @@ function dolical_fetch_events(User $user, int $start, int $end, array $userIds, 
             'recurring' => !empty($obj->recurid),
             'report'    => false,
             'toConfirm' => false,
+            'intervention' => false,
         ];
     }
     $db->free($resql);
@@ -427,6 +429,11 @@ function dolical_fetch_events(User $user, int $start, int $end, array $userIds, 
     // The slots offered for a meeting, not confirmed yet
     foreach (array_keys(dolical_events_tentative(array_keys($events))) as $id) {
         $events[$id]['toConfirm'] = true;
+    }
+    // The blocks of the interventions : the calendar cuts them and takes them back
+    require_once __DIR__ . '/dolical_intervention.lib.php';
+    foreach (dolical_events_interventions(array_keys($events)) as $id) {
+        $events[$id]['intervention'] = true;
     }
 
     $canEditAll = $user->hasRight('agenda', 'allactions', 'create');
@@ -992,6 +999,7 @@ function dolical_get_event_card(ActionComm $event, User $user): array
 {
     global $db, $langs;
 
+    require_once __DIR__ . '/dolical_intervention.lib.php';
     $langs->loadLangs(['agenda', 'companies', 'projects', 'bills', 'propal']);
 
     $owner = new User($db);
@@ -1023,6 +1031,7 @@ function dolical_get_event_card(ActionComm $event, User $user): array
         'isMine'    => isset($event->userassigned[$user->id]) || $event->userownerid == $user->id,
         'myStatus'  => (int) ($event->userassigned[$user->id]['answer_status'] ?? 0),
         'nativeUrl' => DOL_URL_ROOT . '/comm/action/card.php?id=' . ((int) $event->id),
+        'intervention' => !empty(dolical_events_interventions([(int) $event->id])),
     ];
 
     // Dates : one line when the event fits in a day, two otherwise
@@ -1747,9 +1756,15 @@ function dolical_calendar_config(User $user, array $calendarUsers, array $calend
     // The address is the one of the page of another module : its parameters are not for the calendar
     $fromRequest = $embed === null;
 
+    // The interventions to plan : on the page of the calendar, not inside the page of another module
+    require_once __DIR__ . '/dolical_intervention.lib.php';
+    $interventions = $fromRequest && dolical_intervention_available($user) && dolical_can_create($user);
+
     // Everything the JavaScript needs travels in one data attribute : no inline script
     return [
         'urls' => [
+            'interventions' => dol_buildpath('/dolical/ajax/interventions.php', 1),
+            'calendar' => dol_buildpath('/dolical/dolicalindex.php', 1),
             'events' => dol_buildpath('/dolical/ajax/events.php', 1),
             'event'  => dol_buildpath('/dolical/ajax/event.php', 1),
             'search' => dol_buildpath('/dolical/ajax/search.php', 1),
@@ -1779,6 +1794,10 @@ function dolical_calendar_config(User $user, array $calendarUsers, array $calend
         ],
         'embedded'        => !$fromRequest,
         'embed'           => $embed,
+        'interventions'   => $interventions,
+        // The line of a proposal whose block is to place, and whether it goes in the agenda of someone else
+        'planLine'        => $interventions ? GETPOSTINT('plan') : 0,
+        'planForOthers'   => $interventions && dolical_can_read_all($user) && $user->hasRight('agenda', 'allactions', 'create'),
         'i18n' => [
             'today'          => $langs->transnoentities('Today'),
             'allDay'         => $langs->transnoentities('DoliCalAllDay'),
@@ -1864,6 +1883,38 @@ function dolical_calendar_config(User $user, array $calendarUsers, array $calend
             'reportSaved'          => $langs->transnoentities('DoliCalReportSaved'),
             'reportNudgeText'      => $langs->transnoentities('DoliCalReportNudgeText', '%LABEL%'),
             'hasReport'            => $langs->transnoentities('DoliCalReport'),
+            // Interventions to plan
+            'planPlan'             => $langs->transnoentities('DoliCalPlanIntervention'),
+            'planPlanned'          => $langs->transnoentities('DoliCalInterventionPlanned'),
+            'planPlaced'          => $langs->transnoentities('DoliCalPlanPlaced', '%WHEN%'),
+            'planMoved'           => $langs->transnoentities('DoliCalPlanMoved', '%WHEN%'),
+            'planClash'           => $langs->transnoentities('DoliCalPlanClash', '%NAME%', '%EVENT%', '%HOURS%'),
+            'planPastTitle'       => $langs->transnoentities('DoliCalPlanPastTitle'),
+            'planPast'            => $langs->transnoentities('DoliCalPlanPast'),
+            'planAnyway'          => $langs->transnoentities('DoliCalPlanAnyway'),
+            'planCutAt'           => $langs->transnoentities('DoliCalPlanCutAt', '%HOUR%'),
+            'planHelp'             => $langs->transnoentities('DoliCalPlanDrag', '%NAME%'),
+            'planHelpMe'           => $langs->transnoentities('DoliCalPlanDragMe'),
+            'planCut'              => $langs->transnoentities('DoliCalPlanCutSeveral'),
+            'planCutInto'          => $langs->transnoentities('DoliCalPlanCutInto'),
+            'planFor'              => $langs->transnoentities('DoliCalPlanFor'),
+            'planAgenda'           => $langs->transnoentities('DoliCalPlanAgenda'),
+            'planClickPlaced'      => $langs->transnoentities('DoliCalPlanClickPlaced'),
+            'planToPlan'          => $langs->transnoentities('DoliCalPlanToPlan'),
+            'planHelpChoose'      => $langs->transnoentities('DoliCalPlanDragChoose'),
+            'planPlacedList'       => $langs->transnoentities('DoliCalPlanPlacedList'),
+            'planCutClick'         => $langs->transnoentities('DoliCalPlanCutClick'),
+            'planCutDone'          => $langs->transnoentities('DoliCalPlanCutDone'),
+            'planTooLong'          => $langs->transnoentities('DoliCalPlanTooLong', '%DURATION%'),
+            'planBusy'             => $langs->transnoentities('DoliCalPlanBusy'),
+            'planJoin'             => $langs->transnoentities('DoliCalPlanJoin'),
+            'planAllDone'          => $langs->transnoentities('DoliCalPlanAllDone'),
+            'planNone'             => $langs->transnoentities('DoliCalPlanNone'),
+            'planCutTwo'           => $langs->transnoentities('DoliCalPlanCutTwo'),
+            'planCutHere'          => $langs->transnoentities('DoliCalPlanCutHere', '%HOUR%'),
+            'planUnplace'          => $langs->transnoentities('DoliCalPlanUnplace'),
+            'planUnplaceText'      => $langs->transnoentities('DoliCalPlanUnplaceText'),
+            'planUnplaced'         => $langs->transnoentities('DoliCalPlanUnplaced'),
             // Page of one event
             'deleted'              => $langs->transnoentities('RecordDeleted'),
             'unsavedChanges'       => $langs->transnoentities('DoliCalUnsavedChanges'),

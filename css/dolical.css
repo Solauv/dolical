@@ -1513,7 +1513,8 @@ body.dolical-is-dragging {
     position: static;
     min-height: 0;
   }
-  .dolical-sidebar button.dolical-btn--create {
+  .dolical-sidebar button.dolical-btn--create,
+  .dolical-sidebar button.dolical-plan-open {
     flex: none;
   }
   .dolical-sidebar__scroll {
@@ -1873,7 +1874,8 @@ input.dolical-picker__check:focus-visible + .dolical-picker__swatch {
 
 @media (min-width: 993px) {
   .dolical-sidebar-toggle.dolical-btn,
-  a.dolical-btn.dolical-toolbar__sync {
+  a.dolical-btn.dolical-toolbar__sync,
+  button.dolical-btn.dolical-toolbar__plan {
     display: none;
   }
 }
@@ -5126,4 +5128,1066 @@ a.dolical-picker__new-team {
 .dolical-agendas h1 .fa-users.pictofixedwidth {
   width: auto;
   margin-right: 0.35em;
+}
+
+/*
+ * Window that plans the interventions (plan.js) : the blocks to place on the side, the week beside them. The week is the
+ * one of the calendar (ra-dayhead, ra-block) : the agenda pale, in the color of its person, the blocks over it
+ */
+.dolical-sidebar button.dolical-plan-open {
+  width: 100%;
+  height: 36px;
+  border-radius: 18px;
+}
+.dolical-plan-open__count:empty {
+  display: none;
+}
+
+body.dolical-plan-opened {
+  overflow: hidden;
+}
+body.dolical-plan-alone > *:not(.dolical-modal):not(.dolical-toast):not(.select2-container) {
+  display: none;
+}
+body.dolical-plan-dragging,
+body.dolical-plan-dragging * {
+  cursor: grabbing !important;
+  user-select: none;
+}
+
+.dolical-modal.dolical-plan {
+  z-index: 1009;
+  background: rgba(15, 35, 52, 0.6);
+  color: #2d3748;
+  text-align: left;
+}
+.dolical-modal.dolical-plan .modal-container {
+  flex-direction: row;
+  width: calc(100% - 48px);
+  max-width: 1320px;
+  height: calc(100vh - 48px);
+  max-height: 880px;
+  border-radius: 16px;
+  box-shadow: 0 24px 70px rgba(15, 35, 52, 0.35);
+}
+.dolical-plan__cross.dolical-icon-btn {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  z-index: 8;
+}
+
+/*
+ * The side : what is to place, what is placed
+ */
+.dolical-plan__side {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: 284px;
+  min-height: 0;
+  border-right: 1px solid #e7edf2;
+  background: #f7fafc;
+}
+.dolical-plan__title {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  padding: 20px 20px 4px;
+  line-height: 1.4;
+}
+.dolical-plan__title strong {
+  padding-bottom: 6px;
+  font-size: 18px;
+  font-weight: 600;
+}
+.dolical-plan__customer {
+  font-size: 13.5px;
+}
+.dolical-plan__ref {
+  color: #718096;
+  font-size: 12.5px;
+}
+.dolical-plan__content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  padding: 16px 20px 20px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.dolical-plan__wait {
+  padding: 30px 0;
+  color: #63acc9;
+  font-size: 20px;
+  text-align: center;
+}
+.dolical-plan__subtitle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: #4a5568;
+  font-size: 13px;
+  font-weight: 600;
+}
+/* What to do now */
+.dolical-plan__help {
+  display: flex;
+  gap: 9px;
+  margin: 0 0 6px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #e8f2f7;
+  color: #24505e;
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+.dolical-plan__help i {
+  padding-top: 2px;
+  color: #2b7a9b;
+  font-size: 14px;
+}
+.dolical-plan__who {
+  flex: none;
+  padding: 12px 20px 0;
+  font-size: 13px;
+}
+.dolical-plan__who label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding-bottom: 5px;
+  color: #4a5568;
+  font-weight: 600;
+}
+.dolical-plan__who select.dolical-select {
+  width: 100%;
+}
+.dolical-plan .select2-container .select2-selection--single {
+  height: 34px;
+  border: 1px solid #d5dde5;
+  border-radius: 6px;
+  background: #fff;
+  font-size: 13.5px;
+}
+.dolical-plan .select2-container .select2-selection--single .select2-selection__rendered {
+  line-height: 32px;
+}
+.dolical-plan .select2-container .select2-selection--single .select2-selection__arrow {
+  height: 32px;
+}
+.dolical-plan__none {
+  margin: 4px 0 0;
+  color: #718096;
+  font-size: 12.5px;
+}
+input.dolical-plan__search {
+  flex: none;
+  display: none;
+  box-sizing: border-box;
+  height: 32px;
+  margin: 12px 20px 0;
+  padding: 0 10px;
+  border: 1px solid #d5dde5;
+  border-radius: 6px;
+  background: #fff;
+  font-family: inherit;
+  font-size: 13px;
+}
+.dolical-plan__end {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 20px;
+  border-top: 1px solid #e7edf2;
+}
+/* Told once there is something to tell */
+.dolical-plan:not(.is-changed) .dolical-plan__end span,
+.dolical-plan.is-dirty .dolical-plan__end span {
+  visibility: hidden;
+}
+.dolical-plan__end span {
+  color: #3f6f4c;
+  font-size: 12px;
+  line-height: 1.3;
+}
+.dolical-plan__end span i {
+  margin-right: 5px;
+  color: #3f8f55;
+  font-size: 10px;
+}
+
+/* A block to place : the one it will be in the week */
+.dolical-plan__blocks {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.dolical-plan__block {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+  padding: 10px 6px 10px 12px;
+  border-left: 3px solid #63acc9;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(15, 35, 52, 0.12);
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+  transition: box-shadow 0.15s ease, background 0.15s ease;
+}
+.dolical-plan__block:hover {
+  box-shadow: 0 4px 14px rgba(15, 35, 52, 0.16);
+}
+.dolical-plan__block.is-selected {
+  border-left-color: #2b7a9b;
+  background: #d9ecf4;
+  color: #014751;
+}
+.dolical-plan__block.is-dragged {
+  opacity: 0.45;
+}
+.dolical-plan__block button.dolical-icon-btn {
+  color: #4f9ab8;
+  font-size: 13px;
+}
+.dolical-plan__block button.dolical-icon-btn:hover {
+  background: #fff;
+  color: #014751;
+}
+.dolical-plan__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  font-size: 13px;
+  line-height: 1.35;
+}
+.dolical-plan__text strong {
+  display: -webkit-box;
+  overflow: hidden;
+  font-weight: 600;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.dolical-plan__text span {
+  font-size: 12.5px;
+  opacity: 0.8;
+}
+.dolical-plan__text em {
+  display: none;
+}
+/* Among all the proposals : whose blocks they are */
+.dolical-plan__proposal {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 10px;
+  font-size: 13px;
+}
+.dolical-plan__proposal:first-child {
+  padding-top: 0;
+}
+.dolical-plan__proposal strong {
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.dolical-plan__proposal span {
+  flex: none;
+  color: #718096;
+  font-size: 12px;
+}
+.dolical-plan__cuts {
+  display: flex;
+  flex-basis: 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 6px 0 0;
+  font-size: 12.5px;
+}
+.dolical-plan__cuts span {
+  flex-basis: 100%;
+}
+
+.dolical-plan__done {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 18px 0 14px;
+  font-size: 14px;
+}
+.dolical-plan__done > i {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: #e3f3e6;
+  color: #3f8f55;
+  font-size: 18px;
+}
+
+/* A block placed : the leaf of its day */
+.dolical-plan__list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-top: 12px;
+}
+.dolical-plan__list .dolical-plan__subtitle {
+  padding-bottom: 6px;
+}
+button.dolical-plan__placed {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+  margin: 0 -8px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  box-shadow: none;
+  color: #2d3748;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+button.dolical-plan__placed:hover {
+  background: #eaf4f9;
+}
+.dolical-plan__date {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid #dbe8ef;
+  border-radius: 8px;
+  background: #fff;
+  color: #718096;
+  font-size: 10.5px;
+  line-height: 1.15;
+}
+.dolical-plan__date b {
+  color: #2d3748;
+  font-size: 15px;
+  font-weight: 600;
+}
+.dolical-plan__when {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.dolical-plan__when strong {
+  display: -webkit-box;
+  overflow: hidden;
+  font-weight: 600;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.dolical-plan__when em {
+  color: #5a6778;
+  font-size: 12px;
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+}
+
+/*
+ * The week
+ */
+.dolical-plan__main {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.dolical-plan__bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  padding: 15px 64px 15px 18px;
+  border-bottom: 1px solid #e7edf2;
+}
+.dolical-plan__goto {
+  position: relative;
+}
+button.dolical-plan__pick {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  margin: 0;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  box-shadow: none;
+  color: #2d3748;
+  font-family: inherit;
+  font-size: 18px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+button.dolical-plan__pick:hover {
+  background: #f2f9fc;
+}
+button.dolical-plan__pick i {
+  color: #94a3b8;
+  font-size: 11px;
+}
+/* Only the place of the calendar of the browser */
+input.dolical-plan__pickdate {
+  position: absolute;
+  bottom: 0;
+  left: 10px;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* What was just done, and the way back */
+.dolical-plan__notice {
+  position: absolute;
+  bottom: 22px;
+  left: 50%;
+  z-index: 9;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 11px 12px 11px 20px;
+  border-radius: 10px;
+  background: #1f2d3a;
+  box-shadow: 0 12px 32px rgba(15, 35, 52, 0.28);
+  color: #fff;
+  font-size: 13.5px;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, 14px);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.dolical-plan__notice.is-visible {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translate(-50%, 0);
+}
+button.dolical-plan__undo {
+  margin: 0;
+  padding: 5px 12px;
+  border: 0;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.14);
+  box-shadow: none;
+  color: #a9ddf2;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+button.dolical-plan__undo:hover {
+  background: rgba(255, 255, 255, 0.26);
+}
+.dolical-plan__swatch {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 4px;
+  background: var(--plan-agenda);
+}
+
+.dolical-plan__week {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.dolical-plan__days,
+.dolical-plan__hours {
+  display: grid;
+  grid-template-columns: 58px repeat(var(--plan-days, 7), minmax(0, 1fr));
+}
+.dolical-plan__days {
+  position: sticky;
+  top: 0;
+  z-index: 6;
+  flex: none;
+  background: #fff;
+  box-shadow: 0 1px 0 #d5dde5;
+}
+.dolical-plan__hours {
+  flex: 1 0 auto;
+}
+.dolical-plan__day {
+  min-width: 0;
+  padding: 0 3px 4px;
+  border-left: 1px solid #e7edf2;
+}
+.dolical-plan__day .ra-dayhead {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding-top: 7px;
+}
+.dolical-plan__day .ra-dayhead:hover .ra-dayhead__num {
+  background: none;
+}
+.dolical-plan__day.is-today .ra-dayhead:hover .ra-dayhead__num {
+  background: #63acc9;
+}
+.dolical-plan__gutter span {
+  display: block;
+  box-sizing: border-box;
+  height: var(--plan-hour);
+  padding-right: 8px;
+  color: #718096;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  text-align: right;
+  transform: translateY(-5px);
+}
+.dolical-plan__gutter span:first-child {
+  transform: translateY(4px);
+}
+.dolical-plan__col {
+  position: relative;
+  min-width: 0;
+  border-left: 1px solid #e7edf2;
+  background-image: linear-gradient(to bottom, #e7edf2 1px, transparent 1px), linear-gradient(to bottom, #f4f7f9 1px, transparent 1px);
+  background-size: 100% var(--plan-hour), 100% calc(var(--plan-hour) / 2);
+  cursor: pointer;
+  touch-action: pan-y;
+}
+.dolical-plan__col.is-weekend {
+  background-color: #fafbfc;
+}
+.dolical-plan__col.is-today {
+  background-color: rgba(99, 172, 201, 0.05);
+}
+.dolical-plan__col.is-past {
+  background-color: #f4f6f8;
+}
+
+.dolical-plan .ra-block__head {
+  white-space: nowrap;
+}
+.dolical-plan__more {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dolical-plan .ra-block.is-short .ra-block__head i {
+  margin-right: 4px;
+}
+/* The whole lines a block has room for */
+.dolical-plan .ra-block:not(.is-short) .ra-block__label {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: var(--plan-lines, 2);
+}
+/* The agenda : what the blocks go around. A click goes through it */
+.dolical-plan .ra-block.is-agenda {
+  --ra-color: var(--plan-agenda);
+  border-left-color: color-mix(in srgb, var(--plan-agenda) 60%, #fff);
+  background: color-mix(in srgb, var(--plan-agenda) 11%, #fff);
+  box-shadow: none;
+  color: #5a6778;
+  pointer-events: none;
+}
+.dolical-plan .ra-block.is-agenda .ra-block__label {
+  font-weight: 500;
+}
+
+/* The interventions */
+.dolical-plan .ra-block.is-own {
+  --ra-color: #2b7a9b;
+  z-index: 2;
+  background: #c8e3ee;
+  box-shadow: 0 2px 6px rgba(15, 35, 52, 0.16);
+  color: #014751;
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.dolical-plan .ra-block.is-own:hover {
+  z-index: 3;
+  box-shadow: 0 6px 18px rgba(15, 35, 52, 0.24);
+}
+.dolical-plan .ra-block.is-own .ra-block__head,
+.dolical-plan .ra-block.is-own .ra-block__sub {
+  color: #1f5f6f;
+}
+.dolical-plan .ra-block.is-own.is-locked {
+  cursor: default;
+}
+.dolical-plan .ra-block.is-own.is-dragged {
+  opacity: 0.4;
+}
+.dolical-plan .ra-block.is-own.is-lit,
+.dolical-plan .ra-block.is-own.is-held {
+  z-index: 3;
+  box-shadow: 0 0 0 2px #2b7a9b, 0 6px 18px rgba(15, 35, 52, 0.24);
+}
+/* For someone else than the person displayed */
+.dolical-plan .ra-block.is-own.is-other {
+  border-left-style: dashed;
+  background: #e4e9ee;
+  color: #3d4b5c;
+}
+.dolical-plan .ra-block.is-own.is-other .ra-block__head,
+.dolical-plan .ra-block.is-own.is-other .ra-block__sub {
+  color: #5a6778;
+}
+.dolical-plan__event--day {
+  position: relative;
+  display: flex;
+  align-items: center;
+  margin-top: 3px;
+  padding: 2px 6px;
+  overflow: hidden;
+  border-left: 3px solid color-mix(in srgb, var(--plan-agenda) 60%, #fff);
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--plan-agenda) 11%, #fff);
+  color: #5a6778;
+  font-size: 11.5px;
+}
+.dolical-plan__event--day.is-own {
+  border-left-color: #2b7a9b;
+  background: #c8e3ee;
+  color: #014751;
+  font-weight: 600;
+  cursor: grab;
+}
+.dolical-plan__event--day > span:first-child {
+  flex: 1;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+/* Where a block would land : the block itself, not there yet */
+.dolical-plan .ra-block.dolical-plan__ghost {
+  --ra-color: #2b7a9b;
+  z-index: 4;
+  border: 1.5px dashed #2b7a9b;
+  border-left: 3px solid #2b7a9b;
+  background: rgba(200, 227, 238, 0.75);
+  box-shadow: 0 8px 22px rgba(15, 35, 52, 0.18);
+  color: #014751;
+  pointer-events: none;
+}
+.dolical-plan .ra-block.dolical-plan__ghost .ra-block__head {
+  color: #014751;
+  font-weight: 700;
+}
+.dolical-plan .ra-block.dolical-plan__ghost.is-busy {
+  --ra-color: #b7791f;
+  border-color: #d69e2e;
+  background: rgba(252, 238, 206, 0.88);
+  color: #744210;
+}
+.dolical-plan .ra-block.dolical-plan__ghost.is-busy .ra-block__head,
+.dolical-plan .ra-block.dolical-plan__ghost.is-busy .ra-block__sub {
+  color: #744210;
+}
+.dolical-plan__clone {
+  position: fixed;
+  z-index: 2000;
+  max-width: 220px;
+  padding: 9px 14px;
+  overflow: hidden;
+  border-left: 3px solid #2b7a9b;
+  border-radius: 8px;
+  background: #d9ecf4;
+  box-shadow: 0 10px 26px rgba(15, 35, 52, 0.28);
+  color: #014751;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+
+/* A block placed, once clicked */
+.dolical-plan__card {
+  position: absolute;
+  z-index: 10;
+  display: none;
+  box-sizing: border-box;
+  width: 300px;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 16px 48px rgba(15, 35, 52, 0.3), 0 0 0 1px #dfe7ee;
+  color: #2d3748;
+  font-size: 13.5px;
+}
+.dolical-plan__card.is-open {
+  display: block;
+}
+.dolical-plan__cardhead {
+  display: flex;
+  gap: 8px;
+  padding: 14px 10px 0 16px;
+}
+.dolical-plan__cardhead > div {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  line-height: 1.35;
+}
+.dolical-plan__cardtitle {
+  font-size: 14.5px;
+  font-weight: 600;
+}
+.dolical-plan__cardinfo {
+  color: #718096;
+  font-size: 12.5px;
+}
+.dolical-plan__cardfields {
+  display: grid;
+  grid-template-columns: 1fr 104px;
+  gap: 10px;
+  padding: 14px 16px 16px;
+}
+.dolical-plan__cardfields label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.dolical-plan__cardfields label.dolical-plan__cardwho {
+  grid-column: 1 / -1;
+}
+.dolical-plan__cardfields label > span {
+  color: #4a5568;
+  font-size: 12.5px;
+}
+.dolical-plan__cardfields input,
+.dolical-plan__cardfields select {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  height: 36px;
+  margin: 0;
+  padding: 0 8px;
+  border: 1px solid #d5dde5;
+  border-radius: 6px;
+  background: #fff;
+  color: #2d3748;
+  font-family: inherit;
+  font-size: 13.5px;
+}
+.dolical-plan__cardfields button.dolical-btn {
+  grid-column: 1 / -1;
+  height: 36px;
+}
+.dolical-plan__cardactions {
+  padding: 6px;
+  border-top: 1px solid #e7edf2;
+  background: #f9fbfc;
+}
+.dolical-plan__cardactions button,
+.dolical-plan__cardactions a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0;
+  padding: 9px 10px;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  box-shadow: none;
+  color: #2d3748;
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 400;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.dolical-plan__cardactions button:hover,
+.dolical-plan__cardactions a:hover {
+  background: #e8f2f7;
+}
+.dolical-plan__cardactions i {
+  width: 16px;
+  color: #2b7a9b;
+  text-align: center;
+}
+.dolical-plan__card.is-locked .dolical-plan__cardfields,
+.dolical-plan__card.is-locked .dolical-plan__cardactions button {
+  display: none;
+}
+.dolical-plan__card.is-locked .dolical-plan__cardhead {
+  padding-bottom: 14px;
+}
+
+/* The cut of a block : the line follows the pointer */
+.dolical-plan .ra-block.is-own.is-cutting,
+.dolical-plan .ra-block.is-own.is-cutting * {
+  cursor: crosshair;
+}
+.dolical-plan__cutline {
+  position: absolute;
+  right: 0;
+  left: 0;
+  height: 0;
+  border-top: 2px dashed #014751;
+  pointer-events: none;
+}
+.dolical-plan__cutline b {
+  position: absolute;
+  top: -11px;
+  right: 5px;
+  padding: 2px 7px;
+  border-radius: 10px;
+  background: #014751;
+  color: #fff;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 992px) {
+  .dolical-plan__side {
+    width: 220px;
+  }
+  .dolical-plan__today.dolical-btn {
+    display: none;
+  }
+}
+@media (max-width: 767px) {
+  .dolical-modal.dolical-plan .modal-container {
+    flex-direction: column;
+    width: 100%;
+    height: 100dvh;
+    max-height: 100dvh;
+    border-radius: 0;
+  }
+  .dolical-plan__cross.dolical-icon-btn {
+    display: none;
+  }
+  .dolical-plan__side {
+    width: 100%;
+    border-right: 0;
+    border-bottom: 1px solid #e7edf2;
+  }
+  .dolical-plan__title {
+    flex-flow: row wrap;
+    gap: 0 8px;
+    padding: 12px 110px 0 14px;
+  }
+  .dolical-plan__title strong {
+    flex-basis: 100%;
+    padding-bottom: 0;
+    font-size: 16px;
+  }
+  .dolical-plan__customer,
+  .dolical-plan__ref {
+    font-size: 12.5px;
+  }
+  .dolical-plan__content {
+    gap: 6px;
+    padding: 10px 14px;
+  }
+  .dolical-plan__content > .dolical-plan__subtitle,
+  .dolical-plan__list {
+    display: none;
+  }
+  /* One beside the other : the finger goes through them, or pulls one down into the week */
+  .dolical-plan__blocks {
+    flex-direction: row;
+    align-items: flex-start;
+    margin: 0 -14px;
+    padding: 2px 14px 4px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .dolical-plan__block {
+    flex: 0 0 72%;
+    box-sizing: border-box;
+    touch-action: pan-x;
+  }
+  .dolical-plan__block:only-child {
+    flex-basis: 100%;
+  }
+  .dolical-plan__proposal {
+    display: none;
+  }
+  .dolical-plan__text em {
+    display: block;
+    overflow: hidden;
+    color: #718096;
+    font-size: 12px;
+    font-style: normal;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  input.dolical-plan__search {
+    margin: 10px 14px 0;
+  }
+  /* The card at the bottom, under the thumb */
+  .dolical-plan__card {
+    top: auto !important;
+    right: 0;
+    bottom: 0;
+    left: 0 !important;
+    width: 100%;
+    border-radius: 16px 16px 0 0;
+  }
+  .dolical-plan__cardfields {
+    grid-template-columns: 1fr 1fr;
+  }
+  .dolical-plan__cardfields input,
+  .dolical-plan__cardfields select,
+  .dolical-plan__cardfields button.dolical-btn {
+    height: 42px;
+    font-size: 16px;
+  }
+  .dolical-plan__cardactions button,
+  .dolical-plan__cardactions a {
+    padding: 13px 12px;
+    font-size: 15px;
+  }
+  .dolical-plan__done {
+    flex-direction: row;
+    padding: 2px 0;
+  }
+  .dolical-plan__done > i {
+    width: 30px;
+    height: 30px;
+    font-size: 13px;
+  }
+  .dolical-plan__done .dolical-btn {
+    margin-left: auto;
+  }
+  .dolical-plan__bar {
+    padding: 9px 12px;
+  }
+  button.dolical-plan__pick {
+    padding: 0 4px;
+    font-size: 13.5px;
+  }
+  /* The way out at the top, under the thumb */
+  .dolical-plan__end {
+    position: absolute;
+    top: 8px;
+    right: 10px;
+    z-index: 8;
+    padding: 0;
+    border: 0;
+  }
+  .dolical-plan__end span {
+    display: none;
+  }
+  .dolical-plan__who {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 14px 0;
+  }
+  .dolical-plan__who label {
+    padding: 0;
+  }
+  .dolical-plan__help {
+    margin: 0;
+    padding: 7px 10px;
+  }
+  .dolical-plan__notice {
+    bottom: 14px;
+    gap: 10px;
+    padding: 9px 9px 9px 14px;
+    font-size: 12.5px;
+  }
+  .dolical-plan__main {
+    min-height: 0;
+  }
+  .dolical-plan__days,
+  .dolical-plan__hours {
+    grid-template-columns: 44px repeat(var(--plan-days, 3), minmax(0, 1fr));
+  }
+  .dolical-plan .ra-dayhead__num {
+    width: 28px;
+    height: 28px;
+    font-size: 16px;
+  }
+}
+/* A phone on its side : the whole screen, the side to its least */
+@media (max-height: 520px) and (min-width: 768px) {
+  .dolical-modal.dolical-plan .modal-container {
+    width: 100%;
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    border-radius: 0;
+  }
+  .dolical-plan__title {
+    padding: 10px 14px 0;
+  }
+  .dolical-plan__title strong {
+    padding: 0;
+    font-size: 15px;
+  }
+  .dolical-plan__ref,
+  .dolical-plan__help {
+    display: none;
+  }
+  .dolical-plan__who,
+  .dolical-plan__end {
+    padding: 6px 14px;
+  }
+  .dolical-plan__content {
+    padding: 8px 14px;
+  }
+  .dolical-plan__bar {
+    padding: 6px 56px 6px 12px;
+  }
+  .dolical-plan__cross.dolical-icon-btn {
+    top: 7px;
+    right: 10px;
+  }
+  .dolical-plan .ra-dayhead__num {
+    width: 24px;
+    height: 24px;
+    font-size: 14px;
+  }
+  .dolical-plan__card {
+    max-height: calc(100dvh - 16px);
+    overflow-y: auto;
+  }
 }
