@@ -185,8 +185,9 @@ Un agenda qui n'appartient à personne : réunions d'équipe, salons, congés de
   (`MKCALENDAR` refusé) ; un rappel qui se répète sur le téléphone est gardé comme un seul rappel.
 - Rien de nouveau n'est stocké : le nom de fichier et l'identifiant qu'un téléphone donne à un événement qu'il crée vont
   dans la référence externe de l'événement natif (`ref_ext = dav:<fichier>|<uid>`).
-- Les rendez-vous des 180 derniers jours et tous ceux à venir. HTTPS indispensable en production (l'iPhone refuse un
-  compte en http).
+- Les rendez-vous des 180 derniers jours et tous ceux à venir, sans les événements automatiques ni les événements sans
+  durée (note, e-mail consigné, signature, relance). Un événement sans durée créé sur le téléphone, importé ou qui fait
+  partie d'une série reste. HTTPS indispensable en production (l'iPhone refuse un compte en http).
 
 ## Import d'un agenda (.ics)
 

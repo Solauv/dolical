@@ -2,6 +2,9 @@
 
 ## Non publié
 
+- Synchronisation : les événements sans durée (note ou e-mail consigné sur un document, signature, relance) ne partent
+  plus sur les téléphones, comme les événements automatiques. Ils s'y affichaient en lignes d'une minute alors que le
+  calendrier les masquait déjà. Ceux créés sur le téléphone, importés ou dans une série restent.
 - Interventions : « Planifier l'intervention » arrive dans DoliCal, il était dans ReedCRM. Le bouton sous une ligne de
   service d'un devis ouvre une fenêtre, sans quitter le devis : les blocs à poser d'un côté, la semaine de l'autre. Un
   clic sur un créneau pose le bloc dans l'agenda de l'intervenant choisi, ou on l'y fait glisser. Posé, il se déplace ; un
