@@ -2,6 +2,8 @@
 
 ## Non publié
 
+- Calendrier : réglage « Afficher le tiers dans la vue Mois » (désactivé par défaut). Le nom du tiers de chaque
+  événement s'affiche sous son libellé, comme dans les vues Jour, Semaine et Liste ; l'infobulle le reprend en entier.
 - Calendrier : réglage « Événements par jour dans la vue Mois » (3 par défaut, de 1 à 20). Les suivants restent
   regroupés sous « N de plus », qui ouvre la journée ; une case plus remplie s'agrandit.
 - Synchronisation : les événements sans durée (note ou e-mail consigné sur un document, signature, relance) ne partent
