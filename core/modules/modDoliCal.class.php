@@ -180,6 +180,7 @@ class modDoliCal extends DolibarrModules
             $i++ => ['DOLICAL_DAY_END_HOUR', 'integer', 19, '', 0, 'current'],
             $i++ => ['DOLICAL_SHOW_WEEKENDS', 'integer', 1, '', 0, 'current'],
             $i++ => ['DOLICAL_MONTH_MAX_EVENTS', 'integer', 3, '', 0, 'current'],
+            $i++ => ['DOLICAL_MONTH_SHOW_THIRDPARTY', 'integer', 0, '', 0, 'current'],
             $i++ => ['DOLICAL_DRAG_PAGE_DELAY', 'integer', 1500, '', 0, 'current'],
             $i++ => ['DOLICAL_HIDE_AUTO_EVENTS', 'integer', 1, '', 0, 'current'],
             $i++ => ['DOLICAL_DEFAULT_DURATION', 'integer', 60, '', 0, 'current'],

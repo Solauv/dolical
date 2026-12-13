@@ -2,6 +2,8 @@
 
 ## Non publié
 
+- Calendrier : réglage « Afficher le tiers dans la vue Mois » (désactivé par défaut). Le nom du tiers de chaque
+  événement s'affiche sous son libellé, comme dans les vues Jour, Semaine et Liste ; l'infobulle le reprend en entier.
 - Événement privé : une case « Privé » dans le formulaire, à côté de « Occupé ». Les collègues qui lisent l'agenda voient
   le créneau à sa place, marqué « Occupé » et hachuré, sans titre, lieu, type, tiers, projet ni participants, et il ne
   s'ouvre pas. Seuls l'organisateur, l'auteur et les participants voient le détail ; un administrateur aussi ne voit que
