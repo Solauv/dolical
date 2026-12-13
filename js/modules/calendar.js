@@ -1016,20 +1016,26 @@ window.dolical.calendar.firstSelectedOf = function(event) {
 /**
  * Event as a line : bands of the grids, cells of the month and of the team.
  *
- * @param   {Object}  event    Event
- * @param   {Number}  userId   Person of the cell, 0 when the cell is not one person
- * @param   {Boolean} withTime Whether to show the hour of a timed event
+ * @param   {Object}  event          Event
+ * @param   {Number}  userId         Person of the cell, 0 when the cell is not one person
+ * @param   {Boolean} withTime       Whether to show the hour of a timed event
+ * @param   {Boolean} withThirdparty Whether to show the third party under the label (month view, setup of the module)
  * @returns {String}
  */
-window.dolical.calendar.chipHtml = function(event, userId, withTime) {
-  const C = window.dolical.calendar;
-  const U = window.dolical.util;
-  let html = '<div class="dolical-event ra-chip' + (event.band ? ' is-band' : '') + C.stateClasses(event, userId) + '" data-id="' + event.id + '" data-user="' + userId + '" data-kind="chip"'
-    + ' style="--ra-color:' + C.colorOf(event, userId) + '" title="' + U.esc(event.label + (event.masked ? ' · ' + U.t('privateOther') : '')) + '">';
+window.dolical.calendar.chipHtml = function(event, userId, withTime, withThirdparty) {
+  const C   = window.dolical.calendar;
+  const U   = window.dolical.util;
+  const sub = withThirdparty ? event.socName : '';
+  let html = '<div class="dolical-event ra-chip' + (event.band ? ' is-band' : '') + (sub ? ' has-sub' : '') + C.stateClasses(event, userId) + '" data-id="' + event.id + '" data-user="' + userId + '" data-kind="chip"'
+    + ' style="--ra-color:' + C.colorOf(event, userId) + '" title="' + U.esc([event.label, sub].filter(Boolean).join(' · ') + (event.masked ? ' · ' + U.t('privateOther') : '')) + '">';
   if (withTime && !event.allDay) {
     html += '<span class="ra-chip__time">' + U.esc(U.time(event.s)) + '</span>';
   }
-  html += '<span class="ra-chip__label">' + U.esc(event.label || U.t('untitled')) + '</span>' + C.flagsHtml(event) + '</div>';
+  html += '<span class="ra-chip__label">' + U.esc(event.label || U.t('untitled')) + '</span>' + C.flagsHtml(event);
+  if (sub) {
+    html += '<span class="ra-chip__sub">' + U.esc(sub) + '</span>';
+  }
+  html += '</div>';
   return html;
 };
 
@@ -1120,7 +1126,7 @@ window.dolical.calendar.renderMonth = function($calendar) {
     html += '<div class="' + classes.join(' ') + '" data-date="' + U.dayKey(day) + '" data-user="0">';
     html += '<button type="button" class="ra-month__day" data-goto="' + U.dayKey(day) + '">' + day.getDate() + '</button>';
     events.slice(0, max).forEach(function(event) {
-      html += C.chipHtml(event, 0, true);
+      html += C.chipHtml(event, 0, true, !!U.config().monthThirdparty);
     });
     if (events.length > max) {
       html += '<button type="button" class="ra-month__more" data-goto="' + U.dayKey(day) + '">' + U.esc(U.t('more', events.length - max)) + '</button>';

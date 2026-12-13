@@ -70,6 +70,8 @@
 - Interventions : « Planifier l'intervention » et « À planifier » marchent de nouveau en Dolibarr 24. Cette version
   demande le jeton de sécurité pour toute action, lecture comprise : la fenêtre ne s'ouvrait pas, et l'avertissement
   « créneau déjà pris » ne s'affichait pas.
+- Calendrier : réglage « Afficher le tiers dans la vue Mois » (désactivé par défaut). Le nom du tiers de chaque
+  événement s'affiche sous son libellé, comme dans les vues Jour, Semaine et Liste ; l'infobulle le reprend en entier.
 - Calendrier : réglage « Événements par jour dans la vue Mois » (3 par défaut, de 1 à 20). Les suivants restent
   regroupés sous « N de plus », qui ouvre la journée ; une case plus remplie s'agrandit.
 - Synchronisation : un événement mis dans un agenda DoliCal depuis l'iPhone ne disparaît plus quand Dolibarr le

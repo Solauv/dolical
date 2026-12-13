@@ -2528,6 +2528,29 @@ button.ra-dayhead {
   text-overflow: ellipsis;
 }
 
+/* The third party on a second line (month view, setup of the module) : the label keeps the whole first line */
+.ra-chip.has-sub {
+  flex-wrap: wrap;
+  row-gap: 0;
+}
+.ra-chip.has-sub .ra-chip__label {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.ra-chip__sub {
+  box-sizing: border-box;
+  flex: 0 0 100%;
+  padding-left: 13px;
+  overflow: hidden;
+  color: #718096;
+  font-size: 11px;
+  text-overflow: ellipsis;
+}
+.ra-chip.is-band .ra-chip__sub {
+  padding-left: 0;
+  color: rgba(255, 255, 255, 0.85);
+}
+
 .ra-ghost {
   position: fixed;
   z-index: 2000;
