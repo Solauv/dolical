@@ -4,6 +4,15 @@
 
 - Calendrier : réglage « Événements par jour dans la vue Mois » (3 par défaut, de 1 à 20). Les suivants restent
   regroupés sous « N de plus », qui ouvre la journée ; une case plus remplie s'agrandit.
+- Synchronisation : un événement mis dans un agenda DoliCal depuis l'iPhone ne disparaît plus quand Dolibarr le
+  connaît déjà (déplacé depuis un autre agenda DoliCal, ou venu d'une invitation DoliCal ou d'un fichier importé dans
+  un autre calendrier du téléphone). Le serveur le servait sous son nom de fichier Dolibarr au lieu de celui que le
+  téléphone lui avait donné : le téléphone ne le retrouvait pas et le retirait. Déplacer d'un agenda à l'autre (MOVE)
+  un événement créé dans Dolibarr n'est plus refusé (« Reserved file name »). À la mise à jour, chaque téléphone relit
+  une fois la liste de ses agendas, sans retélécharger les événements.
+- Calendrier : la carte d'un événement ne sort plus en bas de la fenêtre quand elle grandit après son ouverture
+  (« Afficher plus » d'une longue description, image chargée, partie d'un autre module). Elle remonte pour rester
+  entière à l'écran, et sa description défile ; le pied de la carte et le bouton « Modifier » restent visibles.
 - Synchronisation : les événements sans durée (note ou e-mail consigné sur un document, signature, relance) ne partent
   plus sur les téléphones, comme les événements automatiques. Ils s'y affichaient en lignes d'une minute alors que le
   calendrier les masquait déjà. Ceux créés sur le téléphone, importés ou dans une série restent.
