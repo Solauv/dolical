@@ -81,6 +81,15 @@ window.dolical.eventcard.event = function() {
       E.position();
     }
   });
+  // The card grows once placed (the whole description, a picture loaded, the part of another module) : placed again,
+  // it stays inside the window and its body scrolls, instead of going on below the bottom of the window
+  if (window.ResizeObserver) {
+    new ResizeObserver(function() {
+      if (E.isOpen()) {
+        E.position();
+      }
+    }).observe($('.dolical-popover')[0]);
+  }
   $(document).on('dolical:changed', function(event, id) {
     if (E.isOpen() && (!id || id === E.currentId)) {
       E.reload();

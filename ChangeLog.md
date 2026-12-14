@@ -2,6 +2,9 @@
 
 ## Non publié
 
+- Calendrier : la carte d'un événement ne sort plus en bas de la fenêtre quand elle grandit après son ouverture
+  (« Afficher plus » d'une longue description, image chargée, partie d'un autre module). Elle remonte pour rester
+  entière à l'écran, et sa description défile ; le pied de la carte et le bouton « Modifier » restent visibles.
 - Synchronisation : les événements sans durée (note ou e-mail consigné sur un document, signature, relance) ne partent
   plus sur les téléphones, comme les événements automatiques. Ils s'y affichaient en lignes d'une minute alors que le
   calendrier les masquait déjà. Ceux créés sur le téléphone, importés ou dans une série restent.
