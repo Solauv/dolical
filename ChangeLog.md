@@ -2,6 +2,8 @@
 
 ## Non publié
 
+- Calendrier : réglage « Événements par jour dans la vue Mois » (3 par défaut, de 1 à 20). Les suivants restent
+  regroupés sous « N de plus », qui ouvre la journée ; une case plus remplie s'agrandit.
 - Synchronisation : un événement mis dans un agenda DoliCal depuis l'iPhone ne disparaît plus quand Dolibarr le
   connaît déjà (déplacé depuis un autre agenda DoliCal, ou venu d'une invitation DoliCal ou d'un fichier importé dans
   un autre calendrier du téléphone). Le serveur le servait sous son nom de fichier Dolibarr au lieu de celui que le

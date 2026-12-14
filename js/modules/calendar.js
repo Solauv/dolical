@@ -1060,7 +1060,7 @@ window.dolical.calendar.renderTeam = function($calendar) {
 };
 
 /**
- * Month view : six weeks, a few events per day and a link to the rest.
+ * Month view : six weeks, a few events per day (setup of the module) and a link to the rest.
  *
  * @param   {jQuery} $calendar Container
  * @returns {void}
@@ -1071,7 +1071,7 @@ window.dolical.calendar.renderMonth = function($calendar) {
   const days  = C.range().days;
   const month = C.state.anchor.getMonth();
   const today = new Date();
-  const max   = 3;
+  const max   = U.config().monthMaxEvents;
   const cols  = days.length / 6;
 
   let html = '<div class="ra-month" style="--ra-cols:' + cols + '">';

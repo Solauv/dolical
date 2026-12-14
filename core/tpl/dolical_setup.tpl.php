@@ -76,6 +76,7 @@ $answerTokens = '<code>__DOLICAL_ANSWER__</code>, <code>__DOLICAL_EVENT_LINK__</
             <?php echo dolical_setting($langs->trans('DoliCalWorkingHours'), $langs->trans('DoliCalWorkingHoursHelp'), '<span class="dolical-setting__pair">' . dolical_setting_number('DOLICAL_DAY_START_HOUR', getDolGlobalInt('DOLICAL_DAY_START_HOUR', 8), 0, 23, 'h') . '<i class="fas fa-arrow-right"></i>' . dolical_setting_number('DOLICAL_DAY_END_HOUR', getDolGlobalInt('DOLICAL_DAY_END_HOUR', 19), 1, 24, 'h') . '</span>'); ?>
             <?php echo dolical_setting($langs->trans('DoliCalDefaultDuration'), $langs->trans('DoliCalDefaultDurationHelp'), dolical_setting_number('DOLICAL_DEFAULT_DURATION', getDolGlobalInt('DOLICAL_DEFAULT_DURATION', 60), 5, 1440, $langs->trans('DoliCalBookingMinutes'), 5)); ?>
             <?php echo dolical_setting($langs->trans('DoliCalShowWeekends'), $langs->trans('DoliCalShowWeekendsHelp'), $switch('DOLICAL_SHOW_WEEKENDS', 1)); ?>
+            <?php echo dolical_setting($langs->trans('DoliCalMonthMaxEvents'), $langs->trans('DoliCalMonthMaxEventsHelp'), dolical_setting_number('DOLICAL_MONTH_MAX_EVENTS', getDolGlobalInt('DOLICAL_MONTH_MAX_EVENTS', 3), 1, 20)); ?>
             <?php echo dolical_setting($langs->trans('DoliCalHideAutoEvents'), $langs->trans('DoliCalHideAutoEventsHelp'), $switch('DOLICAL_HIDE_AUTO_EVENTS', 1)); ?>
         </section>
 

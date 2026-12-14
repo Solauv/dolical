@@ -15,7 +15,8 @@ dépend d'aucun module externe, pour pouvoir rejoindre le cœur de Dolibarr.
   - *Semaine* : les sept jours, tous les agendas superposés ; un rendez-vous de plusieurs personnes affichées y
     apparaît une fois pour chacune (sauf celles qui l'ont refusé), côte à côte, à sa couleur ;
   - *Équipe* : une ligne par personne, les jours de la semaine en colonnes ;
-  - *Mois* et *Liste* (deux semaines, pratique sur téléphone).
+  - *Mois* : 3 événements par jour (nombre réglable dans la configuration), les suivants sous « N de plus » ;
+  - *Liste* (deux semaines, pratique sur téléphone).
 - **Glisser-déposer** : déplacer un événement dans le temps, l'étirer par le bas, ou le faire passer de la colonne d'une
   personne à celle d'une autre (vues Jour et Équipe). Sur téléphone, un appui long sur l'événement le soulève, puis il
   suit le doigt ; relâché sans bouger, il ouvre le menu de l'événement (celui du clic droit).
