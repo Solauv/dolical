@@ -173,6 +173,10 @@ Un agenda qui n'appartient à personne : réunions d'équipe, salons, congés de
   MOVE) transfère l'événement natif, sans copie : la personne du nouvel agenda y participe (propriétaire si l'autre
   l'était), celle de l'ancien le quitte avec ses rappels. Le téléphone garde pour cela l'identifiant (`UID`) de
   l'événement ; les deux envois sont rapprochés pendant 15 minutes (fichier dans `documents/dolical/temp/caldav`).
+  Un événement que Dolibarr connaît déjà, mis dans un agenda sous un autre nom de fichier (déplacé ainsi, ou copie
+  qu'un autre calendrier du téléphone tenait d'une invitation ou d'un fichier importé), reste servi sous le nom que le
+  téléphone lui a donné dans cet agenda : sinon le téléphone ne le retrouve pas et le retire. Ces noms sont retenus par
+  personne et par agenda dans le paramètre utilisateur `DOLICAL_CALDAV_NAMES`.
 - **Rappels du téléphone** : à côté de son agenda, une liste « Rappels de … » à son nom (`VTODO`) pour l'app Rappels
   de l'iPhone, Tasks.org ou jtx Board avec DAVx⁵. Chaque rappel est un événement natif du type « Rappel »
   (`AC_DOLICAL_TODO`, ajouté au dictionnaire des types à l'activation ou à la première synchronisation) : son échéance
