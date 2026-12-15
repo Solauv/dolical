@@ -2,6 +2,8 @@
 
 ## Non publié
 
+- Cases à cocher : la coche est blanche sur le bleu du module, sans contour gris après un clic. Le navigateur la
+  dessinait en noir.
 - Interventions : une intervention se planifie pour plusieurs personnes à la fois. Le champ « Intervenants » de la
   fenêtre en prend autant qu'il faut ; le bloc posé devient un seul événement dans l'agenda de chacun et compte pour un
   bloc de la ligne. La semaine montre leurs agendas ensemble, chaque événement au nom et à la couleur de sa personne, et
