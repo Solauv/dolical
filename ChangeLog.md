@@ -2,6 +2,12 @@
 
 ## Non publié
 
+- Calendrier : pendant un glisser-déposer, le calendrier défile tout seul quand le pointeur approche de son haut ou de
+  son bas, plus vite tout près du bord. Une barre apparaît à gauche et à droite ; le pointeur qui y reste s'allume,
+  remplit la barre et, au bout du délai, fait passer au jour, à la semaine ou au mois précédent ou suivant, puis encore
+  tant qu'il y reste. Réglage « Délai avant de changer de page en glissant » (1 500 ms par défaut, de 500 à 5 000).
+  Vaut pour un événement déplacé et pour un élément glissé depuis ailleurs ; étirer un événement ou choisir des
+  horaires fait seulement défiler.
 - Fiche d'un devis : les boutons « Planifier l'intervention » et « Autre événement » quittent la barre d'actions. Une
   intervention se planifie depuis le bouton de sa ligne de service, qui indique aussi ce qui est déjà planifié.
 - Fiches des documents, tiers, projets et contacts : le bouton « Planifier dans l'agenda » devient « Créer un

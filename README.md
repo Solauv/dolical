@@ -19,7 +19,10 @@ dépend d'aucun module externe, pour pouvoir rejoindre le cœur de Dolibarr.
   - *Liste* (deux semaines, pratique sur téléphone).
 - **Glisser-déposer** : déplacer un événement dans le temps, l'étirer par le bas, ou le faire passer de la colonne d'une
   personne à celle d'une autre (vues Jour et Équipe). Sur téléphone, un appui long sur l'événement le soulève, puis il
-  suit le doigt ; relâché sans bouger, il ouvre le menu de l'événement (celui du clic droit).
+  suit le doigt ; relâché sans bouger, il ouvre le menu de l'événement (celui du clic droit). Près du haut ou du bas,
+  le calendrier défile tout seul. Une barre apparaît à gauche et à droite : le pointeur qui y reste 1,5 s (réglable dans
+  la configuration) fait passer au jour, à la semaine ou au mois précédent ou suivant. Il en va de même pour un élément
+  glissé depuis une autre page ou une autre fenêtre.
 - **Création en un clic** sur un créneau vide, ou en faisant glisser la souris pour choisir les horaires (vues Jour et
   Semaine, au quart d'heure) ou plusieurs jours (vue Mois, bande « Toute la journée »), et bouton « Planifier dans
   l'agenda » sur les fiches devis, commande,
