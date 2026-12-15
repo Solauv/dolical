@@ -5279,6 +5279,28 @@ body.dolical-plan-dragging * {
 .dolical-plan .select2-container .select2-selection--single .select2-selection__arrow {
   height: 32px;
 }
+/* Several people : one tag each */
+.dolical-plan .select2-container .select2-selection--multiple {
+  min-height: 34px;
+  border: 1px solid #d5dde5;
+  border-radius: 6px;
+  background: #fff;
+  font-size: 13px;
+}
+.dolical-plan .select2-container--focus .select2-selection--multiple {
+  border-color: #2b7a9b;
+}
+.dolical-plan .select2-container .select2-selection--multiple .select2-selection__choice {
+  margin-top: 4px;
+  border: 0;
+  border-radius: 4px;
+  background: #e4eef3;
+  color: #1f5f6f;
+}
+.dolical-plan__cardfields select[multiple] {
+  height: auto;
+  padding: 4px;
+}
 .dolical-plan__none {
   margin: 4px 0 0;
   color: #718096;
@@ -6122,7 +6144,12 @@ button.dolical-plan__undo:hover {
     padding: 8px 14px 0;
   }
   .dolical-plan__who label {
+    flex: none;
     padding: 0;
+  }
+  .dolical-plan__who .select2-container {
+    flex: 1;
+    min-width: 0;
   }
   .dolical-plan__help {
     margin: 0;

@@ -1899,6 +1899,7 @@ function dolical_calendar_config(User $user, array $calendarUsers, array $calend
             'planCut'              => $langs->transnoentities('DoliCalPlanCutSeveral'),
             'planCutInto'          => $langs->transnoentities('DoliCalPlanCutInto'),
             'planFor'              => $langs->transnoentities('DoliCalPlanFor'),
+            'planAddPerson'        => $langs->transnoentities('DoliCalPlanAddPerson'),
             'planAgenda'           => $langs->transnoentities('DoliCalPlanAgenda'),
             'planClickPlaced'      => $langs->transnoentities('DoliCalPlanClickPlaced'),
             'planToPlan'          => $langs->transnoentities('DoliCalPlanToPlan'),

@@ -21,7 +21,7 @@
  * \brief   General setup of DoliCal, as the one of the online booking : a card for each section, the sections listed on
  *          the side, the save button always in sight.
  *
- * Rendered by admin/setup.php (inherits its scope). Expects: $views, $permissionToWrite, $caldavSynced, $interventionTags,
+ * Rendered by admin/setup.php (inherits its scope). Expects: $views, $permissionToWrite, $caldavSynced, $interventionsShown,
  * $langs.
  */
 
@@ -34,7 +34,7 @@ $sections = [
     'agenda'      => ['far fa-calendar-alt', 'DoliCalSetupSectionAgenda'],
 ];
 // The interventions of the proposals, with the modules they come from
-if (!empty($interventionTags)) {
+if ($interventionsShown) {
     $sections = array_slice($sections, 0, 1) + ['interventions' => ['fas fa-tools', 'DoliCalSetupSectionInterventions']] + $sections;
 }
 $head = function (string $anchor) use ($sections, $langs): string {
@@ -83,9 +83,8 @@ $answerTokens = '<code>__DOLICAL_ANSWER__</code>, <code>__DOLICAL_EVENT_LINK__</
         <?php if (isset($sections['interventions'])) : ?>
             <section class="dolical-sync__card dolical-setup__card" id="dolical-setup-interventions">
                 <?php echo $head('interventions'); ?>
-                <?php echo dolical_setting($langs->trans('DoliCalSetupInterventionTags'), $langs->trans('DoliCalSetupInterventionTagsHelp'), Form::multiselectarray('DOLICAL_INTERVENTION_TAGS', $interventionTags, dolical_intervention_tags(), 0, 0, 'minwidth300', 0, 0), 'stacked'); ?>
                 <?php echo dolical_setting($langs->trans('DoliCalSetupInterventionFrom'), $langs->trans('DoliCalSetupInterventionFromHelp'), '<input type="date" name="DOLICAL_INTERVENTION_FROM" value="' . dol_escape_htmltag(getDolGlobalString('DOLICAL_INTERVENTION_FROM')) . '">'); ?>
-                <?php echo dolical_setting($langs->trans('DoliCalSetupInterventionDuration'), $langs->trans('DoliCalSetupInterventionDurationHelp'), dolical_setting_number('DOLICAL_INTERVENTION_DURATION', dolical_intervention_default_minutes(), 15, 1440, $langs->trans('DoliCalBookingMinutes'), 15)); ?>
+                <p class="dolical-setup__note"><i class="fas fa-info-circle pictofixedwidth"></i><?php echo $langs->trans('DoliCalSetupInterventionServices'); ?></p>
             </section>
         <?php endif; ?>
 

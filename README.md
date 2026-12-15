@@ -38,11 +38,16 @@ Les prestations des devis, posées dans l'agenda.
 
 - **Sous une ligne de service d'un devis**, le bouton « Planifier l'intervention » ouvre une fenêtre, sans quitter le
   devis : les blocs à poser d'un côté, la semaine de l'autre. Un clic sur un créneau pose le bloc choisi, ou on l'y fait
-  glisser : l'événement est créé tout de suite (devis et service en titre, tiers et projet du devis, devis lié), dans l'agenda de
-  l'intervenant choisi à gauche. Un créneau déjà pris, ou passé, demande confirmation.
+  glisser : l'événement est créé tout de suite (devis et service en titre, tiers et projet du devis, devis lié), pour les
+  intervenants choisis à gauche. Un créneau déjà pris, ou passé, demande confirmation.
+- **Seuls les services qui indiquent une durée** sur leur fiche (en minutes, heures ou jours) ont le bouton : un service
+  sans durée, ou vendu au mois ou à l'année, n'est pas une intervention.
+- **Plusieurs intervenants à la fois** : on en choisit autant qu'il faut. Le bloc devient un seul événement, dans l'agenda
+  de chacun ; il compte pour un bloc de la ligne. La semaine montre leurs agendas ensemble, chaque événement au nom et à la
+  couleur de sa personne, et un créneau où l'un d'eux est pris demande confirmation.
 - **Un bloc par unité de quantité** (2,5 en demande 3), de la durée indiquée sur la fiche du service.
 - **Une fois posé**, un bloc se déplace (au doigt : le maintenir un instant). Un clic dessus ouvre sa fiche : date, heure,
-  intervenant, « Couper en deux », « Retirer du calendrier » (il redevient à poser). « Annuler » revient sur le dernier
+  intervenants, « Couper en deux », « Retirer du calendrier » (il redevient à poser). « Annuler » revient sur le dernier
   geste.
 - **Couper** : un bloc posé se coupe à l'heure où l'on clique, en deux événements indépendants. Les ciseaux d'un bloc à
   poser le partagent en parts égales, que l'on peut recoller. Un bloc plus long que la journée du calendrier doit
@@ -51,8 +56,7 @@ Les prestations des devis, posées dans l'agenda.
   facturés. Dans le calendrier, le clic droit sur une intervention la coupe ou la remet à planifier.
 - Un événement supprimé, depuis n'importe où, redevient à planifier.
 - Une ligne de devis supprimée, ou dont la quantité baisse, retire du calendrier ses interventions à venir.
-- **Réglages** : les tags des services à planifier (aucun : fonction éteinte), la date des premiers devis, la durée d'un
-  bloc quand le service n'en indique pas. À l'activation, ceux de ReedCRM et ses dates d'intervention sont repris.
+- **Réglages** : la date des premiers devis. À l'activation, celle de ReedCRM et ses dates d'intervention sont reprises.
 
 ## Agendas d'équipe
 
