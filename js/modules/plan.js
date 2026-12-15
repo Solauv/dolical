@@ -306,7 +306,8 @@ window.dolical.plan.open = function(line, url, fallback) {
     P.start();
     return;
   }
-  $.ajax({url: url || U.config().urls.interventions, data: {action: 'window'}, dataType: 'html'}).done(function(html) {
+  // From Dolibarr 24, any action needs the token, a read too
+  $.ajax({url: url || U.config().urls.interventions, data: {action: 'window', token: U.token()}, dataType: 'html'}).done(function(html) {
     $($.parseHTML(html)).filter('div').each(function() {
       // The calendar already has its messages and its question
       if (!(this.id && document.getElementById(this.id)) && !($(this).hasClass('dolical-toast') && $('.dolical-toast').length)) {
@@ -1417,6 +1418,7 @@ window.dolical.plan.check = function(owner, start, end, id, done) {
   $('.dolical-plan').addClass('is-busy');
   $.getJSON(U.config().urls.interventions, {
     action: 'conflict',
+    token: U.token(),
     user: owner,
     start: Math.floor(start.getTime() / 1000),
     end: Math.floor(end.getTime() / 1000),

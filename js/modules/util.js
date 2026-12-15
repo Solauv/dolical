@@ -88,6 +88,16 @@ window.dolical.util.config = function() {
 };
 
 /**
+ * CSRF token of the page, from the header Dolibarr prints on every page : the card of a proposal has no configuration of
+ * DoliCal before the window that plans the interventions brings it.
+ *
+ * @returns {String}
+ */
+window.dolical.util.token = function() {
+  return $('meta[name="anti-csrf-currenttoken"]').attr('content') || '';
+};
+
+/**
  * Translated text of the calendar, with %COUNT% replaced when given.
  *
  * @param   {String} key   Key of config.i18n
