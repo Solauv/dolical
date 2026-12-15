@@ -26,7 +26,8 @@
 window.dolical.util = {};
 
 /**
- * Util init : a modal closes from its close buttons only, a click beside it would lose what was typed.
+ * Util init : a modal closes from its close buttons only, a click beside it would lose what was typed. The report of a
+ * meeting closes on that click too, it asks first when something was typed.
  *
  * @returns {void}
  */

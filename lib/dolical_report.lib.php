@@ -77,9 +77,14 @@ function dolical_save_report(ActionComm $event, string $text, bool $done, User $
     }
 
     $event->fetch_optionals();
-    $event->array_options['options_dolical_report'] = trim($text) !== '' ? trim($text) : null;
-    if ($event->updateExtraField('dolical_report', null, $user) <= 0) {
-        return -1;
+    // Nothing changed, nothing to write. An empty text, never null : the core answers 0 to a null value and leaves the
+    // report as it was
+    $before = trim((string) ($event->array_options['options_dolical_report'] ?? ''));
+    if (trim($text) !== $before) {
+        $event->array_options['options_dolical_report'] = trim($text);
+        if ($event->updateExtraField('dolical_report', null, $user) <= 0) {
+            return -1;
+        }
     }
 
     if ($done && $event->percentage >= 0 && $event->percentage < 100) {

@@ -1882,6 +1882,9 @@ function dolical_calendar_config(User $user, array $calendarUsers, array $calend
             // Reminders and reports
             'notifBlocked'         => $langs->transnoentities('DoliCalReminderBlocked'),
             'reportSaved'          => $langs->transnoentities('DoliCalReportSaved'),
+            'reportLeaveTitle'     => $langs->transnoentities('DoliCalReportLeaveTitle'),
+            'reportLeaveText'      => $langs->transnoentities('DoliCalReportLeaveText'),
+            'reportLeaveConfirm'   => $langs->transnoentities('DoliCalReportLeaveConfirm'),
             'reportNudgeText'      => $langs->transnoentities('DoliCalReportNudgeText', '%LABEL%'),
             'hasReport'            => $langs->transnoentities('DoliCalReport'),
             // Interventions to plan
