@@ -141,6 +141,26 @@ Un agenda qui n'appartient à personne : réunions d'équipe, salons, congés de
   pièces jointes, ajoutées depuis le formulaire ou la carte. L'écrivent ceux qui peuvent modifier l'événement, et les
   participants qui ont le droit « Écrire le compte-rendu ».
 
+## Temps passé
+
+- La fenêtre du compte-rendu a un bloc **Pointer le temps** : la durée (celle du rendez-vous, à ajuster), le projet et
+  la tâche, les personnes. Chacune reçoit un **temps passé natif** de Dolibarr, donc visible et facturable depuis le
+  projet. Il faut le droit natif de saisir du temps sur les tâches.
+- Où va le temps :
+  - sur le **projet du rendez-vous** s'il en a un : tâche « Interventions » quand le rendez-vous vient d'un devis signé,
+    sinon tâche « Suivi commercial » (celle de ReedCRM quand il en a posé une) ;
+  - sinon sur le projet **« Suivi commercial »** du tiers, créé au premier besoin, un seul par tiers. Le rendez-vous y
+    est rangé.
+- Le bloc est coché d'office pour le rendez-vous d'un tiers ou d'un projet. Il ne l'est pas pour une réunion interne, ni
+  quand on reprend un compte-rendu déjà écrit sans temps.
+- Le temps **suit le rendez-vous** : déplacé, allongé, supprimé, depuis le calendrier, un téléphone ou la fiche native.
+  Une fois facturé, il ne bouge plus.
+- Un temps déjà pointé par ReedCRM pour le même rendez-vous est repris, pas compté deux fois.
+- **Temps et argent** (menu DoliCal) : par tiers et par projet, le temps passé dont le suivi commercial, le temps vendu
+  (services des devis signés, selon la durée de leur fiche), le montant facturé HT et ce que rapporte une heure. La page
+  liste aussi les rendez-vous terminés que l'on n'a pas pointés. Elle est réservée à qui peut voir tous les projets, tous
+  les tiers et les factures.
+
 ## Synchronisation avec les téléphones (CalDAV)
 
 - Fermée par défaut : un administrateur l'ouvre dans la configuration de DoliCal.
@@ -389,6 +409,8 @@ enregistrés en entités numériques.
 | Rappels | `llx_actioncomm_reminder` |
 | Série | `llx_actioncomm.recurid`, `recurrule`, `recurdateend` |
 | Compte-rendu | champ complémentaire `dolical_report` de l'événement |
+| Temps d'un rendez-vous | `llx_element_time` (tâche de projet), relié par la table `llx_dolical_event_time` (événement, personne, temps) |
+| Projet « Suivi commercial » d'un tiers | `llx_projet.ref_ext` = `DOLICAL_COMMERCIAL` |
 | Lien de visio | champ complémentaire `dolical_visio` de l'événement (le lieu natif ne tient que 128 caractères) |
 | Événement créé sur un téléphone | `llx_actioncomm.ref_ext` : `dav:` + nom du fichier + `\|` + identifiant |
 | Import d'un agenda (.ics) | `llx_actioncomm.import_key` : même clé pour tous les événements d'un import |

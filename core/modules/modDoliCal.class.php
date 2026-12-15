@@ -385,6 +385,23 @@ class modDoliCal extends DolibarrModules
             'user'     => 0,
         ];
 
+        // Hours against money : for whoever may read every project and every invoice
+        $this->menu[$r++] = [
+            'fk_menu'  => 'fk_mainmenu=dolical',
+            'type'     => 'left',
+            'titre'    => 'DoliCalMoney',
+            'prefix'   => '<i class="fas fa-hourglass-half pictofixedwidth"></i>',
+            'mainmenu' => 'dolical',
+            'leftmenu' => 'dolical_money',
+            'url'      => '/dolical/view/dolical_time.php',
+            'langs'    => 'dolical@dolical',
+            'position' => 1000 + $r,
+            'enabled'  => 'isModEnabled(\'dolical\') && isModEnabled(\'project\') && isModEnabled(\'invoice\')',
+            'perms'    => '$user->hasRight(\'dolical\', \'read\') && $user->hasRight(\'projet\', \'all\', \'lire\') && $user->hasRight(\'facture\', \'lire\') && $user->hasRight(\'societe\', \'client\', \'voir\')',
+            'target'   => '',
+            'user'     => 0,
+        ];
+
         $this->menu[$r++] = [
             'fk_menu'  => 'fk_mainmenu=dolical',
             'type'     => 'left',

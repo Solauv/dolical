@@ -2,6 +2,11 @@
 
 ## Non publié
 
+- Temps : le compte-rendu d'un rendez-vous pointe aussi son temps, pour chaque personne, en temps passé natif sur le
+  projet du rendez-vous. Sans projet, il va sur le projet « Suivi commercial » du tiers, créé au premier besoin. Le
+  temps suit le rendez-vous quand il est déplacé, allongé ou supprimé, et ne bouge plus une fois facturé.
+- Temps et argent : nouvelle page qui compare, par tiers et par projet, le temps passé, le temps vendu et le montant
+  facturé, et liste les rendez-vous terminés à pointer. **Réactiver le module** pour créer la table et le menu.
 - Compte-rendu : un clic à côté de la fenêtre la ferme. Si quelque chose a été saisi, elle demande d'abord s'il faut le
   perdre. Un compte-rendu vidé puis enregistré s'efface, au lieu d'afficher « Erreur ».
 - Cases à cocher : la coche est blanche sur le bleu du module, sans contour gris après un clic. Le navigateur la

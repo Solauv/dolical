@@ -446,7 +446,7 @@ window.dolical.eventcard.action = function(event) {
       break;
     }
     case 'report':
-      window.dolical.report.open(id);
+      window.dolical.report.open(id, $btn.attr('data-time') === '1');
       break;
     case 'invite':
     case 'remind':
