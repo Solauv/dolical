@@ -34,7 +34,8 @@ DoliCalCalendar   = Calendar
 DoliCalNewEvent   = New event
 DoliCalNativeList = List of events
 DoliCalSetup      = Setup
-DoliCalPlanEvent  = Plan in the calendar
+DoliCalPlanEvent  = Create an event
+DoliCalPlanEventHelp = Opens the DoliCal calendar on a new event, already linked to this card
 DoliCalTeamCalendar = Team calendar (DoliCal)
 
 #
@@ -847,7 +848,6 @@ DoliCalPlanClickPlaced          = Click on an intervention to change its date, i
 DoliCalPlanCard                 = Planned intervention
 DoliCalPlanOpenEvent            = See the event
 DoliCalPlanAgenda               = Calendars displayed
-DoliCalOtherEvent               = Other event
 DoliCalPlanJoin                 = Put the parts together again
 DoliCalPlanAllDone              = Everything is planned
 DoliCalPlanNone                 = No intervention to plan
