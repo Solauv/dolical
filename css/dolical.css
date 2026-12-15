@@ -162,6 +162,56 @@ button.dolical-link:hover {
   accent-color: #63acc9;
 }
 
+/* Boxes drawn here, white tick : on a colour this light, the browser draws its own in black */
+.dolical-check input[type=checkbox],
+.dolical-ask__choice--dates input[type=checkbox],
+.dolical-booking-consent input[type=checkbox] {
+  flex: none;
+  box-sizing: border-box;
+  width: 13px;
+  height: 13px;
+  margin: 0;
+  padding: 0;
+  border: 1px solid #a3b3c2;
+  border-radius: 3px;
+  background: #fff center / 11px 11px no-repeat;
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+}
+.dolical-check input[type=checkbox]:checked,
+.dolical-ask__choice--dates input[type=checkbox]:checked,
+.dolical-booking-consent input[type=checkbox]:checked {
+  background-color: #63acc9;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.2 6.4l2.6 2.6 5-5.6' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+.dolical-check input[type=checkbox]:focus-visible,
+.dolical-ask__choice--dates input[type=checkbox]:focus-visible,
+.dolical-booking-consent input[type=checkbox]:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(99, 172, 201, 0.35);
+}
+.dolical-check input[type=checkbox]:disabled,
+.dolical-ask__choice--dates input[type=checkbox]:disabled,
+.dolical-booking-consent input[type=checkbox]:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+/* Eldy forces a dark grey border on the field that has the focus, a box just ticked included : an !important in a layer
+   wins over the one of the theme */
+@layer dolical {
+  .dolical-check input[type=checkbox],
+  .dolical-ask__choice--dates input[type=checkbox],
+  .dolical-booking-consent input[type=checkbox] {
+    border-color: #a3b3c2 !important;
+  }
+  .dolical-check input[type=checkbox]:checked,
+  .dolical-ask__choice--dates input[type=checkbox]:checked,
+  .dolical-booking-consent input[type=checkbox]:checked {
+    border-color: #63acc9 !important;
+  }
+}
+
 select.dolical-select {
   height: 32px;
   padding: 0 8px;
@@ -3502,9 +3552,8 @@ a.dolical-booking-slot:hover, a.dolical-booking-slot:focus {
   font-size: 13px;
   line-height: 1.5;
 }
-.dolical-booking-consent input {
-  flex: none;
-  margin-top: 3px;
+.dolical-booking-consent input[type=checkbox] {
+  margin-top: 2px;
 }
 .dolical-booking-consent em {
   color: #c53030;
@@ -4831,10 +4880,6 @@ label.dolical-check.dolical-ask__choice:hover {
   border: 1px solid #e7edf2;
   border-radius: 8px;
   background: #fff;
-}
-.dolical-ask__choice--dates input[type=checkbox] {
-  margin: 0;
-  accent-color: #63acc9;
 }
 .dolical-ask__choice--dates.is-invalid {
   border-color: #feb2b2;
