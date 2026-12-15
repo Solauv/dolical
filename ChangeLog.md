@@ -2,6 +2,8 @@
 
 ## Non publié
 
+- Compte-rendu : un clic à côté de la fenêtre la ferme. Si quelque chose a été saisi, elle demande d'abord s'il faut le
+  perdre. Un compte-rendu vidé puis enregistré s'efface, au lieu d'afficher « Erreur ».
 - Cases à cocher : la coche est blanche sur le bleu du module, sans contour gris après un clic. Le navigateur la
   dessinait en noir.
 - Interventions : une intervention se planifie pour plusieurs personnes à la fois. Le champ « Intervenants » de la
