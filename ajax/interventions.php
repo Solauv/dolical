@@ -19,8 +19,8 @@
  * \file    ajax/interventions.php
  * \ingroup dolical
  * \brief   Interventions to plan. Read by GET : the lines of the proposals with their blocks, or the window that places
- *          them. Changed by POST, with the token : a block placed, cut or put together again, one of the calendar cut or
- *          taken out of it.
+ *          them. Changed by POST, with the token : a block placed, cut or put together again, one of the calendar moved
+ *          with its people, cut or taken out of it.
  */
 
 if (!defined('NOTOKENRENEWAL')) {
@@ -79,9 +79,10 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST' && GETPOST('action', 'aZ09') === 'wind
     exit;
 }
 
-// What the person already has at the time of a block
+// What the people already have at the time of a block
 if ($_SERVER['REQUEST_METHOD'] !== 'POST' && GETPOST('action', 'aZ09') === 'conflict') {
-    $conflicts = dolical_find_conflicts($user, GETPOSTINT('start'), GETPOSTINT('end'), [GETPOSTINT('user')], GETPOSTINT('id'));
+    $people    = array_map('intval', explode(',', GETPOST('users', 'intcomma')));
+    $conflicts = dolical_find_conflicts($user, GETPOSTINT('start'), GETPOSTINT('end'), $people, GETPOSTINT('id'));
     dolical_interventions_answer(['success' => true, 'conflict' => $conflicts[0] ?? null]);
 }
 
@@ -105,7 +106,17 @@ switch (GETPOST('action', 'aZ09')) {
             'end'    => GETPOSTINT('end'),
             'allday' => GETPOSTINT('allday'),
             'user'   => GETPOSTINT('user'),
+            'users'  => array_map('intval', explode(',', GETPOST('users', 'intcomma'))),
         ]));
+        break;
+
+    case 'move':
+        // A block placed : its date, and the people who carry it out
+        $event = dolical_load_event(GETPOSTINT('id'), $user);
+        if ($event === null || !dolical_can_edit_event($user, $event)) {
+            dolical_interventions_answer(['error' => $langs->trans('NotEnoughPermissions')], 403);
+        }
+        dolical_interventions_answer(['error' => dolical_intervention_move($event, GETPOSTINT('start'), GETPOSTINT('end'), (bool) GETPOSTINT('allday'), array_map('intval', explode(',', GETPOST('users', 'intcomma'))), $user)]);
         break;
 
     case 'cut':

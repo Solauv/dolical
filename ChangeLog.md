@@ -2,6 +2,15 @@
 
 ## Non publié
 
+- Interventions : une intervention se planifie pour plusieurs personnes à la fois. Le champ « Intervenants » de la
+  fenêtre en prend autant qu'il faut ; le bloc posé devient un seul événement dans l'agenda de chacun et compte pour un
+  bloc de la ligne. La semaine montre leurs agendas ensemble, chaque événement au nom et à la couleur de sa personne, et
+  un créneau où l'un d'eux est pris demande confirmation. La fiche d'un bloc posé change ses intervenants ; « Annuler »
+  et « Retirer du calendrier » les gardent.
+- Interventions : le bouton « Planifier l'intervention » est sur toutes les lignes de service dont la fiche indique une
+  durée (en minutes, heures ou jours), sans tag à choisir. Les réglages « Services à planifier » et « Durée par
+  défaut » disparaissent : un service sans durée n'est plus planifié, ses interventions déjà posées restent dans le
+  calendrier.
 - Interventions : « Planifier l'intervention » et « À planifier » marchent de nouveau en Dolibarr 24. Cette version
   demande le jeton de sécurité pour toute action, lecture comprise : la fenêtre ne s'ouvrait pas, et l'avertissement
   « créneau déjà pris » ne s'affichait pas.

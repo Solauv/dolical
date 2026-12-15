@@ -262,7 +262,10 @@ class ActionsDoliCal
                 $names = array_column(dolical_get_calendar_users($user), 'name', 'id');
             }
             $title = implode('<br>', array_map(function ($event) use ($names) {
-                return dol_print_date($event['start'], 'dayhour', 'tzuserrel') . (isset($names[$event['ownerId']]) ? ' - ' . $names[$event['ownerId']] : '');
+                $who = array_filter(array_map(function ($personId) use ($names) {
+                    return $names[$personId] ?? '';
+                }, $event['people']));
+                return dol_print_date($event['start'], 'dayhour', 'tzuserrel') . (!empty($who) ? ' - ' . implode(', ', $who) : '');
             }, $state['events']));
             $days  = array_values(array_unique(array_map(function ($event) {
                 return dol_print_date($event['start'], 'day', 'tzuserrel');

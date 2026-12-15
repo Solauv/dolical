@@ -20,9 +20,11 @@
  * \ingroup dolical
  * \brief   Interventions : the service lines of the proposals, planned by dragging their blocks into the calendar. A line
  *          asks for one block per unit of quantity, as long as the service lasts ; a block may be cut in several ones.
- *          Placed, a block is a native event ; its row of llx_dolical_intervention ties it to its line.
+ *          Placed, a block is a native event ; its row of llx_dolical_intervention ties it to its line. Several people
+ *          may carry it out together : they are all in its event, the first one is its agenda.
  *
- *          The services planned are the ones that carry a tag chosen in the setup : no tag, no intervention.
+ *          The services planned are the ones whose card tells how long they last, in minutes, hours or days : a service
+ *          without duration, or sold by the month or the year (a subscription), is not.
  */
 
 require_once __DIR__ . '/dolical_event.lib.php';
@@ -34,31 +36,46 @@ require_once __DIR__ . '/dolical_series.lib.php';
 const DOLICAL_INTERVENTION_STEP = 15;
 
 /**
- * Tags (product categories) of the services that are planned
- *
- * @return int[] Ids of the tags, empty when nothing is planned
+ * Duration of the services that are planned, as the card of a product stores it : "30i", "7h", "0.5d" ; not "0h", "h"
+ * nor "1m"
  */
-function dolical_intervention_tags(): array
+const DOLICAL_INTERVENTION_DURATION_PATTERN = '^[0-9.]*[1-9][0-9.]*[ihd]$';
+
+/**
+ * Whether a service tells how long it lasts : without any, nothing is planned. Read once a page
+ *
+ * @return bool
+ */
+function dolical_intervention_services_exist(): bool
 {
-    return array_values(array_unique(array_filter(array_map('intval', explode(',', getDolGlobalString('DOLICAL_INTERVENTION_TAGS'))), function ($tagId) {
-        return $tagId > 0;
-    })));
+    global $db;
+
+    static $exist = null;
+    if ($exist === null) {
+        $sql   = 'SELECT rowid FROM ' . MAIN_DB_PREFIX . 'product WHERE fk_product_type = 1 AND entity IN (' . getEntity('product') . ')';
+        $sql  .= ' AND ' . $db->regexpsql('duration', DOLICAL_INTERVENTION_DURATION_PATTERN, 1) . $db->plimit(1);
+        $resql = $db->query($sql);
+        $exist = $resql && $db->num_rows($resql) > 0;
+    }
+
+    return $exist;
 }
 
 /**
- * Whether the user plans interventions : the setup chose tags, and he reads the calendar and the proposals
+ * Whether the user plans interventions : a service tells its duration, and he reads the calendar and the proposals
  *
  * @param  User $user Current user
  * @return bool
  */
 function dolical_intervention_available(User $user): bool
 {
-    return !empty(dolical_intervention_tags()) && isModEnabled('dolical') && isModEnabled('propal') && empty($user->socid)
-        && $user->hasRight('dolical', 'read') && $user->hasRight('agenda', 'myactions', 'read') && $user->hasRight('propal', 'lire');
+    return isModEnabled('dolical') && isModEnabled('propal') && empty($user->socid) && $user->hasRight('dolical', 'read')
+        && $user->hasRight('agenda', 'myactions', 'read') && $user->hasRight('propal', 'lire') && dolical_intervention_services_exist();
 }
 
 /**
- * Length of a block when the service does not tell its own
+ * Length of a block whose length is not known : a date taken over from ReedCRM without any. Hidden setting
+ * DOLICAL_INTERVENTION_DURATION, taken over from ReedCRM too
  *
  * @return int Minutes
  */
@@ -157,7 +174,8 @@ function dolical_intervention_read_lines(array $where, int $limit = 500): array
 }
 
 /**
- * Condition of the lines that are planned : a service with a quantity, whose product carries one of the tags chosen
+ * Condition of the lines that are planned : a service with a quantity, whose product tells how long it lasts. Read on
+ * the product joined by dolical_intervention_read_lines()
  *
  * @return string Starts with ' AND '
  */
@@ -165,11 +183,7 @@ function dolical_intervention_scope_sql(): string
 {
     global $db;
 
-    $tagIds = dolical_intervention_tags();
-
-    // A subquery and not a join : a product with several of these tags would give its line several times
-    return ' AND pd.product_type = 1 AND pd.qty > 0 AND pd.fk_product IN (SELECT cp.fk_product FROM ' . MAIN_DB_PREFIX . 'categorie_product as cp'
-        . ' WHERE cp.fk_categorie IN (' . $db->sanitize(implode(',', !empty($tagIds) ? $tagIds : [0])) . '))';
+    return ' AND pd.product_type = 1 AND pd.qty > 0 AND ' . $db->regexpsql('prod.duration', DOLICAL_INTERVENTION_DURATION_PATTERN, 1);
 }
 
 /**
@@ -177,7 +191,8 @@ function dolical_intervention_scope_sql(): string
  *
  * @param  int[] $lineIds Lines
  * @return array          [id of the line => [['id', 'unit', 'minutes', 'eventId' => 0 when it is to place, 'start', 'end',
- *                        'allDay', 'ownerId', 'authorId', 'done', 'rich' => whether more than its slot would be lost]]]
+ *                        'allDay', 'ownerId', 'userIds' => people in its event, 'authorId', 'done', 'rich' => whether more
+ *                        than its slot and its people would be lost]]]
  */
 function dolical_intervention_rows(array $lineIds): array
 {
@@ -188,10 +203,11 @@ function dolical_intervention_rows(array $lineIds): array
         return [];
     }
 
-    // The event read and not only its id : deleted from anywhere (agenda of Dolibarr, phone), its block is to place again
+    // The event read and not only its id : deleted from anywhere (agenda of Dolibarr, phone), its block is to place again.
+    // Its people are given back with it when it is placed again, its contacts are not
     $sql   = 'SELECT i.rowid, i.fk_propaldet, i.unit, i.duration, a.id as event_id, a.datep, a.datep2, a.percent,';
     $sql  .= ' a.fulldayevent, a.fk_user_action, a.fk_user_author, a.note,';
-    $sql  .= ' (SELECT COUNT(ar.rowid) FROM ' . MAIN_DB_PREFIX . 'actioncomm_resources as ar WHERE ar.fk_actioncomm = a.id) as people';
+    $sql  .= ' (SELECT COUNT(ar.rowid) FROM ' . MAIN_DB_PREFIX . "actioncomm_resources as ar WHERE ar.fk_actioncomm = a.id AND ar.element_type <> 'user') as contacts";
     $sql  .= ' FROM ' . MAIN_DB_PREFIX . 'dolical_intervention as i';
     $sql  .= ' LEFT JOIN ' . MAIN_DB_PREFIX . 'actioncomm as a ON a.id = i.fk_actioncomm';
     $sql  .= ' WHERE i.fk_propaldet IN (' . $db->sanitize(implode(',', $lineIds)) . ')';
@@ -212,14 +228,84 @@ function dolical_intervention_rows(array $lineIds): array
             'end'     => $obj->event_id > 0 ? (int) $db->jdate($obj->datep2 ?: $obj->datep) : 0,
             'allDay'  => !empty($obj->fulldayevent),
             'ownerId' => (int) $obj->fk_user_action,
+            'userIds' => [],
             'authorId' => (int) $obj->fk_user_author,
             'done'    => (int) $obj->percent === 100,
-            'rich'    => (int) $obj->percent === 100 || (int) $obj->people > 1 || trim((string) $obj->note) !== '',
+            'rich'    => (int) $obj->percent === 100 || (int) $obj->contacts > 0 || trim((string) $obj->note) !== '',
         ];
     }
     $db->free($resql);
 
+    $eventIds = [];
+    foreach ($rows as $lineRows) {
+        $eventIds = array_merge($eventIds, array_column($lineRows, 'eventId'));
+    }
+    $people = dolical_intervention_people($eventIds);
+    foreach ($rows as $lineId => $lineRows) {
+        foreach ($lineRows as $index => $row) {
+            $rows[$lineId][$index]['userIds'] = $people[$row['eventId']] ?? [];
+        }
+    }
+
     return $rows;
+}
+
+/**
+ * People in events, in the order they were put in
+ *
+ * @param  int[] $eventIds Events
+ * @return array           [id of the event => ids of the people]
+ */
+function dolical_intervention_people(array $eventIds): array
+{
+    global $db;
+
+    $eventIds = array_filter(array_map('intval', $eventIds));
+    if (empty($eventIds)) {
+        return [];
+    }
+
+    $sql    = 'SELECT fk_actioncomm, fk_element FROM ' . MAIN_DB_PREFIX . 'actioncomm_resources';
+    $sql   .= " WHERE element_type = 'user' AND fk_element > 0 AND fk_actioncomm IN (" . $db->sanitize(implode(',', $eventIds)) . ') ORDER BY rowid';
+    $resql  = $db->query($sql);
+    $people = [];
+    while ($resql && ($obj = $db->fetch_object($resql))) {
+        $people[(int) $obj->fk_actioncomm][] = (int) $obj->fk_element;
+    }
+
+    return $people;
+}
+
+/**
+ * People who carry out a block, its agenda first : a person, or a team agenda (negative key)
+ *
+ * @param  int   $agendaKey Agenda of the block
+ * @param  array $row       Row of the block, from dolical_intervention_rows()
+ * @return int[]
+ */
+function dolical_intervention_row_people(int $agendaKey, array $row): array
+{
+    return array_values(array_unique(array_filter(array_merge([$agendaKey], $row['userIds']))));
+}
+
+/**
+ * People who carry out a block with the one of its agenda : the ones the user shows, with the right to plan for others
+ *
+ * @param  User  $user      Current user
+ * @param  int   $agendaKey Agenda of the block : a person, or a team agenda (negative key)
+ * @param  int[] $userIds   People asked for
+ * @return int[]            Each one once, the person of the agenda left out
+ */
+function dolical_intervention_others(User $user, int $agendaKey, array $userIds): array
+{
+    if (!$user->hasRight('agenda', 'allactions', 'create')) {
+        return [];
+    }
+    $shown = dolical_get_calendar_users($user);
+
+    return array_values(array_unique(array_filter(array_map('intval', $userIds), function ($userId) use ($agendaKey, $shown) {
+        return $userId > 0 && $userId !== $agendaKey && isset($shown[$userId]);
+    })));
 }
 
 /**
@@ -266,7 +352,8 @@ function dolical_intervention_blocks(stdClass $line, array $rows): array
  * @param  int[] $keep   Lines planned in the meantime : given even when they have nothing left to place
  * @return array         ['focus' => id of the proposal of the line, 0 for none, 'lines' => [['id', 'propalId', 'ref',
  *                       'label', 'soc', 'placed', 'total', 'blocks', 'events' => blocks placed [['id' => event, 'start',
- *                       'end', 'allDay', 'ownerId', 'rich', 'editable']]]]]
+ *                       'end', 'allDay', 'ownerId' => its agenda, 'people' => its agenda then the others, 'rich',
+ *                       'editable']]]]]
  */
 function dolical_intervention_to_plan(User $user, int $lineId = 0, array $keep = []): array
 {
@@ -327,12 +414,14 @@ function dolical_intervention_to_plan(User $user, int $lineId = 0, array $keep =
             'total'    => count($state['placed']) + count($state['blocks']),
             'blocks'   => $state['blocks'],
             'events'   => array_map(function ($row) use ($user, $editAll, $editOwn, $teams) {
+                $agendaKey = $teams[$row['eventId']] ?? $row['ownerId'];
                 return [
                     'id'       => $row['eventId'],
                     'start'    => $row['start'],
                     'end'      => max($row['start'], $row['end']),
                     'allDay'   => $row['allDay'],
-                    'ownerId'  => $teams[$row['eventId']] ?? $row['ownerId'],
+                    'ownerId'  => $agendaKey,
+                    'people'   => dolical_intervention_row_people($agendaKey, $row),
                     'rich'     => $row['rich'],
                     'editable' => $editAll || ($editOwn && in_array((int) $user->id, [$row['ownerId'], $row['authorId']], true)),
                 ];
@@ -347,8 +436,8 @@ function dolical_intervention_to_plan(User $user, int $lineId = 0, array $keep =
  * State of the lines of a proposal, for the buttons of its card : how many blocks are placed, and when
  *
  * @param  int   $propalId Proposal
- * @return array           [id of the line => ['placed', 'total', 'events' => blocks placed [['start', 'ownerId']], the
- *                         first one first]]
+ * @return array           [id of the line => ['placed', 'total', 'events' => blocks placed [['start', 'people' => the
+ *                         people who carry it out]], the first one first]]
  */
 function dolical_intervention_of_proposal(int $propalId): array
 {
@@ -358,7 +447,7 @@ function dolical_intervention_of_proposal(int $propalId): array
     foreach ($lines as $id => $line) {
         $state  = dolical_intervention_blocks($line, $rows[$id] ?? []);
         $events = array_map(function ($row) {
-            return ['start' => $row['start'], 'ownerId' => $row['ownerId']];
+            return ['start' => $row['start'], 'people' => dolical_intervention_row_people($row['ownerId'], $row)];
         }, $state['placed']);
         usort($events, function ($a, $b) {
             return $a['start'] <=> $b['start'];
@@ -380,7 +469,7 @@ function dolical_events_interventions(array $ids): array
     global $db;
 
     $ids = array_filter(array_map('intval', $ids));
-    if (empty($ids) || empty(dolical_intervention_tags())) {
+    if (empty($ids)) {
         return [];
     }
 
@@ -516,7 +605,7 @@ function dolical_intervention_title(stdClass $line): string
  * @param  bool     $allDay    Whether it lasts all day
  * @param  int      $agendaKey Agenda : a person, or a team agenda (negative key)
  * @param  User     $user      Current user
- * @param  array    $more      ['label', 'location', 'note'], the ones that differ
+ * @param  array    $more      ['label', 'location', 'note', 'user_ids' => the other people], the ones that differ
  * @param  string   $error     Error, filled when it is refused
  * @return int                 Id of the event, 0 on error
  */
@@ -535,7 +624,7 @@ function dolical_intervention_create_event(stdClass $line, int $start, int $end,
         'percent'     => 0,
         'busy'        => 1,
         'owner_id'    => $agendaKey,
-        'user_ids'    => [],
+        'user_ids'    => (array) ($more['user_ids'] ?? []),
         'socid'       => (int) $line->fk_soc,
         'contact_ids' => [],
         // A project the user may not see does not prevent him from planning
@@ -556,7 +645,8 @@ function dolical_intervention_create_event(stdClass $line, int $start, int $end,
  * @param  User  $user    Current user
  * @param  int   $lineId  Line
  * @param  array $block   ['unit', 'piece'], from dolical_intervention_blocks()
- * @param  array $slot    ['start', 'end' => used for a whole day only, 'allday', 'user' => agenda]
+ * @param  array $slot    ['start', 'end' => used for a whole day only, 'allday', 'user' => agenda, 'users' => the other
+ *                        people who carry it out]
  * @return array          ['id' => event, 0 on error, 'error']
  */
 function dolical_intervention_place(User $user, int $lineId, array $block, array $slot): array
@@ -575,6 +665,7 @@ function dolical_intervention_place(User $user, int $lineId, array $block, array
     if (!$user->hasRight('agenda', 'allactions', 'create') || !isset((dolical_get_calendar_users($user) + dolical_team_agendas($user))[$agendaKey])) {
         $agendaKey = (int) $user->id;
     }
+    $others = dolical_intervention_others($user, $agendaKey, (array) ($slot['users'] ?? []));
 
     $error = '';
     $db->begin();
@@ -584,7 +675,7 @@ function dolical_intervention_place(User $user, int $lineId, array $block, array
         $allDay  = !empty($slot['allday']);
         // The end of a whole day is the one of the browser, a day of a change of time lasts 23 or 25 hours
         $end     = $allDay ? max($slot['start'], min((int) $slot['end'], $slot['start'] + 25 * 3600)) : $slot['start'] + $minutes * 60;
-        $eventId = dolical_intervention_create_event($line, $slot['start'], $end, $allDay, $agendaKey, $user, [], $error);
+        $eventId = dolical_intervention_create_event($line, $slot['start'], $end, $allDay, $agendaKey, $user, ['user_ids' => $others], $error);
         if ($eventId > 0 && !dolical_intervention_attach($line, $block['unit'], $block['piece'], $minutes, $eventId, $user)) {
             dol_syslog(__FUNCTION__ . ' ' . $db->lasterror(), LOG_ERR);
             $eventId = 0;
@@ -599,6 +690,68 @@ function dolical_intervention_place(User $user, int $lineId, array $block, array
     $db->commit();
 
     return ['id' => $eventId, 'error' => ''];
+}
+
+/**
+ * Move a block placed and change the people who carry it out : the first one is its agenda, a person or a team agenda
+ * (negative key), the others are in its event with him. The ones who stay keep their answer
+ *
+ * @param  ActionComm $event  Event, loaded by dolical_load_event() ; the caller checks the rights
+ * @param  int        $start  New start
+ * @param  int        $end    New end
+ * @param  bool       $allDay Whether it lasts all day
+ * @param  int[]      $people Agenda first, then the other people
+ * @param  User       $user   Current user
+ * @return string             Error, '' when done
+ */
+function dolical_intervention_move(ActionComm $event, int $start, int $end, bool $allDay, array $people, User $user): string
+{
+    global $db, $langs;
+
+    require_once __DIR__ . '/dolical_reminder.lib.php';
+
+    $agendaKey = (int) ($people[0] ?? 0);
+    if (dolical_intervention_of_event((int) $event->id) === null || $start <= 0) {
+        return $langs->trans('DoliCalInterventionGone');
+    }
+    if (!$user->hasRight('agenda', 'allactions', 'create') || !isset((dolical_get_calendar_users($user) + dolical_team_agendas($user))[$agendaKey])) {
+        return $langs->trans('NotEnoughPermissions');
+    }
+    $others   = dolical_intervention_others($user, $agendaKey, array_slice($people, 1));
+    $agendaId = dolical_event_agenda((int) $event->id);
+    $current  = $agendaId > 0 ? dolical_agenda_key($agendaId) : (int) $event->userownerid;
+    $switch   = $agendaKey !== $current;
+
+    $db->begin();
+    // The agenda first : its owner, or its team agenda, as when it is dropped in another column of the calendar
+    $done = dolical_move_event($event, $start, $end, $allDay, $switch ? $current : 0, $switch ? $agendaKey : 0, $user) > 0;
+    if ($done) {
+        $assigned = [];
+        foreach (array_merge($event->userownerid > 0 ? [(int) $event->userownerid] : [], $others) as $userId) {
+            $values            = is_array($event->userassigned[$userId] ?? null) ? $event->userassigned[$userId] : [];
+            $assigned[$userId] = [
+                'id'            => $userId,
+                'mandatory'     => (int) ($values['mandatory'] ?? 0),
+                'answer_status' => (int) ($values['answer_status'] ?? 0),
+                'transparency'  => (int) ($values['transparency'] ?? $event->transparency),
+            ];
+        }
+        if (array_keys($assigned) !== array_map('intval', array_keys($event->userassigned))) {
+            $event->oldcopy      = clone $event;
+            $event->userassigned = $assigned;
+            $done                = $event->update($user) > 0;
+        }
+    }
+    if (!$done) {
+        dol_syslog(__FUNCTION__ . ' ' . $db->lasterror() . ' ' . $event->error, LOG_ERR);
+        $db->rollback();
+        return $event->error ?: $langs->trans('Error');
+    }
+    $db->commit();
+    // The reminders go with the event
+    dolical_shift_reminders($event);
+
+    return '';
 }
 
 /**
@@ -953,15 +1106,12 @@ function dolical_intervention_import_reedcrm(User $user): int
     require_once DOL_DOCUMENT_ROOT . '/core/lib/admin.lib.php';
 
     if (!getDolGlobalInt('DOLICAL_INTERVENTION_IMPORTED')) {
+        // The tag of the services planned is not : here, the duration of a service tells it is planned
         $constants = [
             'REEDCRM_INTERVENTION_DATE_FROM'             => 'DOLICAL_INTERVENTION_FROM',
             'REEDCRM_INTERVENTION_DATE_DEFAULT_DURATION' => 'DOLICAL_INTERVENTION_DURATION',
             'REEDCRM_INTERVENTION_DATE_MAX_PER_LINE'     => 'DOLICAL_INTERVENTION_MAX_PER_LINE',
         ];
-        // Turned off in ReedCRM : no tag is taken over, nothing is planned here either
-        if (getDolGlobalInt('REEDCRM_INTERVENTION_DATE_ENABLED')) {
-            $constants['REEDCRM_INTERVENTION_DATE_PRODUCT_TAG'] = 'DOLICAL_INTERVENTION_TAGS';
-        }
         foreach ($constants as $from => $to) {
             if (getDolGlobalString($from) !== '' && getDolGlobalString($to) === '') {
                 dolibarr_set_const($db, $to, getDolGlobalString($from), 'chaine', 0, '', $conf->entity);

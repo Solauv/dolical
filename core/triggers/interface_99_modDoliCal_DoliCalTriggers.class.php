@@ -61,7 +61,7 @@ class InterfaceDoliCalTriggers extends DolibarrTriggers
         }
 
         require_once __DIR__ . '/../../lib/dolical_intervention.lib.php';
-        if (empty(dolical_intervention_tags()) || (int) $object->id <= 0) {
+        if ((int) $object->id <= 0) {
             return 0;
         }
 
