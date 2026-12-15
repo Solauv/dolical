@@ -88,10 +88,11 @@ window.dolical.report.event = function() {
 /**
  * Open the report of an event.
  *
- * @param   {Number} id Event
+ * @param   {Number}  id      Event
+ * @param   {Boolean} logTime Opened to log its time
  * @returns {void}
  */
-window.dolical.report.open = function(id) {
+window.dolical.report.open = function(id, logTime) {
   const R      = window.dolical.report;
   const U      = window.dolical.util;
   const $modal = $('#dolical-report-modal');
@@ -104,6 +105,7 @@ window.dolical.report.open = function(id) {
 
   $.get(U.config().urls.event, {view: 'report', id: id}, null, 'html').done(function(html) {
     $box.html(html);
+    window.dolical.time.opened($box.find('.dolical-report'), logTime === true);
     R.opened = $box.find('.dolical-report').serialize();
     setTimeout(function() {
       $box.find('textarea[name="report"]').trigger('focus');
@@ -163,12 +165,12 @@ window.dolical.report.submit = function() {
     return;
   }
   $submit.prop('disabled', true);
-  U.post({
+  U.post($.extend({
     action: 'savereport',
     id: id,
     report: $form.find('textarea[name="report"]').val(),
     done: $form.find('input[name="done"]').is(':checked') ? 1 : 0
-  }).done(function(response) {
+  }, window.dolical.time.values($form))).done(function(response) {
     if (!response.success) {
       $modal.find('.dolical-form__error').text(response.error || U.t('error'));
       return;

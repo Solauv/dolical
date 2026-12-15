@@ -56,6 +56,17 @@ class InterfaceDoliCalTriggers extends DolibarrTriggers
      */
     public function runTrigger($action, $object, User $user, Translate $langs, Conf $conf): int
     {
+        // The time of a meeting follows it, whoever changes it : the calendar, a phone, the native card
+        if (isModEnabled('dolical') && isModEnabled('project') && in_array($action, ['ACTION_MODIFY', 'ACTION_DELETE'], true) && (int) $object->id > 0) {
+            require_once __DIR__ . '/../../lib/dolical_time.lib.php';
+            if ($action === 'ACTION_DELETE') {
+                dolical_time_forget((int) $object->id, $user);
+            } else {
+                dolical_time_follow($object, $user);
+            }
+            return 0;
+        }
+
         if (!isModEnabled('dolical') || !in_array($action, ['LINEPROPAL_DELETE', 'LINEPROPAL_MODIFY', 'PROPAL_DELETE'], true)) {
             return 0;
         }

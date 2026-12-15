@@ -1057,6 +1057,9 @@ function dolical_get_event_card(ActionComm $event, User $user): array
     $card['report']     = dolical_get_report($event);
     $card['reportDue']  = dolical_report_due($event, $user);
     $card['canReport']  = dolical_can_report($user, $event);
+    // Its time on the projects, once it is over
+    require_once __DIR__ . '/dolical_time.lib.php';
+    $card['time'] = dolical_time_card($event, $user);
     // A slot offered with others : the ones kept are confirmed from the card, the others are removed
     $card['toConfirm'] = dolical_get_tentative($event) !== '';
     $card['slots']     = [];

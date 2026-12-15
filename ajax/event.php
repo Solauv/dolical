@@ -42,6 +42,7 @@ require_once __DIR__ . '/../lib/dolical_event.lib.php';
 require_once __DIR__ . '/../lib/dolical_invitation.lib.php';
 require_once __DIR__ . '/../lib/dolical_series.lib.php';
 require_once __DIR__ . '/../lib/dolical_maildates.lib.php';
+require_once __DIR__ . '/../lib/dolical_time.lib.php';
 
 global $conf, $db, $hookmanager, $langs, $user;
 
@@ -380,10 +381,20 @@ if ($view === 'report' && $event !== null) {
     if (!$card['canReport']) {
         dolical_json_exit(['success' => false, 'error' => $langs->trans('NotEnoughPermissions')], 403);
     }
+    $time = dolical_time_form($event, $user);
 
     header('Content-Type: text/html; charset=utf-8');
     require __DIR__ . '/../core/tpl/dolical_event_report.tpl.php';
     exit;
+}
+
+if ($view === 'timeplaces' && $event !== null) {
+    // Where the time of a meeting can go, once its third party is chosen
+    $socid = GETPOSTINT('socid');
+    if (!dolical_time_available($user) || !dolical_can_see_object($user, 'societe', $socid)) {
+        dolical_json_exit(['success' => false, 'error' => $langs->trans('NotEnoughPermissions')], 403);
+    }
+    dolical_json_exit(['success' => true, 'places' => dolical_time_places($user, $socid, 0, false)]);
 }
 
 if ($view === 'availability') {
@@ -791,7 +802,14 @@ switch ($action) {
         }
         $done   = GETPOSTINT('done') && dolical_can_edit_event($user, $event);
         $result = dolical_save_report($event, GETPOST('report', 'restricthtml'), $done, $user);
-        dolical_json_exit(['success' => $result > 0, 'error' => $result > 0 ? '' : ($event->error ?: $langs->trans('Error'))]);
+        $error  = $result > 0 ? '' : ($event->error ?: $langs->transnoentities('Error'));
+        // Its time goes with it : 1 to log it, 2 to remove it
+        if ($result > 0 && GETPOSTINT('time') > 0 && dolical_time_form($event, $user) !== null) {
+            $seconds = GETPOSTINT('time') === 1 ? (max(0, GETPOSTINT('time_hours')) * 60 + max(0, GETPOSTINT('time_minutes'))) * 60 : 0;
+            $userIds = array_filter(array_map('intval', explode(',', GETPOST('time_users', 'intcomma'))));
+            $error   = dolical_time_save($event, GETPOST('time_place', 'alphanohtml'), $seconds, $userIds, $user);
+        }
+        dolical_json_exit(['success' => $error === '', 'error' => $error]);
         break;
 
     case 'upload':

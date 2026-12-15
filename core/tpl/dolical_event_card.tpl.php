@@ -204,6 +204,28 @@ $billingIcons  = ['paid' => 'fas fa-check-circle', 'unpaid' => 'fas fa-hourglass
             </div>
         <?php endif; ?>
 
+        <?php if ($card['time'] !== null && !$card['time']['due']) : ?>
+            <div class="dolical-card__row dolical-card__time">
+                <i class="fas fa-stopwatch dolical-card__row-icon"></i>
+                <div class="dolical-card__grow">
+                    <div><strong><?php echo $langs->trans('DoliCalTimeLogged', $card['time']['total']); ?></strong><?php echo $card['time']['people'] !== '' ? ' <span class="dolical-card__muted">' . dol_escape_htmltag($card['time']['people']) . '</span>' : ''; ?></div>
+                    <div class="dolical-card__muted"><?php echo $card['time']['where']; ?> · <?php echo dol_escape_htmltag($card['time']['task']); ?></div>
+                    <?php if ($card['time']['billed'] !== '') : ?>
+                        <div class="dolical-card__muted"><i class="fas fa-lock"></i> <?php echo $langs->trans('DoliCalTimeBilledOn', $card['time']['billed']); ?></div>
+                    <?php endif; ?>
+                </div>
+                <?php if ($card['canReport'] && $card['time']['billed'] === '') : ?>
+                    <button type="button" class="dolical-icon-btn" data-action="report" title="<?php echo dol_escape_htmltag($langs->trans('DoliCalTimeEdit')); ?>"><i class="fas fa-pen"></i></button>
+                <?php endif; ?>
+            </div>
+        <?php elseif ($card['time'] !== null && $card['canReport'] && !$card['reportDue']) : ?>
+            <div class="dolical-card__row dolical-card__time">
+                <i class="fas fa-stopwatch dolical-card__row-icon"></i>
+                <div class="dolical-card__grow dolical-card__muted"><?php echo $langs->trans('DoliCalTimeNotLogged'); ?></div>
+                <button type="button" class="dolical-btn dolical-btn--small" data-action="report" data-time="1"><?php echo $langs->trans('DoliCalTimeLogShort'); ?></button>
+            </div>
+        <?php endif; ?>
+
         <?php if (!empty($participants['people'])) : ?>
             <div class="dolical-card__section">
                 <div class="dolical-card__section-title">
