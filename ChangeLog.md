@@ -2,6 +2,10 @@
 
 ## Non publié
 
+- Fiche d'un devis : les boutons « Planifier l'intervention » et « Autre événement » quittent la barre d'actions. Une
+  intervention se planifie depuis le bouton de sa ligne de service, qui indique aussi ce qui est déjà planifié.
+- Fiches des documents, tiers, projets et contacts : le bouton « Planifier dans l'agenda » devient « Créer un
+  événement », sans icône comme les autres boutons de la barre, avec une infobulle qui dit ce qu'il ouvre.
 - Temps : le compte-rendu d'un rendez-vous pointe aussi son temps, pour chaque personne, en temps passé natif sur le
   projet du rendez-vous. Sans projet, il va sur le projet « Suivi commercial » du tiers, créé au premier besoin. Le
   temps suit le rendez-vous quand il est déplacé, allongé ou supprimé, et ne bouge plus une fois facturé.

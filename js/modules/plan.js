@@ -103,7 +103,7 @@ window.dolical.plan = {
 window.dolical.plan.init = function() {
   const P = window.dolical.plan;
 
-  $(document).on('click', '.dolical-plan-line a[data-line], a.dolical-plan-all[data-line]', function(event) {
+  $(document).on('click', '.dolical-plan-line a[data-line]', function(event) {
     // A new tab asked for : the link does it
     if (event.ctrlKey || event.metaKey || event.shiftKey) {
       return;

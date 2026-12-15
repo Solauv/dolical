@@ -115,7 +115,7 @@ class ActionsDoliCal
     }
 
     /**
-     * Button "Plan in DoliCal" on the cards : the form opens with the third party, the project, the contact
+     * Button "Create an event" on the cards : the form opens with the third party, the project, the contact
      * and the document of the card already filled in
      *
      * @param  array        $parameters Hook metadatas (context, etc...)
@@ -158,24 +158,9 @@ class ActionsDoliCal
         }
         $url = dol_buildpath('/dolical/dolicalindex.php', 1) . '?' . http_build_query(array_filter($params));
 
-        // A proposal with interventions to plan : they have their button here too, where the buttons are looked for, and
-        // the other one tells it makes any event
-        $label = 'DoliCalPlanEvent';
-        if ($context === 'propalcard') {
-            require_once __DIR__ . '/../lib/dolical_intervention.lib.php';
-            $states = dolical_intervention_available($user) ? $this->interventionsOf((int) $object->id) : [];
-            if (!empty($states)) {
-                $left   = array_filter($states, function ($state) {
-                    return $state['placed'] < $state['total'];
-                });
-                $lineId = (int) array_key_first(!empty($left) ? $left : $states);
-                $label  = 'DoliCalOtherEvent';
-                print dolGetButtonAction('', '<i class="fas fa-calendar-plus pictofixedwidth"></i>' . $langs->trans('DoliCalPlanIntervention'), 'default', dol_buildpath('/dolical/dolicalindex.php', 1) . '?plan=' . $lineId, 'dolical-plan-all', 1, ['attr' => ['class' => 'dolical-plan-all', 'data-line' => $lineId, 'data-url' => dol_buildpath('/dolical/ajax/interventions.php', 1)]]);
-            }
-        }
-
-        // The cards print the buttons inline and ignore resPrint for this hook
-        print dolGetButtonAction('', '<i class="far fa-calendar-plus pictofixedwidth"></i>' . $langs->trans($label), 'default', $url, 'dolical-plan-event');
+        // The cards print the buttons inline and ignore resPrint for this hook. The interventions of a proposal are planned
+        // from the button of their line only (objectLineView_ProductSupplier) : a second one here told nothing more
+        print dolGetButtonAction('', $langs->trans('DoliCalPlanEvent'), 'default', $url, 'dolical-plan-event', 1, ['attr' => ['title' => $langs->trans('DoliCalPlanEventHelp')]]);
 
         return 0;
     }
