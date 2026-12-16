@@ -206,11 +206,7 @@ function dolical_booking_store_text(string $constName, string $text): string
 {
     $text = trim(str_replace("\r", '', $text));
     if ($constName === 'DOLICAL_BOOKING_INTRO') {
-        // An editor emptied still sends an empty paragraph : nothing is written then
-        $visible = preg_replace('/[\s\x{00A0}]+/u', '', dol_html_entity_decode(dol_string_nohtmltag($text, 0), ENT_QUOTES | ENT_HTML5));
-        if ($visible === '' && stripos($text, '<img') === false) {
-            $text = '';
-        }
+        $text = dolical_booking_clean_html($text);
     } else {
         // A title stays on one line
         $text = preg_replace('/\s+/u', ' ', $text);
@@ -220,20 +216,36 @@ function dolical_booking_store_text(string $constName, string $text): string
 }
 
 /**
- * Editor of the presentation of the page : the WYSIWYG editor of Dolibarr when its module is on, a plain field else.
- * A presentation written before as plain text keeps its lines in it
+ * A text of the editor, nothing when it has nothing to show : an editor emptied still sends an empty paragraph
+ *
+ * @param  string $html HTML or plain text
+ * @return string
+ */
+function dolical_booking_clean_html(string $html): string
+{
+    $html    = trim(str_replace("\r", '', $html));
+    $visible = preg_replace('/[\s\x{00A0}]+/u', '', dol_html_entity_decode(dol_string_nohtmltag($html, 0), ENT_QUOTES | ENT_HTML5));
+
+    return $visible === '' && stripos($html, '<img') === false ? '' : $html;
+}
+
+/**
+ * Editor of a formatted text of the page, its presentation or the detail of a type of appointment : the WYSIWYG editor
+ * of Dolibarr when its module is on, a plain field else. A text written before as plain text keeps its lines in it
  *
  * @param  string $htmlName Name of the field
- * @param  string $text     Presentation, HTML or plain text
+ * @param  string $text     HTML or plain text
+ * @param  string $toolbar  Toolbar of the editor of Dolibarr
+ * @param  int    $height   Height of the text in pixels
  * @return string           HTML of the editor
  */
-function dolical_booking_intro_editor(string $htmlName, string $text): string
+function dolical_booking_editor(string $htmlName, string $text, string $toolbar = 'dolibarr_notes', int $height = 220): string
 {
     require_once DOL_DOCUMENT_ROOT . '/core/class/doleditor.class.php';
 
     $content = dol_textishtml($text) ? $text : dol_nl2br(dol_escape_htmltag($text, 0, 1));
     // No file browser : a picture of the server would not show on the public page
-    $editor  = new DolEditor($htmlName, $content, '100%', 220, 'dolibarr_notes', '', false, 0, true, ROWS_6, '90%');
+    $editor  = new DolEditor($htmlName, $content, '100%', $height, $toolbar, '', false, 0, true, ROWS_6, '90%');
 
     return (string) $editor->Create(1);
 }
@@ -615,10 +627,11 @@ function dolical_booking_slot_length(int $userId, int $start): int
 }
 
 /**
- * Most types of appointment a person may offer, and longest name of one
+ * Most types of appointment a person may offer, longest name of one and longest detail, its HTML included
  */
-const DOLICAL_BOOKING_TYPES_MAX      = 20;
-const DOLICAL_BOOKING_TYPE_LABEL_MAX = 60;
+const DOLICAL_BOOKING_TYPES_MAX       = 20;
+const DOLICAL_BOOKING_TYPE_LABEL_MAX  = 60;
+const DOLICAL_BOOKING_TYPE_DETAIL_MAX = 2000;
 
 /**
  * Where the type of an appointment is kept : this key of the native « extraparams » of its event
@@ -627,12 +640,13 @@ const DOLICAL_BOOKING_TYPE_PARAM = 'dolical_booking_type';
 
 /**
  * Types of appointment a person offers on his page (« Phone call » half an hour, « Audit on site » four hours) : the
- * customer chooses one, then a slot of its length. Each says whether its appointments have the video call link of the
- * page. Stored as JSON in his parameter of the user DOLICAL_BOOKING_TYPES, in the entity of the page. Without any, the
- * customer chooses among the slots of the weekly template
+ * customer chooses one, then a slot of its length. Each may have a detail, shown in its button then on its page, and
+ * says whether its appointments have the video call link of the page. Stored as JSON in his parameter of the user
+ * DOLICAL_BOOKING_TYPES, in the entity of the page. Without any, the customer chooses among the slots of the weekly
+ * template
  *
  * @param  int   $userId Person
- * @return array         [key => ['key', 'label', 'length' in minutes, 'visio' => bool]], in the order of the page
+ * @return array         [key => ['key', 'label', 'detail', 'length' in minutes, 'visio' => bool]], in the order of the page
  */
 function dolical_booking_types(int $userId): array
 {
@@ -656,10 +670,11 @@ function dolical_booking_types(int $userId): array
 
 /**
  * Types of appointment as they were posted or stored, made safe : a name on one line, from 5 minutes to 8 hours, the
- * ones without name left out. The key of a type goes in its address : it stays the same when its name changes
+ * ones without name left out. The key of a type goes in its address : it stays the same when its name changes. Its
+ * detail is HTML of the editor, cleaned when it is posted and again where it is shown
  *
- * @param  mixed $data [['key', 'label', 'length', 'visio']]
- * @return array       [key => ['key', 'label', 'length', 'visio']]
+ * @param  mixed $data [['key', 'label', 'detail', 'length', 'visio']]
+ * @return array       [key => ['key', 'label', 'detail', 'length', 'visio']]
  */
 function dolical_booking_clean_types($data): array
 {
@@ -678,6 +693,7 @@ function dolical_booking_clean_types($data): array
         $types[$key] = [
             'key'    => $key,
             'label'  => $label,
+            'detail' => dolical_booking_clean_html((string) ($type['detail'] ?? '')),
             'length' => min(480, max(5, (int) ($type['length'] ?? 0))),
             'visio'  => !isset($type['visio']) || !empty($type['visio']),
         ];

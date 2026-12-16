@@ -39,10 +39,14 @@
         <div class="dolical-booking-people">
             <?php foreach ($types as $choice) : ?>
                 <a class="dolical-booking-person" href="<?php echo dol_escape_htmltag(dolical_booking_public_url($userId, 1, $choice['key'])); ?>">
-                    <span class="dolical-booking-person__text">
+                    <div class="dolical-booking-person__text">
                         <strong><?php echo dol_escape_htmltag($choice['label']); ?></strong>
                         <span><i class="far fa-clock pictofixedwidth"></i><?php echo dol_escape_htmltag(dolical_format_duration($choice['length'] * 60)); ?></span>
-                    </span>
+                        <?php if ($choice['detail'] !== '') : ?>
+                            <?php // The whole button is a link, that cannot hold another : the text of the ones of the detail only ?>
+                            <div class="dolical-booking-intro dolical-booking-person__detail"><?php echo dolPrintHTML(preg_replace('#</?a\b[^>]*>#i', '', $choice['detail'])); ?></div>
+                        <?php endif; ?>
+                    </div>
                     <i class="fas fa-chevron-right dolical-booking-person__arrow"></i>
                 </a>
             <?php endforeach; ?>

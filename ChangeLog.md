@@ -8,6 +8,18 @@
   tant qu'il y reste. Réglage « Délai avant de changer de page en glissant » (1 500 ms par défaut, de 500 à 5 000).
   Vaut pour un événement déplacé et pour un élément glissé depuis ailleurs ; étirer un événement ou choisir des
   horaires fait seulement défiler.
+- Réglages, section Agenda : une option masque le bouton « Créer un événement » des fiches (tiers, contact, projet,
+  documents). Il reste affiché par défaut.
+- Calendrier : déplacer un événement (en le glissant, ou en changeant sa date dans le formulaire) alors que des invités
+  ont répondu ou reçu l'invitation ouvre une fenêtre qui les liste avec leur réponse. « Déplacer et prévenir » leur envoie
+  la nouvelle date : leur réponse repasse en attente, ils acceptent ou refusent à nouveau. « Déplacer sans prévenir » garde
+  leur réponse, « Annuler » remet l'événement à sa place.
+- Calendrier : glisser un événement effaçait la réponse des contacts invités. Elle est gardée.
+- Séries : la réponse à une date déplacée seule ne change plus la réponse aux autres dates de la série.
+- Prise de rendez-vous : chaque type de rendez-vous peut avoir un texte de détail, en plus de la présentation du haut de
+  la page. Il s'écrit sous le nom du type dans « Ma page de prise de rendez-vous », s'affiche dans son bouton, puis en
+  haut de la page de ses créneaux. Il se met en forme dans le même éditeur que la présentation (gras, couleurs, listes,
+  liens) ; dans le bouton, un lien devient du texte, il se clique sur la page.
 - Fiche d'un devis : les boutons « Planifier l'intervention » et « Autre événement » quittent la barre d'actions. Une
   intervention se planifie depuis le bouton de sa ligne de service, qui indique aussi ce qui est déjà planifié.
 - Fiches des documents, tiers, projets et contacts : le bouton « Planifier dans l'agenda » devient « Créer un

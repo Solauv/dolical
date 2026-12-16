@@ -86,7 +86,7 @@ if ($action == 'update' && $permissionToWrite && dolical_valid_post()) {
     dolibarr_set_const($db, 'DOLICAL_NOTIFY_ORGANIZER', GETPOSTINT('DOLICAL_NOTIFY_ORGANIZER') ? 1 : 0, 'integer', 0, '', $conf->entity);
     dolibarr_set_const($db, 'DOLICAL_AUTO_REMIND', GETPOSTINT('DOLICAL_AUTO_REMIND') ? 1 : 0, 'integer', 0, '', $conf->entity);
     dolibarr_set_const($db, 'DOLICAL_AUTO_REMIND_DAYS', min(30, max(1, GETPOSTINT('DOLICAL_AUTO_REMIND_DAYS'))), 'integer', 0, '', $conf->entity);
-    foreach (['DOLICAL_REMINDER_BY_DEFAULT', 'DOLICAL_CALDAV', 'DOLICAL_CALDAV_ALLOW_HTTP'] as $constName) {
+    foreach (['DOLICAL_REMINDER_BY_DEFAULT', 'DOLICAL_CALDAV', 'DOLICAL_CALDAV_ALLOW_HTTP', 'DOLICAL_PLAN_BUTTON_ON_CARDS'] as $constName) {
         dolibarr_set_const($db, $constName, GETPOSTINT($constName) ? 1 : 0, 'integer', 0, '', $conf->entity);
     }
     $timezone = GETPOST('DOLICAL_TIMEZONE', 'alphanohtml');

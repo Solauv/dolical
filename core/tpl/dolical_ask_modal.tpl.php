@@ -19,8 +19,8 @@
  * \file    core/tpl/dolical_ask_modal.tpl.php
  * \ingroup dolical
  * \brief   Window that asks before an action of the calendar (confirm a slot, delete an event or a file), as the one of
- *          the undoing of an import : its title, what the action does, the button that does it. Filled by
- *          window.dolical.util.ask().
+ *          the undoing of an import : its title, what the action does, the people concerned if any, the button that does
+ *          it, and another way to do it if there is one. Filled by window.dolical.util.ask().
  *
  * Rendered by the calendar and by the page of one event. Expects: $langs.
  */
@@ -36,12 +36,14 @@
                 <div class="dolical-confirm__icon"><i class="fas fa-question"></i></div>
                 <div class="dolical-confirm__body">
                     <p class="dolical-confirm__text"></p>
+                    <ul class="dolical-ask__people"></ul>
                     <div class="dolical-ask__choices"></div>
                 </div>
             </div>
         </div>
         <div class="modal-footer">
             <button type="button" class="dolical-btn modal-close"><?php echo $langs->trans('Cancel'); ?></button>
+            <button type="button" class="dolical-btn dolical-ask__alternative"></button>
             <button type="button" class="dolical-btn dolical-btn--primary dolical-ask__confirm"><i class="fas fa-check"></i><span></span></button>
         </div>
     </div>

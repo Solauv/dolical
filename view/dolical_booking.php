@@ -86,14 +86,23 @@ if ($action === 'update' && dolical_valid_post()) {
 
     // The types of appointment, in the order of the form
     $keys    = GETPOST('DOLICAL_BOOKING_TYPE_KEY', 'array:aZ09');
+    // One by line, under the name of its line : HTML of the editor, cleaned of anything that runs
+    $details = array_values(GETPOST('DOLICAL_BOOKING_TYPE_DETAIL', 'array:restricthtml'));
     $hours   = GETPOST('DOLICAL_BOOKING_TYPE_HOURS', 'array:int');
     $minutes = GETPOST('DOLICAL_BOOKING_TYPE_MINUTES', 'array:int');
     $visios  = GETPOST('DOLICAL_BOOKING_TYPE_VISIO', 'array:int');
     $typed   = [];
     foreach (GETPOST('DOLICAL_BOOKING_TYPE_LABEL', 'array:nohtml') as $index => $label) {
+        $detail = dolical_booking_clean_html($details[$index] ?? '');
+        if (dol_strlen($detail) > DOLICAL_BOOKING_TYPE_DETAIL_MAX) {
+            // Cut, its HTML would be broken : said, and the one before is kept
+            setEventMessages($langs->trans('DoliCalBookingTypeDetailTooLong', $label, DOLICAL_BOOKING_TYPE_DETAIL_MAX), null, 'errors');
+            $detail = dolical_booking_types($personId)[$keys[$index] ?? '']['detail'] ?? '';
+        }
         $typed[] = [
             'key'    => $keys[$index] ?? '',
             'label'  => $label,
+            'detail' => $detail,
             'length' => 60 * (int) ($hours[$index] ?? 0) + (int) ($minutes[$index] ?? 0),
             'visio'  => (int) ($visios[$index] ?? 1),
         ];

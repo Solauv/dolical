@@ -360,7 +360,9 @@ window.dolical.util.save = function(key, value) {
  *
  * @param   {Object}   options {title, text, confirm : label of the button, danger : a deletion, icon : classes,
  *                             choices : [{value, label, checked, dates : {start, end, fullday}}] boxes to tick, their
- *                             dates to be changed when they have some}
+ *                             dates to be changed when they have some,
+ *                             confirmIcon : classes, people : [{name, state, label}] the ones concerned, with their answer,
+ *                             alternative : {label, done} another way to do it, cancel : called when it is given up}
  * @param   {Function} done    Called once confirmed, with the values ticked when there are choices ({value, start, end}
  *                             for choices with dates)
  * @returns {void}
@@ -371,6 +373,8 @@ window.dolical.util.ask = function(options, done) {
   if (!$modal.length) {
     if (window.confirm(options.text)) {
       done();
+    } else if (options.cancel) {
+      options.cancel();
     }
     return;
   }
@@ -380,8 +384,19 @@ window.dolical.util.ask = function(options, done) {
   $modal.find('.dolical-confirm__icon').toggleClass('is-safe', !danger).find('i').attr('class', options.icon || (danger ? 'fas fa-trash-alt' : 'fas fa-check'));
   const $confirm = $modal.find('.dolical-ask__confirm');
   $confirm.toggleClass('dolical-btn--destructive', danger).toggleClass('dolical-btn--primary', !danger);
-  $confirm.find('i').attr('class', danger ? 'fas fa-trash-alt' : 'fas fa-check');
+  $confirm.find('i').attr('class', options.confirmIcon || (danger ? 'fas fa-trash-alt' : 'fas fa-check'));
   $confirm.find('span').text(options.confirm || '');
+  const $alternative = $modal.find('.dolical-ask__alternative').toggle(!!options.alternative).text(options.alternative ? options.alternative.label : '');
+
+  // The people concerned, with the answer each one gave : as on the card of the event
+  const answerIcons = {accepted: 'fas fa-check-circle', tentative: 'fas fa-question-circle', declined: 'fas fa-times-circle', pending: 'far fa-clock'};
+  const $people     = $modal.find('.dolical-ask__people').empty().toggle(!!options.people);
+  $modal.toggleClass('has-people', !!options.people);
+  (options.people || []).forEach(function(person) {
+    const $status = $('<span class="dolical-person__status"></span>').addClass('dolical-person__status--' + person.state);
+    $status.append($('<i></i>').addClass(answerIcons[person.state] || answerIcons.pending), document.createTextNode(person.label));
+    $people.append($('<li></li>').append($('<strong></strong>').text(person.name), $status));
+  });
 
   // Choices to tick : the values ticked go to done(), the button waits for one at least. A choice with dates shows
   // them to be changed : its day and its hours, a change ticks it
@@ -465,17 +480,65 @@ window.dolical.util.ask = function(options, done) {
     close();
     done(values);
   });
-  $modal.find('.modal-close').off('click.dolicalask').on('click.dolicalask', close);
+  $alternative.off('click').on('click', function() {
+    close();
+    options.alternative.done();
+  });
+  const giveUp = function() {
+    close();
+    if (options.cancel) {
+      options.cancel();
+    }
+  };
+  $modal.find('.modal-close').off('click.dolicalask').on('click.dolicalask', giveUp);
   $(document).off('keydown.dolicalask').on('keydown.dolicalask', function(event) {
     if (event.key === 'Escape') {
       event.stopPropagation();
-      close();
+      giveUp();
     }
   });
   $modal.addClass('modal-active');
   setTimeout(function() {
     $confirm.trigger('focus');
   }, 50);
+};
+
+/**
+ * The date of an event changes while people answered, or were invited, for the other one : who they are, and whether to
+ * send them the new date so that they accept or decline again.
+ *
+ * @param   {Array}    guests People, as the server gives them : [{name, state, label, reachable}]
+ * @param   {Function} done   Called with true to send them the new date, false to change it without telling them
+ * @param   {Function} cancel Called when the change is given up
+ * @returns {void}
+ */
+window.dolical.util.askGuests = function(guests, done, cancel) {
+  const U         = window.dolical.util;
+  const reachable = guests.some(function(guest) {
+    return guest.reachable;
+  });
+  const answered  = guests.some(function(guest) {
+    return guest.state !== 'pending';
+  });
+  const options   = {
+    title: U.t(answered ? 'moveGuestsTitle' : 'moveGuestsTitleSent'),
+    text: U.t(answered ? 'moveGuestsText' : 'moveGuestsTextSent'),
+    icon: 'fas fa-exclamation-triangle',
+    people: guests,
+    confirm: U.t('moveGuestsSend'),
+    confirmIcon: 'far fa-envelope',
+    alternative: {label: U.t('moveGuestsSilent'), done: function() {
+      done(false);
+    }},
+    cancel: cancel
+  };
+  // Nobody to write to : only told
+  if (!reachable) {
+    $.extend(options, {text: U.t('moveGuestsNoEmail'), confirm: U.t('moveGuestsAnyway'), confirmIcon: '', alternative: null});
+  }
+  U.ask(options, function() {
+    done(reachable);
+  });
 };
 
 /**
