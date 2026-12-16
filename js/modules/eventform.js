@@ -1013,8 +1013,20 @@ window.dolical.eventform.send = function(data, id) {
   const $submit = $modal.find('.dolical-form__submit');
 
   $submit.prop('disabled', true);
+  // Asked once : the answer of the user goes with the same form
+  data.set('ask', data.has('ask') ? 0 : 1);
 
   U.post(data).done(function(response) {
+    // Its date changes while people answered for the other one : nothing saved yet, the user says whether to tell them
+    if (response && response.guests) {
+      U.askGuests(response.guests, function(notify) {
+        if (notify) {
+          data.set('notify', 1);
+        }
+        F.send(data, id);
+      });
+      return;
+    }
     if (!response || !response.success) {
       F.error((response && response.error) || U.t('error'));
       return;

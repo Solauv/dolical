@@ -2,6 +2,12 @@
 
 ## Non publié
 
+- Calendrier : déplacer un événement (en le glissant, ou en changeant sa date dans le formulaire) alors que des invités
+  ont répondu ou reçu l'invitation ouvre une fenêtre qui les liste avec leur réponse. « Déplacer et prévenir » leur envoie
+  la nouvelle date : leur réponse repasse en attente, ils acceptent ou refusent à nouveau. « Déplacer sans prévenir » garde
+  leur réponse, « Annuler » remet l'événement à sa place.
+- Calendrier : glisser un événement effaçait la réponse des contacts invités. Elle est gardée.
+- Séries : la réponse à une date déplacée seule ne change plus la réponse aux autres dates de la série.
 - Prise de rendez-vous : chaque type de rendez-vous peut avoir un texte de détail, en plus de la présentation du haut de
   la page. Il s'écrit sous le nom du type dans « Ma page de prise de rendez-vous », s'affiche dans son bouton, puis en
   haut de la page de ses créneaux. Il se met en forme dans le même éditeur que la présentation (gras, couleurs, listes,

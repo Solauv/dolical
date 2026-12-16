@@ -452,6 +452,18 @@ if ($action === 'save') {
         dolical_json_exit(['success' => false, 'error' => $langs->trans('NotEnoughPermissions')], 403);
     }
 
+    // Its date changes while people answered, or were invited, for the other one : unless they are told already, the form
+    // asks whether to (js : util.askGuests), nothing is saved before. The people taken out of the event are not concerned
+    $dateGuests = [];
+    $newEnd     = max(GETPOSTINT('start'), GETPOSTINT('end'));
+    if ($event !== null && !empty($event->id) && $newEnd > dol_now() && dolical_date_changes($event, GETPOSTINT('start'), $newEnd, GETPOSTINT('fullday') > 0)) {
+        $staying    = array_merge(preg_filter('/^/', 'u', GETPOST('user_ids', 'array:int')), preg_filter('/^/', 'c', GETPOST('contact_ids', 'array:alphanohtml')));
+        $dateGuests = array_intersect_key(dolical_date_guests($event, $user), array_flip($staying));
+        if (!empty($dateGuests) && GETPOSTINT('ask') && !GETPOSTINT('notify')) {
+            dolical_json_exit(['success' => false, 'guests' => dolical_date_guests_view($dateGuests)]);
+        }
+    }
+
     // People typed as an email become contacts, found or created ; the ones created here go again if the event is
     // refused in the end
     $contactErrors    = [];
@@ -585,6 +597,17 @@ if ($action === 'save') {
     // change of the date or of the place, and the ones removed get the cancellation, the event leaves their calendar
     $mail = ['sent' => 0, 'cancelled' => 0, 'errors' => []];
     if ($notify || !empty($inviteKeys)) {
+        // Told of the new date, they answer again : for this date, or for the dates to come of the series changed
+        if ($notify && !empty($dateGuests)) {
+            $changedIds = [(int) $result];
+            if (!empty($event->recurid) && $saved['scope'] !== 'one') {
+                $now        = dol_now();
+                $changedIds = array_unique(array_merge($changedIds, array_keys(array_filter(dolical_series_occurrences($event), function ($start) use ($now) {
+                    return $start >= $now;
+                }))));
+            }
+            dolical_reset_answers($dateGuests, $changedIds);
+        }
         $event->fetch($result);
         // A series is sent once, from its first date, with its rule ; one date of it as an exception of the series
         $mailEvent   = $event;
@@ -610,6 +633,10 @@ if ($action === 'save') {
         $invitedKeys = array_map(function ($recipient) {
             return $recipient['kind'] . $recipient['id'];
         }, $previouslyInvited);
+        // The people who answered in the calendar, without any mail, are told of the new date as the others
+        if ($notify) {
+            $invitedKeys = array_values(array_unique(array_merge($invitedKeys, array_keys($dateGuests))));
+        }
 
         $toUpdate = $notify && $changed ? array_values(array_filter($current, function ($recipient) use ($invitedKeys) {
             return in_array($recipient['kind'] . $recipient['id'], $invitedKeys, true);
@@ -693,12 +720,41 @@ switch ($action) {
         if ($toUser !== 0 && !isset((dolical_get_calendar_users($user) + dolical_team_agendas($user))[$toUser])) {
             dolical_json_exit(['success' => false, 'error' => $langs->trans('NotEnoughPermissions')], 403);
         }
-        $result = dolical_move_event($event, $start, GETPOSTINT('end'), (bool) GETPOSTINT('allday'), GETPOSTINT('from_user'), $toUser, $user);
+        $end      = max($start, GETPOSTINT('end'));
+        $allDay   = GETPOSTINT('allday') > 0;
+        $fromUser = GETPOSTINT('from_user');
+        // People answered, or were invited, for the date it leaves : asked first (js : util.askGuests), nothing moves
+        // before. The person whose column it leaves is no longer one of them ; a date already past is nobody's news
+        $dateGuests = [];
+        if ($end > dol_now() && dolical_date_changes($event, $start, $end, $allDay)) {
+            $dateGuests = dolical_date_guests($event, $user);
+            if ($toUser !== 0 && $toUser !== $fromUser) {
+                unset($dateGuests['u' . $fromUser]);
+            }
+        }
+        if (!empty($dateGuests) && GETPOSTINT('ask')) {
+            dolical_json_exit(['success' => false, 'guests' => dolical_date_guests_view($dateGuests)]);
+        }
+
+        $oldStart = (int) $event->datep;
+        $result   = dolical_move_event($event, $start, $end, $allDay, $fromUser, $toUser, $user);
+        $mail     = ['sent' => 0, 'errors' => []];
         if ($result > 0) {
             // The reminders go with the event ; a date of a series moves alone, the series stays
             dolical_shift_reminders($event);
+            // Told of the new date, they answer again
+            if (GETPOSTINT('notify') && !empty($dateGuests)) {
+                dolical_reset_answers($dateGuests, [(int) $event->id]);
+                $event->fetch((int) $event->id);
+                $recipients = array_values(array_filter(dolical_invitation_recipients($event), function ($recipient) use ($dateGuests) {
+                    return isset($dateGuests[$recipient['kind'] . $recipient['id']]);
+                }));
+                $recipients = dolical_throttle_recipients($event, $user, $recipients, false, $mail['errors']);
+                $sending    = dolical_send_invitations($event, $user, $recipients, 'update', !empty($event->recurid) ? ['recurrenceId' => $oldStart] : []);
+                $mail       = ['sent' => $sending['sent'], 'errors' => array_merge($mail['errors'], $sending['errors'])];
+            }
         }
-        dolical_json_exit(['success' => $result > 0, 'error' => $result > 0 ? '' : $event->error, 'occurrence' => !empty($event->recurid)]);
+        dolical_json_exit(['success' => $result > 0, 'error' => $result > 0 ? '' : $event->error, 'occurrence' => !empty($event->recurid), 'sent' => $mail['sent'], 'warnings' => $mail['errors']]);
         break;
 
     case 'invite':
