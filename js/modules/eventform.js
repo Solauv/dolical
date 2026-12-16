@@ -54,6 +54,9 @@ window.dolical.eventform.event = function() {
   $(document).on('change', '#dolical-event-modal input[name="start_at"], #dolical-event-modal input[name="start_day"]', F.keepDuration);
   $(document).on('focus', '#dolical-event-modal input[name="start_at"], #dolical-event-modal input[name="start_day"]', F.rememberStart);
   $(document).on('input', '#dolical-event-modal textarea[name="note"]', F.noteChanged);
+  if (window.CKEDITOR) {
+    window.CKEDITOR.on('instanceReady', F.editorReady);
+  }
   $(document).on('change', '#dolical-event-modal .dolical-form__files', F.filesChanged);
   $(document).on('dragover', '#dolical-event-modal .dolical-dropzone', F.dragOver);
   $(document).on('dragleave drop', '#dolical-event-modal .dolical-dropzone', F.dragLeave);
@@ -394,6 +397,7 @@ window.dolical.eventform.open = function(params) {
     window.dolical.eventcard.close();
   }
 
+  F.closeEditor();
   $box.html('<div class="dolical-form__loading"><i class="fas fa-circle-notch fa-spin"></i></div>');
   $modal.addClass('modal-active');
 
@@ -796,6 +800,62 @@ window.dolical.eventform.noteChanged = function() {
 };
 
 /**
+ * WYSIWYG editor of the description, null when the form has a plain field.
+ *
+ * @returns {Object|null}
+ */
+window.dolical.eventform.editor = function() {
+  const editor = window.CKEDITOR && window.CKEDITOR.instances.note;
+  return editor && $('#dolical-event-modal textarea#note').length ? editor : null;
+};
+
+/**
+ * The editor is ready : Ctrl+Enter saves from it too, its keys never reach the page.
+ *
+ * @param   {Object} event Event of CKEditor
+ * @returns {void}
+ */
+window.dolical.eventform.editorReady = function(event) {
+  const F = window.dolical.eventform;
+  if (event.editor !== F.editor()) {
+    return;
+  }
+  event.editor.addCommand('dolicalSave', {
+    exec: function() {
+      F.submit();
+    }
+  });
+  event.editor.setKeystroke(window.CKEDITOR.CTRL + 13, 'dolicalSave');
+};
+
+/**
+ * What was typed in the editor goes in its field. Untouched, the description stays as it was written.
+ *
+ * @param   {jQuery} $form Form
+ * @returns {void}
+ */
+window.dolical.eventform.readEditor = function($form) {
+  const editor = window.dolical.eventform.editor();
+  // TinyMCE, behind the same name, does not tell whether it is ready nor changed
+  if (editor && (editor.status || 'ready') === 'ready' && (!editor.checkDirty || editor.checkDirty())) {
+    editor.updateElement();
+    $form.find('input[name="note_changed"]').val('1');
+  }
+};
+
+/**
+ * The form goes : its editor with it, the next form has its own under the same name.
+ *
+ * @returns {void}
+ */
+window.dolical.eventform.closeEditor = function() {
+  const editor = window.dolical.eventform.editor();
+  if (editor) {
+    editor.destroy(true);
+  }
+};
+
+/**
  * Tell how many files are waiting to be sent.
  *
  * @returns {void}
@@ -955,6 +1015,7 @@ window.dolical.eventform.submit = function() {
   }
 
   const id   = parseInt($form.attr('data-id'), 10) || 0;
+  F.readEditor($form);
   const data = new FormData(form);
   ['start_at', 'end_at', 'start_day', 'end_day', 'fullday', 'busy', 'recur_until_day'].forEach(function(name) {
     data.delete(name);
@@ -1032,6 +1093,7 @@ window.dolical.eventform.send = function(data, id) {
       return;
     }
     $modal.removeClass('modal-active');
+    F.closeEditor();
     $modal.find('.modal-container').empty();
     let message = '';
     if (response.warnings && response.warnings.length) {

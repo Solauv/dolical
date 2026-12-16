@@ -29,7 +29,7 @@ dépend d'aucun module externe, pour pouvoir rejoindre le cœur de Dolibarr.
   facture, contrat, intervention, ticket, expédition, documents fournisseurs, tiers, projet et contact : le formulaire
   s'ouvre déjà rempli.
 - **Formulaire complet** : organisateur, collègues invités, contacts externes, tiers, projet, plusieurs documents liés
-  (devis, commandes, factures, contrats, tickets…), description et pièces jointes (glisser-déposer).
+  (devis, commandes, factures, contrats, tickets…), description mise en forme et pièces jointes (glisser-déposer).
 - **Carte au clic** sur un événement : organisateur, dates et durée, lieu (copie, carte), participants avec leur réponse
   (acceptée, peut-être, refusée, en attente), copie des e-mails et e-mail groupé, tiers, projet, **facturation** (devis
   et factures, montant, reste à payer, retard de paiement), autres éléments liés, pièces jointes (dépôt direct sur la
@@ -335,8 +335,9 @@ rendez-vous de Nextcloud ; un administrateur règle celle d'un collègue depuis 
 page », ou le crayon à côté de son lien) :
 
 - **Les sections** :
-  - *Agendas et planification* : modèle hebdomadaire, types de rendez-vous (nom, durée, lien de visio ou non, texte de
-    détail mis en forme, affiché dans son bouton puis sur sa page), durée par défaut d'un créneau, tampons
+  - *Agendas et planification* : modèle hebdomadaire, types de rendez-vous (nom mis en forme, en texte simple dans le titre
+    de l'événement et les e-mails, durée, lien de visio ou non, texte de détail mis en forme, affiché dans son bouton
+    puis sur sa page), durée par défaut d'un créneau, tampons
     avant et après un rendez-vous, préavis minimum (2 heures par défaut), réservable jusqu'à N semaines (4 par
     défaut ; 5 semaines un lundi : jusqu'au lundi 35 jours plus tard, compris), agendas qui bloquent aussi les
     créneaux ;

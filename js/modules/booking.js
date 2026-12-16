@@ -40,11 +40,65 @@ window.dolical.booking.init = function() {
   if (!$('.dolical-booking-types').length) {
     return;
   }
+  // Before the editors are made, the ones of the lines added later too
+  if (window.CKEDITOR) {
+    window.CKEDITOR.on('instanceCreated', window.dolical.booking.setNameEditor);
+  }
   $(document).on('click', '.dolical-booking-types__add', window.dolical.booking.addType);
   $(document).on('click', '.dolical-booking-types__remove', window.dolical.booking.removeType);
   $(document).on('change', '.dolical-booking-types__length input', window.dolical.booking.fixLength);
   $(document).on('change', '.dolical-booking-types__visio input', window.dolical.booking.setVisio);
   window.dolical.booking.toggleAdd();
+};
+
+/**
+ * The editor of the name of a type : one line, with the formatting a name may have. The name is a title, in bold on the
+ * page of the customers : in bold in the editor too, without a button for it.
+ *
+ * @param   {Object} event Event of CKEditor
+ * @returns {void}
+ */
+window.dolical.booking.setNameEditor = function(event) {
+  const editor = event.editor;
+  const $name  = $(document.getElementById(editor.name)).closest('.dolical-booking-types__name');
+  if (!$name.length) {
+    return;
+  }
+  editor.on('configLoaded', function() {
+    editor.config.toolbar             = [['FontSize', 'TextColor', 'Italic', 'Underline', 'Strike', 'RemoveFormat']];
+    editor.config.allowedContent      = 'strong b em i u s strike; span{color,font-size}';
+    editor.config.extraAllowedContent = '';
+    editor.config.editorplaceholder   = $name.attr('data-placeholder');
+    editor.config.title               = $name.attr('data-title');
+    // A line just added is ready to be named
+    editor.config.startupFocus        = editor.name.indexOf('[new') !== -1;
+  });
+  editor.on('contentDom', function() {
+    editor.editable().setStyles({margin: '9px 10px', 'font-weight': '600', 'line-height': '1.5'});
+    window.dolical.booking.fitNameEditor(editor);
+  });
+  editor.on('change', function() {
+    window.dolical.booking.fitNameEditor(editor);
+  });
+  editor.on('key', function(key) {
+    // Enter, with Shift or not : a name stays on one line
+    if (key.data.keyCode === 13 || key.data.keyCode === window.CKEDITOR.SHIFT + 13) {
+      key.cancel();
+    }
+  });
+};
+
+/**
+ * As high as the name : a long one, or one written big, is never cut.
+ *
+ * @param   {Object} editor Editor of the name
+ * @returns {void}
+ */
+window.dolical.booking.fitNameEditor = function(editor) {
+  const body = editor.editable() && editor.editable().$;
+  if (body && editor.ui.space('contents')) {
+    editor.ui.space('contents').setStyle('height', Math.max(38, body.offsetHeight + 18) + 'px');
+  }
 };
 
 /**

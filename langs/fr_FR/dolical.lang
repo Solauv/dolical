@@ -326,6 +326,7 @@ DoliCalBookingTypesHelp           = Le client choisit un type, puis un créneau 
 DoliCalBookingType                = Type de rendez-vous
 DoliCalBookingTypeLabel           = Nom du type
 DoliCalBookingTypeExample         = Ex. : Audit sur site
+DoliCalBookingTypeLabelTooLong    = Le nom « %s » est trop long (%s caractères au plus, avec peu de mises en forme différentes) : il est enregistré sans mise en forme.
 DoliCalBookingTypeDetail          = Texte de détail
 DoliCalBookingTypeDetailTooLong   = Texte de détail de « %s » trop long (%s caractères au plus, mise en forme comprise) : il n'est pas enregistré.
 DoliCalBookingTypeAdd             = Ajouter un type

@@ -41,6 +41,9 @@ if (!isset($percentOptions[$formValues['percent']])) {
     $percentOptions[$formValues['percent']] = $langs->trans('StatusActionInProcess') . ' (' . $formValues['percent'] . ' %)';
 }
 
+// Without the module of the WYSIWYG editor, the description is a plain field : it shows the text alone, not its tags
+$noteEditor = isModEnabled('fckeditor');
+
 $title = $isNew ? $langs->trans('DoliCalNewEvent') : $langs->trans('DoliCalEditEvent');
 ?>
 <div class="modal-header">
@@ -253,8 +256,12 @@ $title = $isNew ? $langs->trans('DoliCalNewEvent') : $langs->trans('DoliCalEditE
             </div>
 
             <div class="dolical-field dolical-field--wide">
-                <label for="dolical-note"><i class="fas fa-align-left pictofixedwidth"></i><?php echo $langs->trans('Description'); ?></label>
-                <textarea id="dolical-note" name="note" rows="4"><?php echo dol_escape_htmltag(dol_textishtml($formValues['note']) ? dol_string_nohtmltag($formValues['note'], 0) : $formValues['note'], 0, 1); ?></textarea>
+                <label for="<?php echo $noteEditor ? 'note' : 'dolical-note'; ?>"><i class="fas fa-align-left pictofixedwidth"></i><?php echo $langs->trans('Description'); ?></label>
+                <?php if ($noteEditor) : ?>
+                    <?php echo dolical_editor('note', $formValues['note'], 'dolibarr_details', 120); ?>
+                <?php else : ?>
+                    <textarea id="dolical-note" name="note" rows="4"><?php echo dol_escape_htmltag(dol_textishtml($formValues['note']) ? dol_string_nohtmltag($formValues['note'], 0) : $formValues['note'], 0, 1); ?></textarea>
+                <?php endif; ?>
             </div>
 
             <div class="dolical-field dolical-field--wide dolical-files" data-id="<?php echo $isNew ? 0 : (int) $event->id; ?>">
