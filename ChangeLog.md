@@ -2,6 +2,8 @@
 
 ## Non publié
 
+- Réglages, section Agenda : une option masque le bouton « Créer un événement » des fiches (tiers, contact, projet,
+  documents). Il reste affiché par défaut.
 - Calendrier : déplacer un événement (en le glissant, ou en changeant sa date dans le formulaire) alors que des invités
   ont répondu ou reçu l'invitation ouvre une fenêtre qui les liste avec leur réponse. « Déplacer et prévenir » leur envoie
   la nouvelle date : leur réponse repasse en attente, ils acceptent ou refusent à nouveau. « Déplacer sans prévenir » garde

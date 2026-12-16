@@ -123,6 +123,7 @@ $answerTokens = '<code>__DOLICAL_ANSWER__</code>, <code>__DOLICAL_EVENT_LINK__</
         <section class="dolical-sync__card dolical-setup__card" id="dolical-setup-agenda">
             <?php echo $head('agenda'); ?>
             <?php
+            echo dolical_setting($langs->trans('DoliCalPlanButtonOnCards', $langs->transnoentities('DoliCalPlanEvent')), $langs->trans('DoliCalPlanButtonOnCardsHelp'), $switch('DOLICAL_PLAN_BUTTON_ON_CARDS', 1));
             // An option of the Agenda module, not of DoliCal (a hidden constant of the core) : it acts on every event
             $linkedHelp = $langs->trans('DoliCalNativeLinkedElementsHelp') . '<br><span class="dolical-setting__warning"><i class="fas fa-exclamation-triangle pictofixedwidth"></i>' . $langs->trans('DoliCalSharedAgendaSetting', 'AGENDA_ENABLE_LINKED_ELEMENTS') . '</span>';
             echo dolical_setting($langs->trans('DoliCalNativeLinkedElements'), $linkedHelp, $switch('AGENDA_ENABLE_LINKED_ELEMENTS', 0));

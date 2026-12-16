@@ -135,7 +135,8 @@ class ActionsDoliCal
                 break;
             }
         }
-        if ($context === '' || empty($object->id) || !isModEnabled('dolical') || !$user->hasRight('dolical', 'read')
+        if ($context === '' || empty($object->id) || !isModEnabled('dolical') || !getDolGlobalInt('DOLICAL_PLAN_BUTTON_ON_CARDS', 1)
+            || !$user->hasRight('dolical', 'read')
             || !($user->hasRight('agenda', 'myactions', 'create') || $user->hasRight('agenda', 'allactions', 'create'))) {
             return 0;
         }
