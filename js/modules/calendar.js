@@ -490,6 +490,9 @@ window.dolical.calendar.render = function() {
   if ($scroll.length) {
     C.state.scrollTop = $scroll.scrollTop();
   }
+  if (C.drag && C.drag.active) {
+    C.dragKeep();
+  }
 
   C.renderToolbar();
   C.renderMinical();
@@ -1966,6 +1969,7 @@ window.dolical.calendar.dragStart = function(event) {
     active: false,
     $ghost: null,
     $target: null,
+    $keep: null,
     pointerId: event.pointerId,
     touch: touch,
     held: false,
@@ -2013,6 +2017,9 @@ window.dolical.calendar.dragCancel = function() {
   if (drag) {
     clearTimeout(drag.timer);
     drag.$element.removeClass('is-held');
+    if (drag.$keep) {
+      drag.$keep.remove();
+    }
   }
 };
 
@@ -2228,6 +2235,25 @@ window.dolical.calendar.dragEnd = function(event) {
     });
   };
   send({ask: 1});
+};
+
+/**
+ * The calendar is about to be drawn again during a drag : the event a finger holds stays in the document, out of sight.
+ * Once it left the document, its touches no longer reach the listener of event() that stops the page from scrolling :
+ * the browser takes the gesture back (pointercancel), and the event drops where the finger was. Not an event that is
+ * stretched, which needs its column.
+ *
+ * @returns {void}
+ */
+window.dolical.calendar.dragKeep = function() {
+  const drag = window.dolical.calendar.drag;
+  if (!drag.touch || drag.resize) {
+    return;
+  }
+  if (!drag.$keep) {
+    drag.$keep = $('<div class="dolical-drag-keep" aria-hidden="true" hidden></div>').appendTo('body');
+  }
+  drag.$keep.append(drag.$element);
 };
 
 /**
