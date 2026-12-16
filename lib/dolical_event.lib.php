@@ -373,6 +373,7 @@ function dolical_fetch_events(User $user, int $start, int $end, array $userIds, 
             'report'    => false,
             'toConfirm' => false,
             'intervention' => false,
+            'interventionKept' => false,
         ];
     }
     $db->free($resql);
@@ -430,10 +431,12 @@ function dolical_fetch_events(User $user, int $start, int $end, array $userIds, 
     foreach (array_keys(dolical_events_tentative(array_keys($events))) as $id) {
         $events[$id]['toConfirm'] = true;
     }
-    // The blocks of the interventions : the calendar cuts them and takes them back
+    // The blocks of the interventions : the calendar cuts them and takes them back ; an event that was there before its
+    // block stays in it
     require_once __DIR__ . '/dolical_intervention.lib.php';
-    foreach (dolical_events_interventions(array_keys($events)) as $id) {
-        $events[$id]['intervention'] = true;
+    foreach (dolical_events_interventions(array_keys($events)) as $id => $kept) {
+        $events[$id]['intervention']     = true;
+        $events[$id]['interventionKept'] = $kept;
     }
 
     $canEditAll = $user->hasRight('agenda', 'allactions', 'create');
@@ -1014,6 +1017,8 @@ function dolical_get_event_card(ActionComm $event, User $user): array
         $agenda    = ['id' => $agendaKey, 'name' => dolical_team_agenda_name($agendaId), 'color' => dolical_user_color($agendaKey, dolical_team_agenda_rows()[$agendaId]['color'] ?? ''), 'team' => true];
     }
 
+    $interventions = dolical_events_interventions([(int) $event->id]);
+
     $card = [
         'id'        => (int) $event->id,
         'label'     => (string) $event->label,
@@ -1031,7 +1036,8 @@ function dolical_get_event_card(ActionComm $event, User $user): array
         'isMine'    => isset($event->userassigned[$user->id]) || $event->userownerid == $user->id,
         'myStatus'  => (int) ($event->userassigned[$user->id]['answer_status'] ?? 0),
         'nativeUrl' => DOL_URL_ROOT . '/comm/action/card.php?id=' . ((int) $event->id),
-        'intervention' => !empty(dolical_events_interventions([(int) $event->id])),
+        'intervention' => !empty($interventions),
+        'interventionKept' => in_array(true, $interventions, true),
     ];
 
     // Dates : one line when the event fits in a day, two otherwise
@@ -1935,8 +1941,7 @@ function dolical_calendar_config(User $user, array $calendarUsers, array $calend
             'planPast'            => $langs->transnoentities('DoliCalPlanPast'),
             'planAnyway'          => $langs->transnoentities('DoliCalPlanAnyway'),
             'planCutAt'           => $langs->transnoentities('DoliCalPlanCutAt', '%HOUR%'),
-            'planHelp'             => $langs->transnoentities('DoliCalPlanDrag', '%NAME%'),
-            'planHelpMe'           => $langs->transnoentities('DoliCalPlanDragMe'),
+            'planHelp'             => $langs->transnoentities('DoliCalPlanDrag'),
             'planCut'              => $langs->transnoentities('DoliCalPlanCutSeveral'),
             'planCutInto'          => $langs->transnoentities('DoliCalPlanCutInto'),
             'planFor'              => $langs->transnoentities('DoliCalPlanFor'),
@@ -1958,6 +1963,18 @@ function dolical_calendar_config(User $user, array $calendarUsers, array $calend
             'planUnplace'          => $langs->transnoentities('DoliCalPlanUnplace'),
             'planUnplaceText'      => $langs->transnoentities('DoliCalPlanUnplaceText'),
             'planUnplaced'         => $langs->transnoentities('DoliCalPlanUnplaced'),
+            'planRemove'           => $langs->transnoentities('DoliCalPlanRemove'),
+            'planFitText'          => $langs->transnoentities('DoliCalPlanFitText', '%LABEL%', '%DURATION%'),
+            'planFitHere'          => $langs->transnoentities('DoliCalPlanFitHere'),
+            'planFitKeep'          => $langs->transnoentities('DoliCalPlanFitKeep', '%HOURS%'),
+            'planFitLeft'          => $langs->transnoentities('DoliCalPlanFitLeft', '%DURATION%'),
+            'planFitStretch'       => $langs->transnoentities('DoliCalPlanFitStretch', '%HOUR%'),
+            'planFitWhole'         => $langs->transnoentities('DoliCalPlanFitWhole', '%DURATION%'),
+            'planFitOther'         => $langs->transnoentities('DoliCalPlanFitOther', '%NAME%', '%CUSTOMER%'),
+            'planFitted'           => $langs->transnoentities('DoliCalPlanFitted', '%WHEN%'),
+            'planRelease'          => $langs->transnoentities('DoliCalPlanRelease'),
+            'planReleaseText'      => $langs->transnoentities('DoliCalPlanReleaseText'),
+            'planReleased'         => $langs->transnoentities('DoliCalPlanReleased'),
             // Page of one event
             'deleted'              => $langs->transnoentities('RecordDeleted'),
             'unsavedChanges'       => $langs->transnoentities('DoliCalUnsavedChanges'),

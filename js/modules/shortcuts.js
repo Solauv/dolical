@@ -112,10 +112,13 @@ window.dolical.shortcuts.eventMenu = function(event) {
     items.push(ev.percent === 100 ? {action: 'reopen', icon: 'fas fa-undo', label: U.t('menuReopen'), key: 'F'} : {action: 'done', icon: 'fas fa-check-circle', label: U.t('menuDone'), key: 'F'});
   }
   if (ev.intervention && ev.editable) {
-    // Cut where the pointer is, in a column of hours
-    S.target.at = window.dolical.intervention.cutTime(ev, this, event.clientY);
-    items.push({action: 'cutevent', icon: 'fas fa-cut', label: S.target.at ? U.t('planCutHere').replace('%HOUR%', U.time(S.target.at)) : U.t('planCutTwo')});
-    items.push({action: 'unplace', icon: 'fas fa-inbox', label: U.t('planUnplace')});
+    // Cut where the pointer is, in a column of hours ; a date of a series is not
+    S.target.at   = window.dolical.intervention.cutTime(ev, this, event.clientY);
+    S.target.kept = ev.interventionKept;
+    if (!ev.recurring) {
+      items.push({action: 'cutevent', icon: 'fas fa-cut', label: S.target.at ? U.t('planCutHere').replace('%HOUR%', U.time(S.target.at)) : U.t('planCutTwo')});
+    }
+    items.push({action: 'unplace', icon: 'fas fa-' + (ev.interventionKept ? 'unlink' : 'inbox'), label: U.t(ev.interventionKept ? 'planRelease' : 'planUnplace')});
   }
   items.push({action: 'copylink', icon: 'fas fa-link', label: U.t('menuCopyLink')});
   if (ev.editable) {
@@ -244,7 +247,7 @@ window.dolical.shortcuts.act = function(action, target) {
       window.dolical.intervention.cutEvent(target.id, target.at);
       break;
     case 'unplace':
-      window.dolical.intervention.unplace(target.id);
+      window.dolical.intervention.unplace(target.id, target.kept);
       break;
     case 'done':
       S.setPercent(target, 100);

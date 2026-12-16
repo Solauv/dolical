@@ -2,6 +2,12 @@
 
 ## Non publié
 
+- Planifier l'intervention : une intervention se cale sur un événement déjà présent dans l'agenda. Un clic dessus (ou le
+  bloc déposé dessus) propose de l'utiliser : il garde son titre, ses horaires et ses participants, il est relié au devis,
+  et aucun deuxième événement n'est créé. S'il est plus court que l'intervention, on choisit de garder ses horaires (le
+  reste revient à planifier) ou de l'allonger. « Poser un événement à part » garde l'ancien geste. « Détacher
+  l'intervention », dans la fenêtre comme dans le calendrier, laisse l'événement dans l'agenda ; supprimer la ligne ou le
+  devis aussi. Nouvelle colonne en base : le module est à réactiver après la mise à jour.
 - Prise de rendez-vous : le nom d'un type de rendez-vous se met en forme (couleur, taille, italique, souligné) dans un
   éditeur d'une ligne. La page publique l'affiche ainsi ; le titre de l'événement et les e-mails gardent le texte seul.
 - Formulaire d'un événement : la description se met en forme dans l'éditeur de Dolibarr (gras, couleurs, listes, liens),
