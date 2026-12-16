@@ -2316,6 +2316,20 @@ button.ra-dayhead {
 .ra-block.is-short .ra-block__label {
   margin-left: 4px;
 }
+/* About a quarter of an hour : one small line, as high as it lasts, so that the next one goes under it */
+.ra-block.is-tiny {
+  padding-top: 0;
+  padding-bottom: 0;
+  font-size: 10px;
+  line-height: 11px;
+}
+.ra-block.is-tiny .ra-block__head,
+.ra-block.is-tiny .ra-block__head i {
+  font-size: 9px;
+}
+.ra-block.is-tiny .ra-block__time {
+  margin-left: 4px;
+}
 
 .ra-block__head {
   display: flex;
@@ -2371,6 +2385,10 @@ button.ra-dayhead {
   left: 0;
   height: 7px;
   cursor: ns-resize;
+}
+/* Most of a small line is left to move it */
+.ra-block.is-tiny .ra-block__resize {
+  height: 3px;
 }
 
 .ra-people {

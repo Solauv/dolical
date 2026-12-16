@@ -1348,6 +1348,111 @@ function dolical_booking_is_free(int $userId, int $start, int $length = 0): bool
 }
 
 /**
+ * Times a person is open to the online bookings over a period : the slots of his weekly template, with the free time
+ * asked around them, and the ones of the people whose page watches his agenda (an event of his takes their slots too).
+ * The slots already booked or past count as well : these hours stay for the customers
+ *
+ * @param  int               $userId Person
+ * @param  DateTimeImmutable $from   First day, at midnight in the time zone of the bookings
+ * @param  int               $days   Number of days
+ * @return array                     [[start, end]], empty when nobody can book him online
+ */
+function dolical_booking_open_times(int $userId, DateTimeImmutable $from, int $days): array
+{
+    $times = [];
+    foreach (dolical_booking_enabled() ? dolical_booking_user_ids() : [] as $bookedId) {
+        if ($bookedId !== $userId && !in_array($userId, dolical_booking_conflict_user_ids($bookedId), true)) {
+            continue;
+        }
+        $template         = dolical_booking_template($bookedId);
+        [$before, $after] = dolical_booking_buffers($bookedId);
+        for ($i = 0; $i < $days; $i++) {
+            $day = $from->modify('+' . $i . ' days');
+            foreach ($template[(int) $day->format('N')] as [$minute, $length]) {
+                $start   = $day->setTime(intdiv($minute, 60), $minute % 60)->getTimestamp();
+                $times[] = [$start - $before, $start + $length * 60 + $after];
+            }
+        }
+    }
+
+    return $times;
+}
+
+/**
+ * Days searched for quiet times, today included, and how many are read at once : most searches end in the first ones
+ */
+const DOLICAL_QUIET_DAYS  = 364;
+const DOLICAL_QUIET_CHUNK = 28;
+
+/**
+ * Next quiet times of a person : nothing in his agenda, and out of the hours he opens to the online bookings, so that
+ * what is put there takes no slot from the customers. Meant for the modules that put small tasks in the agenda (the
+ * relaunches of ReedCRM). The public holidays and his leaves are left out
+ *
+ * @param  int    $userId Person
+ * @param  int    $length Length of each time, in minutes
+ * @param  int    $count  Number of times wanted
+ * @param  array  $week   Hours they may take each day, [ISO day 1 monday … 7 sunday => « 9-12 14-18 »] : none on the
+ *                        days missing or empty
+ * @param  int    $perDay Most times on a same day, 0 without limit
+ * @return int[]          Starts, the soonest first, none over another ; fewer than asked when the year to come is full
+ */
+function dolical_booking_quiet_times(int $userId, int $length, int $count, array $week, int $perDay = 0): array
+{
+    $ranges = array_filter(array_map('dolical_booking_hours', $week));
+    if ($userId <= 0 || $length <= 0 || $count <= 0 || empty($ranges)) {
+        return [];
+    }
+
+    $now   = dol_now();
+    $today = (new DateTimeImmutable('@' . $now))->setTimezone(new DateTimeZone(dolical_booking_timezone()))->setTime(0, 0);
+
+    // A start falls on a round time, five minutes by five minutes
+    $round = function (int $time): int {
+        return (int) ceil($time / 300) * 300;
+    };
+
+    $starts = [];
+    $taken  = [];
+    $closed = [];
+    for ($i = 0; $i < DOLICAL_QUIET_DAYS; $i++) {
+        $day = $today->modify('+' . $i . ' days');
+        if ($i % DOLICAL_QUIET_CHUNK === 0) {
+            $end   = $day->modify('+' . DOLICAL_QUIET_CHUNK . ' days')->getTimestamp();
+            $taken = dolical_booking_open_times($userId, $day, DOLICAL_QUIET_CHUNK);
+            foreach (array_merge([$userId], dolical_booking_conflict_user_ids($userId)) as $agendaId) {
+                $taken = array_merge($taken, dolical_booking_busy($agendaId, $day->getTimestamp(), $end));
+            }
+            $closed = dolical_booking_closed_days($userId, $day, DOLICAL_QUIET_CHUNK);
+        }
+        if (isset($closed[$day->format('Ymd')])) {
+            continue;
+        }
+        $ofDay = 0;
+        foreach ($ranges[(int) $day->format('N')] ?? [] as [$from, $to]) {
+            $start = $round(max($now, $day->setTime(intdiv($from, 60), $from % 60)->getTimestamp()));
+            $last  = $day->setTime(intdiv($to, 60), $to % 60)->getTimestamp() - $length * 60;
+            while ($start <= $last && ($perDay <= 0 || $ofDay < $perDay)) {
+                foreach ($taken as [$takenStart, $takenEnd]) {
+                    if ($takenStart < $start + $length * 60 && $takenEnd > $start) {
+                        $start = $round($takenEnd);
+                        continue 2;
+                    }
+                }
+                $starts[] = $start;
+                $ofDay++;
+                if (count($starts) >= $count) {
+                    return $starts;
+                }
+                $start = $round($start + $length * 60);
+            }
+        }
+    }
+
+    return $starts;
+}
+
+/**
  * A date in the time zone of the bookings, in words : « mardi 17 novembre 2026 »
  *
  * @param  int    $timestamp Date
