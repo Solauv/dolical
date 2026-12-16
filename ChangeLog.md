@@ -8,6 +8,7 @@
   comme la présentation de la prise de rendez-vous. Modifier un événement n'efface plus la mise en forme de sa
   description. Sans le module « Éditeur WYSIWYG », le champ reste en texte simple.
 - Synchroniser mon téléphone : une description mise en forme n'arrive plus avec une ligne vide entre chaque ligne.
+- Prise de rendez-vous : les flèches de changement de semaine ne sont plus soulignées au survol.
 - Calendrier : pendant un glisser-déposer, le calendrier défile tout seul quand le pointeur approche de son haut ou de
   son bas, plus vite tout près du bord. Une barre apparaît à gauche et à droite ; le pointeur qui y reste s'allume,
   remplit la barre et, au bout du délai, fait passer au jour, à la semaine ou au mois précédent ou suivant, puis encore

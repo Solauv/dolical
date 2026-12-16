@@ -3549,6 +3549,7 @@ a.dolical-booking-person:hover {
 a.dolical-booking-week__nav:hover {
   background: #63acc9;
   color: #fff;
+  text-decoration: none;
 }
 .dolical-booking-week__nav.is-disabled {
   color: #cbd5e0;
