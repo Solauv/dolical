@@ -4893,6 +4893,50 @@ label.dolical-check.dolical-ask__choice:hover {
   background: #f2f9fc;
 }
 
+/* People concerned in the window that asks, with the answer each one gave */
+.dolical-modal.dolical-ask-modal.has-people .modal-container {
+  max-width: 560px;
+}
+.dolical-ask-modal.has-people .dolical-confirm {
+  align-items: flex-start;
+}
+.dolical-ask-modal.has-people .dolical-confirm__body {
+  flex: 1;
+}
+.dolical-ask-modal.has-people .dolical-confirm__icon {
+  background: #fffaf0;
+  color: #b7791f;
+}
+ul.dolical-ask__people {
+  max-height: 220px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  border: 1px solid #e7edf2;
+  border-radius: 8px;
+  list-style: none;
+}
+.dolical-ask__people li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 12px;
+  margin: 0;
+  padding: 8px 12px;
+  color: #2d3748;
+  font-size: 13.5px;
+}
+.dolical-ask__people li + li {
+  border-top: 1px solid #edf2f7;
+}
+@media (max-width: 560px) {
+  .dolical-ask-modal.has-people .modal-footer {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+}
+
 /* Slots with their dates in the window that confirms them : the box, the day of the week, the day, its hours */
 .dolical-modal.dolical-ask-modal.has-dates .modal-container {
   max-width: 560px;

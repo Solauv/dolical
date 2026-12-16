@@ -94,6 +94,11 @@ Un agenda qui n'appartient à personne : réunions d'équipe, salons, congés de
   30 jours après (réglable), le lien n'est plus valable.
 - La réponse s'enregistre dans le champ natif `answer_status`, l'organisateur reçoit un e-mail (réglable), au plus un
   toutes les 10 minutes pour une même personne qui changerait sa réponse.
+- **Date changée après une réponse** : déplacer l'événement, en le glissant ou dans le formulaire, alors que des invités
+  ont répondu ou reçu l'invitation ouvre une fenêtre qui les liste avec leur réponse. « Déplacer et prévenir » leur
+  envoie la nouvelle date et remet leur réponse en attente, « Déplacer sans prévenir » la garde, « Annuler » laisse
+  l'événement où il était. Le client d'un rendez-vous pris en ligne garde sa réponse : son e-mail lui propose d'annuler.
+  Un déplacement fait depuis un téléphone synchronisé ne pose pas la question.
 - **Annulation** : supprimer l'événement, ou en retirer une personne invitée avec « Prévenir les invités de ce
   changement » activé, envoie un e-mail « Annulé » et
   un `.ics` d'annulation qui retire l'événement de l'agenda des personnes invitées.
@@ -131,6 +136,7 @@ Un agenda qui n'appartient à personne : réunions d'équipe, salons, congés de
   reste telle quelle et le bilan le signale.
 - Les invités reçoivent **un seul e-mail pour toute la série** (`.ics` avec `RRULE` et fuseau horaire), une
   exception (`RECURRENCE-ID`) quand une seule date change, et leur réponse vaut pour toutes les dates à venir.
+  Depuis l'e-mail d'une date déplacée seule, la réponse ne vaut que pour elle.
 
 ## Compte-rendu après le rendez-vous
 
