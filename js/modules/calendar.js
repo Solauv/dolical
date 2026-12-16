@@ -796,7 +796,7 @@ window.dolical.calendar.layout = function(drawings, day) {
   const items = drawings.map(function(drawing) {
     const event  = drawing.event;
     const top    = C.minuteOf(event.s, day);
-    const bottom = Math.max(C.minuteOf(event.e, day), top + 20);
+    const bottom = Math.max(C.minuteOf(event.e, day), top + 15);
     return {event: event, user: drawing.user, top: top, bottom: Math.min(bottom, 1440)};
   }).sort(function(a, b) {
     return (a.top - b.top) || (b.bottom - a.bottom);
@@ -963,18 +963,20 @@ window.dolical.calendar.blockHtml = function(item, userId) {
   const event  = item.event;
   const H      = C.HOUR_HEIGHT;
   const top    = item.top * H / 60;
-  const height = Math.max((item.bottom - item.top) * H / 60, 18);
+  const height = (item.bottom - item.top) * H / 60;
   const width  = 100 / item.lanes;
   const color  = C.colorOf(event, userId);
   const short  = height < 40;
+  // A quarter of an hour has room for one small line : its start, then its name
+  const tiny   = height < 18;
   const sub    = [event.socName, event.project, event.location].filter(Boolean).join(' · ');
 
-  let html = '<div class="dolical-event ra-block' + C.stateClasses(event, userId) + (short ? ' is-short' : '') + '" data-id="' + event.id + '" data-user="' + userId + '" data-kind="timed"'
+  let html = '<div class="dolical-event ra-block' + C.stateClasses(event, userId) + (short ? ' is-short' : '') + (tiny ? ' is-tiny' : '') + '" data-id="' + event.id + '" data-user="' + userId + '" data-kind="timed"'
     + ' style="--ra-top:' + top + 'px;--ra-height:' + height + 'px;--ra-left:' + (item.lane * width) + '%;--ra-width:' + width + '%;--ra-color:' + color + '"'
     + ' title="' + U.esc(U.time(event.s) + ' – ' + U.time(event.e) + ' ' + event.label) + '">';
   // The answers by the hours, always seen : at the foot, a title on two lines hid them on a meeting of an hour
   const signs = C.tallyHtml(event) + C.flagsHtml(event);
-  html += '<div class="ra-block__head"><i class="' + U.esc(event.typeIcon) + '"></i><span class="ra-block__time">' + U.esc(U.time(event.s) + ' – ' + U.time(event.e)) + '</span>'
+  html += '<div class="ra-block__head"><i class="' + U.esc(event.typeIcon) + '"></i><span class="ra-block__time">' + U.esc(U.time(event.s) + (tiny ? '' : ' – ' + U.time(event.e))) + '</span>'
     + (signs ? '<span class="ra-block__signs">' + signs + '</span>' : '') + '</div>';
   html += '<div class="ra-block__label">' + U.esc(event.label || U.t('untitled')) + '</div>';
   if (!short && sub) {

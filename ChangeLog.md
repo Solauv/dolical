@@ -302,6 +302,12 @@
   formulaire du compte, chacun avec un bouton de copie à la taille du doigt.
 - Configuration : décocher « Synchronisation CalDAV » alors que des personnes ont un mot de passe de synchronisation
   demande confirmation, avec leur nombre ; enregistrée par erreur, la page coupait tous les téléphones d'un coup.
+- Autres modules : `dolical_booking_quiet_times()` donne les prochains moments où le calendrier d'une personne est vide,
+  dans les horaires donnés pour chaque jour, en dehors de ses heures ouvertes à la prise de rendez-vous en ligne, des
+  jours fériés et de ses congés, avec un maximum par jour si besoin. ReedCRM s'en sert pour poser les relances de
+  devis et de factures de sa Todo sans prendre de créneau aux clients.
+- Calendrier : un événement d'un quart d'heure garde sa vraie hauteur et montre son titre (« 08:15 Relancer le devis… »).
+  Plusieurs à la suite passent l'un sous l'autre, au lieu de se partager la largeur avec l'heure seule, coupée.
 
 ## 1.3.0
 
