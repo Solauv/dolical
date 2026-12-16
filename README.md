@@ -326,7 +326,8 @@ rendez-vous de Nextcloud ; un administrateur règle celle d'un collègue depuis 
 page », ou le crayon à côté de son lien) :
 
 - **Les sections** :
-  - *Agendas et planification* : modèle hebdomadaire, types de rendez-vous, durée par défaut d'un créneau, tampons
+  - *Agendas et planification* : modèle hebdomadaire, types de rendez-vous (nom, durée, lien de visio ou non, texte de
+    détail mis en forme, affiché dans son bouton puis sur sa page), durée par défaut d'un créneau, tampons
     avant et après un rendez-vous, préavis minimum (2 heures par défaut), réservable jusqu'à N semaines (4 par
     défaut ; 5 semaines un lundi : jusqu'au lundi 35 jours plus tard, compris), agendas qui bloquent aussi les
     créneaux ;

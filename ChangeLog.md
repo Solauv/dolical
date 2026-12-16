@@ -2,6 +2,10 @@
 
 ## Non publié
 
+- Prise de rendez-vous : chaque type de rendez-vous peut avoir un texte de détail, en plus de la présentation du haut de
+  la page. Il s'écrit sous le nom du type dans « Ma page de prise de rendez-vous », s'affiche dans son bouton, puis en
+  haut de la page de ses créneaux. Il se met en forme dans le même éditeur que la présentation (gras, couleurs, listes,
+  liens) ; dans le bouton, un lien devient du texte, il se clique sur la page.
 - Fiche d'un devis : les boutons « Planifier l'intervention » et « Autre événement » quittent la barre d'actions. Une
   intervention se planifie depuis le bouton de sa ligne de service, qui indique aussi ce qui est déjà planifié.
 - Fiches des documents, tiers, projets et contacts : le bouton « Planifier dans l'agenda » devient « Créer un

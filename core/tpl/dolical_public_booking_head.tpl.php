@@ -19,7 +19,8 @@
  * \file    core/tpl/dolical_public_booking_head.tpl.php
  * \ingroup dolical
  * \brief   Public booking page, head of its card : the title and the presentation of the page, the person to meet.
- *          Once one of several types of appointment is chosen, its name instead, with the way back to the others.
+ *          Once one of several types of appointment is chosen, its name instead, with the way back to the others. The
+ *          detail of the type under them.
  *
  * Rendered by the templates of the slots and of the types (inherits their scope). Expects: $person, $people, $userId,
  * $types, $type, $langs.
@@ -99,4 +100,7 @@ if ($type !== null) {
         <?php if ($pageTitle === '' && $intro !== '') : ?>
             <div class="dolical-booking-intro"><?php echo dolPrintHTML($intro); ?></div>
         <?php endif; ?>
+<?php endif; ?>
+<?php if ($type !== null && $type['detail'] !== '') : ?>
+        <div class="dolical-booking-intro"><?php echo dolPrintHTML($type['detail']); ?></div>
 <?php endif; ?>
