@@ -19,10 +19,10 @@
  * \file    core/tpl/dolical_booking_type.tpl.php
  * \ingroup dolical
  * \brief   Page of a person for the online booking, line of a type of appointment : its name, how long it lasts, whether
- *          its appointments have the video call link, the button to remove it.
+ *          its appointments have the video call link, the button to remove it, its detail under them.
  *
- * Rendered by dolical_booking.tpl.php (inherits its scope). Expects: $line (['key', 'label', 'length', 'visio'], without
- * key for the model of a new line), $personId, $langs.
+ * Rendered by dolical_booking.tpl.php (inherits its scope). Expects: $line (['key', 'label', 'detail', 'length',
+ * 'visio'], without key for the model of a new line), $personId, $langs.
  */
 ?>
 <div class="dolical-booking-types__line">
@@ -42,6 +42,11 @@
         </label>
     <?php endif; ?>
     <button type="button" class="dolical-icon-btn dolical-booking-types__remove" title="<?php echo dol_escape_htmltag($langs->trans('DoliCalBookingTypeRemove')); ?>"><i class="fas fa-trash"></i></button>
+    <div class="dolical-booking-types__detail">
+        <span class="dolical-setting__help"><?php echo $langs->trans('DoliCalBookingTypeDetail'); ?></span>
+        <?php // Its line in its name, that is the id of its editor too : __LINE__ is replaced when a line is added (booking.js) ?>
+        <?php echo dolical_booking_editor('DOLICAL_BOOKING_TYPE_DETAIL[' . ($line['key'] !== '' ? $line['key'] : '__LINE__') . ']', $line['detail'], 'dolibarr_details', 90); ?>
+    </div>
     <?php if ($line['key'] !== '' && empty(dolical_booking_days($personId, $line['length']))) : ?>
         <p class="dolical-setting__warning"><i class="fas fa-exclamation-triangle pictofixedwidth"></i><?php echo $langs->trans('DoliCalBookingTypeTooLong'); ?></p>
     <?php endif; ?>

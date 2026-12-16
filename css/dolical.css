@@ -3100,13 +3100,16 @@ a.dolical-booking-mine__back {
   font-weight: 600;
 }
 
-/* His types of appointment : a line for each, its name, how long it lasts, the button to remove it */
+/* His types of appointment : a line for each, its name, how long it lasts, the button to remove it, its detail under */
 .dolical-booking-types,
 .dolical-booking-types__list {
   display: flex;
   flex-direction: column;
   gap: 8px;
   margin: 0;
+}
+.dolical-booking-types__list {
+  gap: 18px;
 }
 .dolical-booking-types__list:empty {
   display: none;
@@ -3158,6 +3161,14 @@ a.dolical-booking-mine__back {
   width: 62px;
   padding-right: 4px;
   text-align: right;
+}
+.dolical-booking-types__detail {
+  grid-column: 1/-1;
+  min-width: 0;
+}
+.dolical-booking-types__detail .dolical-setting__help {
+  display: block;
+  margin: 2px 0 4px;
 }
 .dolical-booking-types .dolical-booking-types__line input:focus {
   border-color: #63acc9;
@@ -3282,9 +3293,16 @@ a.dolical-booking-person:hover {
   flex-direction: column;
   min-width: 0;
 }
-.dolical-booking-person__text span {
+.dolical-booking-person__text > span {
   color: #718096;
   font-size: 13px;
+}
+
+/* The detail of a type of appointment, under its length : the presentation of the page, smaller */
+.dolical-booking-person__text .dolical-booking-person__detail {
+  margin: 6px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
 }
 
 .dolical-booking-person__arrow {
@@ -3319,6 +3337,7 @@ a.dolical-booking-person:hover {
   margin: 0 0 20px;
   color: #4a5568;
   line-height: 1.65;
+  overflow-wrap: anywhere;
 }
 .dolical-booking-intro p {
   margin: 0 0 8px;
