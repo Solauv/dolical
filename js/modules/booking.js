@@ -25,6 +25,13 @@
 window.dolical.booking = {};
 
 /**
+ * Lines added since the page is open : each has its own name for its editor.
+ *
+ * @type {number}
+ */
+window.dolical.booking.added = 0;
+
+/**
  * Booking page init.
  *
  * @returns {void}
@@ -47,18 +54,26 @@ window.dolical.booking.init = function() {
  */
 window.dolical.booking.addType = function() {
   const $types = $(this).closest('.dolical-booking-types');
-  $types.find('.dolical-booking-types__list').append($types.find('.dolical-booking-types__model').html());
+  window.dolical.booking.added++;
+  // The model holds the script of its editor : run once the line is on the page
+  $types.find('.dolical-booking-types__list').append($types.find('.dolical-booking-types__model').html().replaceAll('__LINE__', 'new' + window.dolical.booking.added));
   $types.find('.dolical-booking-types__list .dolical-booking-types__line').last().find('input[type="text"]').trigger('focus');
   window.dolical.booking.toggleAdd();
 };
 
 /**
- * A line less : gone for the customers once the form is saved.
+ * A line less, its editor with it : gone for the customers once the form is saved.
  *
  * @returns {void}
  */
 window.dolical.booking.removeType = function() {
-  $(this).closest('.dolical-booking-types__line').remove();
+  const $line = $(this).closest('.dolical-booking-types__line');
+  $line.find('textarea').each(function() {
+    if (window.CKEDITOR && window.CKEDITOR.instances[this.id]) {
+      window.CKEDITOR.instances[this.id].destroy(true);
+    }
+  });
+  $line.remove();
   window.dolical.booking.toggleAdd();
 };
 

@@ -20,7 +20,8 @@
  * \ingroup dolical
  * \brief   Report of a meeting, in its modal : its text, and whether the event is done.
  *
- * Rendered by ajax/event.php (inherits its scope). Expects: $card from dolical_get_event_card(), $langs.
+ * Rendered by ajax/event.php (inherits its scope). Expects: $card from dolical_get_event_card(), $time from
+ * dolical_time_form(), $langs.
  */
 
 $people = array_column($card['participants']['people'], 'name');
@@ -39,13 +40,17 @@ $people = array_column($card['participants']['people'], 'name');
             <?php endif; ?>
         </div>
 
-        <textarea name="report" rows="10" placeholder="<?php echo dol_escape_htmltag($langs->trans('DoliCalReportPlaceholder')); ?>"><?php echo dol_escape_htmltag($card['report'], 0, 1); ?></textarea>
+        <textarea name="report" rows="<?php echo $time !== null ? 5 : 10; ?>" placeholder="<?php echo dol_escape_htmltag($langs->trans('DoliCalReportPlaceholder')); ?>"><?php echo dol_escape_htmltag($card['report'], 0, 1); ?></textarea>
 
         <?php if ($card['canEdit'] && $card['percent'] >= 0 && $card['percent'] < 100) : ?>
             <label class="dolical-check">
                 <input type="checkbox" name="done" value="1" checked>
                 <span><?php echo $langs->trans('DoliCalReportMarkDone'); ?></span>
             </label>
+        <?php endif; ?>
+
+        <?php if ($time !== null) : ?>
+            <?php require __DIR__ . '/dolical_time_form.tpl.php'; ?>
         <?php endif; ?>
     </form>
 </div>

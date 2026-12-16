@@ -173,6 +173,7 @@ class modDoliCal extends DolibarrModules
             $i++ => ['DOLICAL_DAY_START_HOUR', 'integer', 8, '', 0, 'current'],
             $i++ => ['DOLICAL_DAY_END_HOUR', 'integer', 19, '', 0, 'current'],
             $i++ => ['DOLICAL_SHOW_WEEKENDS', 'integer', 1, '', 0, 'current'],
+            $i++ => ['DOLICAL_MONTH_MAX_EVENTS', 'integer', 3, '', 0, 'current'],
             $i++ => ['DOLICAL_HIDE_AUTO_EVENTS', 'integer', 1, '', 0, 'current'],
             $i++ => ['DOLICAL_DEFAULT_DURATION', 'integer', 60, '', 0, 'current'],
 
@@ -380,6 +381,23 @@ class modDoliCal extends DolibarrModules
             'position' => 1000 + $r,
             'enabled'  => 'isModEnabled(\'dolical\')',
             'perms'    => '$user->hasRight(\'dolical\', \'read\') && $user->hasRight(\'agenda\', \'myactions\', \'read\') && $user->hasRight(\'agenda\', \'allactions\', \'read\')',
+            'target'   => '',
+            'user'     => 0,
+        ];
+
+        // Hours against money : for whoever may read every project and every invoice
+        $this->menu[$r++] = [
+            'fk_menu'  => 'fk_mainmenu=dolical',
+            'type'     => 'left',
+            'titre'    => 'DoliCalMoney',
+            'prefix'   => '<i class="fas fa-hourglass-half pictofixedwidth"></i>',
+            'mainmenu' => 'dolical',
+            'leftmenu' => 'dolical_money',
+            'url'      => '/dolical/view/dolical_time.php',
+            'langs'    => 'dolical@dolical',
+            'position' => 1000 + $r,
+            'enabled'  => 'isModEnabled(\'dolical\') && isModEnabled(\'project\') && isModEnabled(\'invoice\')',
+            'perms'    => '$user->hasRight(\'dolical\', \'read\') && $user->hasRight(\'projet\', \'all\', \'lire\') && $user->hasRight(\'facture\', \'lire\') && $user->hasRight(\'societe\', \'client\', \'voir\')',
             'target'   => '',
             'user'     => 0,
         ];

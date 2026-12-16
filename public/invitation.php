@@ -96,10 +96,16 @@ if ($valid) {
 }
 
 $linkParams = ['e' => $eventId, 'k' => $kind, 'p' => $personId, 'entity' => (int) $conf->entity, 's' => $signature];
+// One date of a series, moved on its own : shown and answered alone, the link gives the start it had in the series
+$oneDate    = $valid && !empty($event->recurid) ? max(0, GETPOSTINT('d')) : 0;
+$isSeries   = $valid && !empty($event->recurid) && $oneDate === 0;
+if ($oneDate > 0) {
+    $linkParams['d'] = $oneDate;
+}
 $pageUrl    = $_SERVER['PHP_SELF'] . '?' . http_build_query($linkParams);
 // A series is over once its last date is
 $lastStart  = $valid ? (int) ($event->datef ?: $event->datep) : 0;
-if ($valid && !empty($event->recurid)) {
+if ($isSeries) {
     $lastStart = max($lastStart, (int) max(dolical_series_occurrences($event) ?: [0]));
 }
 $isPast     = $valid && $lastStart < dol_now();
@@ -121,12 +127,12 @@ if ($valid && !$isPast && GETPOSTINT('ics')) {
     $organizer->fetch(dolical_event_organizer_id($event));
     header('Content-Type: text/calendar; charset=utf-8');
     header('Content-Disposition: attachment; filename="invitation.ics"');
-    echo dolical_build_ics($event, $organizer, dol_buildpath('/dolical/public/invitation.php', 3) . '?' . http_build_query($linkParams), dolical_invitation_sequence($event), 'PUBLISH', !empty($event->recurid) ? ['series' => true] : []);
+    echo dolical_build_ics($event, $organizer, dol_buildpath('/dolical/public/invitation.php', 3) . '?' . http_build_query($linkParams), dolical_invitation_sequence($event), 'PUBLISH', $isSeries ? ['series' => true] : ($oneDate > 0 ? ['recurrenceId' => $oneDate] : []));
     exit;
 }
 
 if ($valid && $action === 'answer' && $_SERVER['REQUEST_METHOD'] === 'POST' && !$isPast) {
-    $done = dolical_record_answer($event, $kind, $personId, GETPOSTINT('status'), $personName, (string) $person->email);
+    $done = dolical_record_answer($event, $kind, $personId, GETPOSTINT('status'), $personName, (string) $person->email, $oneDate > 0);
     // Post, redirect, get : a reload of the page does not answer twice
     header('Location: ' . $pageUrl . ($done ? '&done=1' : '&failed=1'));
     exit;

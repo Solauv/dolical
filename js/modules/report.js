@@ -32,6 +32,13 @@ window.dolical.report = {};
 window.dolical.report.currentId = 0;
 
 /**
+ * What the window held once open : it closes without a question as long as nothing changed.
+ *
+ * @type {String}
+ */
+window.dolical.report.opened = '';
+
+/**
  * Event proposed by the nudge.
  *
  * @type {Number}
@@ -63,6 +70,16 @@ window.dolical.report.event = function() {
   $(document).on('click', '#dolical-report-modal .modal-close', function() {
     R.currentId = 0;
   });
+  // A click beside the window closes it. Pressed inside and released beside, it is the end of a selection of text
+  let pressedBeside = false;
+  $(document).on('mousedown', '#dolical-report-modal', function(event) {
+    pressedBeside = event.target === this;
+  });
+  $(document).on('click', '#dolical-report-modal', function(event) {
+    if (pressedBeside && event.target === this) {
+      R.leave();
+    }
+  });
   // A meeting that ends while the calendar is open is proposed too
   $(document).on('dolical:loaded', R.proposeDue);
   setInterval(R.proposeDue, 60000);
@@ -71,10 +88,11 @@ window.dolical.report.event = function() {
 /**
  * Open the report of an event.
  *
- * @param   {Number} id Event
+ * @param   {Number}  id      Event
+ * @param   {Boolean} logTime Opened to log its time
  * @returns {void}
  */
-window.dolical.report.open = function(id) {
+window.dolical.report.open = function(id, logTime) {
   const R      = window.dolical.report;
   const U      = window.dolical.util;
   const $modal = $('#dolical-report-modal');
@@ -87,6 +105,8 @@ window.dolical.report.open = function(id) {
 
   $.get(U.config().urls.event, {view: 'report', id: id}, null, 'html').done(function(html) {
     $box.html(html);
+    window.dolical.time.opened($box.find('.dolical-report'), logTime === true);
+    R.opened = $box.find('.dolical-report').serialize();
     setTimeout(function() {
       $box.find('textarea[name="report"]').trigger('focus');
     }, 50);
@@ -95,6 +115,37 @@ window.dolical.report.open = function(id) {
     R.currentId = 0;
     U.toast(U.xhrError(xhr), 'error');
   });
+};
+
+/**
+ * Close the window.
+ *
+ * @returns {void}
+ */
+window.dolical.report.close = function() {
+  $('#dolical-report-modal').removeClass('modal-active').find('.modal-container').empty();
+  window.dolical.report.currentId = 0;
+};
+
+/**
+ * Leave the window without saving : asked first when something was typed.
+ *
+ * @returns {void}
+ */
+window.dolical.report.leave = function() {
+  const R      = window.dolical.report;
+  const U      = window.dolical.util;
+  const $modal = $('#dolical-report-modal');
+  const $form  = $modal.find('.dolical-report');
+
+  if ($modal.find('.dolical-report__submit').prop('disabled')) {
+    return;
+  }
+  if (!$form.length || $form.serialize() === R.opened) {
+    R.close();
+    return;
+  }
+  U.ask({title: U.t('reportLeaveTitle'), text: U.t('reportLeaveText'), confirm: U.t('reportLeaveConfirm'), danger: true, icon: 'fas fa-exclamation-triangle'}, R.close);
 };
 
 /**
@@ -114,19 +165,17 @@ window.dolical.report.submit = function() {
     return;
   }
   $submit.prop('disabled', true);
-  U.post({
+  U.post($.extend({
     action: 'savereport',
     id: id,
     report: $form.find('textarea[name="report"]').val(),
     done: $form.find('input[name="done"]').is(':checked') ? 1 : 0
-  }).done(function(response) {
+  }, window.dolical.time.values($form))).done(function(response) {
     if (!response.success) {
       $modal.find('.dolical-form__error').text(response.error || U.t('error'));
       return;
     }
-    $modal.removeClass('modal-active');
-    $modal.find('.modal-container').empty();
-    R.currentId = 0;
+    R.close();
     U.toast(U.t('reportSaved'));
     $(document).trigger('dolical:changed', [id]);
   }).fail(function(xhr) {

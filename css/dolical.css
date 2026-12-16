@@ -162,6 +162,62 @@ button.dolical-link:hover {
   accent-color: #63acc9;
 }
 
+/* Boxes drawn here, white tick : on a colour this light, the browser draws its own in black */
+.dolical-check input[type=checkbox],
+.dolical-ask__choice--dates input[type=checkbox],
+.dolical-time__person input[type=checkbox],
+.dolical-booking-consent input[type=checkbox] {
+  flex: none;
+  box-sizing: border-box;
+  width: 13px;
+  height: 13px;
+  margin: 0;
+  padding: 0;
+  border: 1px solid #a3b3c2;
+  border-radius: 3px;
+  background: #fff center / 11px 11px no-repeat;
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+}
+.dolical-check input[type=checkbox]:checked,
+.dolical-ask__choice--dates input[type=checkbox]:checked,
+.dolical-time__person input[type=checkbox]:checked,
+.dolical-booking-consent input[type=checkbox]:checked {
+  background-color: #63acc9;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.2 6.4l2.6 2.6 5-5.6' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+.dolical-check input[type=checkbox]:focus-visible,
+.dolical-ask__choice--dates input[type=checkbox]:focus-visible,
+.dolical-time__person input[type=checkbox]:focus-visible,
+.dolical-booking-consent input[type=checkbox]:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(99, 172, 201, 0.35);
+}
+.dolical-check input[type=checkbox]:disabled,
+.dolical-ask__choice--dates input[type=checkbox]:disabled,
+.dolical-time__person input[type=checkbox]:disabled,
+.dolical-booking-consent input[type=checkbox]:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+/* Eldy forces a dark grey border on the field that has the focus, a box just ticked included : an !important in a layer
+   wins over the one of the theme */
+@layer dolical {
+  .dolical-check input[type=checkbox],
+  .dolical-ask__choice--dates input[type=checkbox],
+  .dolical-time__person input[type=checkbox],
+  .dolical-booking-consent input[type=checkbox] {
+    border-color: #a3b3c2 !important;
+  }
+  .dolical-check input[type=checkbox]:checked,
+  .dolical-ask__choice--dates input[type=checkbox]:checked,
+  .dolical-time__person input[type=checkbox]:checked,
+  .dolical-booking-consent input[type=checkbox]:checked {
+    border-color: #63acc9 !important;
+  }
+}
+
 select.dolical-select {
   height: 32px;
   padding: 0 8px;
@@ -3044,13 +3100,16 @@ a.dolical-booking-mine__back {
   font-weight: 600;
 }
 
-/* His types of appointment : a line for each, its name, how long it lasts, the button to remove it */
+/* His types of appointment : a line for each, its name, how long it lasts, the button to remove it, its detail under */
 .dolical-booking-types,
 .dolical-booking-types__list {
   display: flex;
   flex-direction: column;
   gap: 8px;
   margin: 0;
+}
+.dolical-booking-types__list {
+  gap: 18px;
 }
 .dolical-booking-types__list:empty {
   display: none;
@@ -3102,6 +3161,14 @@ a.dolical-booking-mine__back {
   width: 62px;
   padding-right: 4px;
   text-align: right;
+}
+.dolical-booking-types__detail {
+  grid-column: 1/-1;
+  min-width: 0;
+}
+.dolical-booking-types__detail .dolical-setting__help {
+  display: block;
+  margin: 2px 0 4px;
 }
 .dolical-booking-types .dolical-booking-types__line input:focus {
   border-color: #63acc9;
@@ -3226,9 +3293,16 @@ a.dolical-booking-person:hover {
   flex-direction: column;
   min-width: 0;
 }
-.dolical-booking-person__text span {
+.dolical-booking-person__text > span {
   color: #718096;
   font-size: 13px;
+}
+
+/* The detail of a type of appointment, under its length : the presentation of the page, smaller */
+.dolical-booking-person__text .dolical-booking-person__detail {
+  margin: 6px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
 }
 
 .dolical-booking-person__arrow {
@@ -3263,6 +3337,7 @@ a.dolical-booking-person:hover {
   margin: 0 0 20px;
   color: #4a5568;
   line-height: 1.65;
+  overflow-wrap: anywhere;
 }
 .dolical-booking-intro p {
   margin: 0 0 8px;
@@ -3502,9 +3577,8 @@ a.dolical-booking-slot:hover, a.dolical-booking-slot:focus {
   font-size: 13px;
   line-height: 1.5;
 }
-.dolical-booking-consent input {
-  flex: none;
-  margin-top: 3px;
+.dolical-booking-consent input[type=checkbox] {
+  margin-top: 2px;
 }
 .dolical-booking-consent em {
   color: #c53030;
@@ -4819,6 +4893,50 @@ label.dolical-check.dolical-ask__choice:hover {
   background: #f2f9fc;
 }
 
+/* People concerned in the window that asks, with the answer each one gave */
+.dolical-modal.dolical-ask-modal.has-people .modal-container {
+  max-width: 560px;
+}
+.dolical-ask-modal.has-people .dolical-confirm {
+  align-items: flex-start;
+}
+.dolical-ask-modal.has-people .dolical-confirm__body {
+  flex: 1;
+}
+.dolical-ask-modal.has-people .dolical-confirm__icon {
+  background: #fffaf0;
+  color: #b7791f;
+}
+ul.dolical-ask__people {
+  max-height: 220px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  border: 1px solid #e7edf2;
+  border-radius: 8px;
+  list-style: none;
+}
+.dolical-ask__people li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 12px;
+  margin: 0;
+  padding: 8px 12px;
+  color: #2d3748;
+  font-size: 13.5px;
+}
+.dolical-ask__people li + li {
+  border-top: 1px solid #edf2f7;
+}
+@media (max-width: 560px) {
+  .dolical-ask-modal.has-people .modal-footer {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+}
+
 /* Slots with their dates in the window that confirms them : the box, the day of the week, the day, its hours */
 .dolical-modal.dolical-ask-modal.has-dates .modal-container {
   max-width: 560px;
@@ -4831,10 +4949,6 @@ label.dolical-check.dolical-ask__choice:hover {
   border: 1px solid #e7edf2;
   border-radius: 8px;
   background: #fff;
-}
-.dolical-ask__choice--dates input[type=checkbox] {
-  margin: 0;
-  accent-color: #63acc9;
 }
 .dolical-ask__choice--dates.is-invalid {
   border-color: #feb2b2;
@@ -5278,6 +5392,28 @@ body.dolical-plan-dragging * {
 }
 .dolical-plan .select2-container .select2-selection--single .select2-selection__arrow {
   height: 32px;
+}
+/* Several people : one tag each */
+.dolical-plan .select2-container .select2-selection--multiple {
+  min-height: 34px;
+  border: 1px solid #d5dde5;
+  border-radius: 6px;
+  background: #fff;
+  font-size: 13px;
+}
+.dolical-plan .select2-container--focus .select2-selection--multiple {
+  border-color: #2b7a9b;
+}
+.dolical-plan .select2-container .select2-selection--multiple .select2-selection__choice {
+  margin-top: 4px;
+  border: 0;
+  border-radius: 4px;
+  background: #e4eef3;
+  color: #1f5f6f;
+}
+.dolical-plan__cardfields select[multiple] {
+  height: auto;
+  padding: 4px;
 }
 .dolical-plan__none {
   margin: 4px 0 0;
@@ -6122,7 +6258,12 @@ button.dolical-plan__undo:hover {
     padding: 8px 14px 0;
   }
   .dolical-plan__who label {
+    flex: none;
     padding: 0;
+  }
+  .dolical-plan__who .select2-container {
+    flex: 1;
+    min-width: 0;
   }
   .dolical-plan__help {
     margin: 0;
@@ -6189,5 +6330,279 @@ button.dolical-plan__undo:hover {
   .dolical-plan__card {
     max-height: calc(100dvh - 16px);
     overflow-y: auto;
+  }
+}
+
+/* Time of a meeting, in the window of its report and on its card ; the page of the hours against the money */
+.dolical-time {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid #d5dde5;
+  border-radius: 10px;
+}
+.dolical-time.is-hidden,
+.dolical-time.is-off .dolical-time__body,
+.dolical-time.is-without-place .dolical-time__line--place,
+.dolical-time:not(.is-without-place) .dolical-time__line--company {
+  display: none;
+}
+.dolical-time.is-off {
+  background: #f5f8fa;
+}
+.dolical-time__body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.dolical-time__line {
+  display: grid;
+  grid-template-columns: 60px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+}
+.dolical-time__label {
+  color: #718096;
+}
+.dolical-time__duration input[type="number"] {
+  box-sizing: border-box;
+  width: 56px;
+  height: 32px;
+  padding: 0 6px;
+  border: 1px solid #d5dde5;
+  border-radius: 6px;
+  font-family: inherit;
+  font-size: 14px;
+  text-align: right;
+}
+.dolical-time__total {
+  margin-left: 6px;
+}
+.dolical-time__line select.dolical-select {
+  width: 100%;
+  max-width: 100%;
+}
+.dolical-time__people {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+}
+.dolical-time__person {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+.dolical-report textarea[rows="5"] {
+  min-height: 110px;
+}
+
+.dolical-money {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 1240px;
+  color: #2d3748;
+  font-size: 13.5px;
+}
+.dolical-money__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.dolical-money__head h1 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+}
+.dolical-money__head h1 i,
+.dolical-money__missing h2 i {
+  color: #4f9ab8;
+}
+.dolical-money__tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 12px;
+}
+.dolical-money__tile {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 16px;
+  border: 1px solid #e7edf2;
+  border-radius: 10px;
+  background: #fff;
+}
+.dolical-money__tile span,
+.dolical-money__tile small {
+  color: #5a6878;
+  font-size: 12px;
+}
+.dolical-money__tile strong {
+  font-size: 22px;
+  font-variant-numeric: tabular-nums;
+}
+.dolical-money__tile--main {
+  border-color: #63acc9;
+  background: #f2f9fc;
+}
+.dolical-money__missing {
+  padding: 12px 16px;
+  border: 1px solid #f0d9b5;
+  border-radius: 10px;
+  background: #fffaf2;
+}
+.dolical-money__missing h2 {
+  margin: 0 0 6px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.dolical-money__missing ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+  gap: 4px 28px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.dolical-money__missing li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 5px 0;
+}
+.dolical-money__missing li a {
+  display: block;
+  color: #2d3748;
+  font-weight: 600;
+}
+.dolical-money__scroll {
+  overflow-x: auto;
+  border: 1px solid #e7edf2;
+  border-radius: 10px;
+  background: #fff;
+}
+table.dolical-money__table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.dolical-money__table th {
+  padding: 10px 14px;
+  background: #f6f8fb;
+  color: #4a5568;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+  white-space: nowrap;
+}
+.dolical-money__table td {
+  padding: 9px 14px;
+  border-top: 1px solid #edf0f4;
+}
+.dolical-money__table th.is-num,
+.dolical-money__table td.is-num {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+.dolical-money__company {
+  cursor: pointer;
+}
+.dolical-money__company:hover td {
+  background: #fafcfd;
+}
+.dolical-money__company td {
+  font-weight: 600;
+}
+.dolical-money__company td a {
+  color: #2d3748;
+}
+button.dolical-icon-btn.dolical-money__toggle {
+  width: 22px;
+  height: 22px;
+  margin-right: 4px;
+  font-size: 11px;
+}
+.dolical-money__toggle i {
+  transition: transform 0.15s ease;
+}
+.is-open .dolical-money__toggle i {
+  transform: rotate(90deg);
+}
+tbody:not(.is-open) .dolical-money__project {
+  display: none;
+}
+.dolical-money__project td {
+  border-top: 0;
+  background: #fbfcfd;
+  color: #4a5568;
+}
+.dolical-money__project td:first-child {
+  padding-left: 44px;
+}
+.dolical-money__company .dolical-money__rate {
+  color: #014751;
+  font-size: 15px;
+}
+.dolical-money__over {
+  margin-left: 4px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: #fde8e8;
+  color: #c53030;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+.dolical-money__bar {
+  display: block;
+  width: 100%;
+  min-width: 180px;
+  height: 10px;
+  overflow: hidden;
+  border-radius: 5px;
+}
+.dolical-money__project .dolical-money__bar {
+  height: 6px;
+}
+.dolical-money__bar .is-track {
+  fill: #edf2f6;
+}
+.dolical-money__bar .is-work {
+  fill: #3d8bab;
+}
+.dolical-money__bar .is-commercial {
+  fill: #b5d9e8;
+}
+.dolical-money__bar .is-sold {
+  fill: #c05621;
+}
+.dolical-money__legend span {
+  margin-right: 12px;
+  font-weight: 500;
+}
+.dolical-money__legend span::before {
+  content: "";
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 5px;
+  border-radius: 2px;
+  background: #3d8bab;
+}
+.dolical-money__legend .is-commercial::before {
+  background: #b5d9e8;
+}
+.dolical-money__legend .is-sold::before {
+  width: 3px;
+  border-radius: 0;
+  background: #c05621;
+}
+@media (max-width: 767px) {
+  .dolical-money__missing ul {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

@@ -34,14 +34,16 @@ window.dolical.plan = {
   MIN_HOUR: 34,
 
   /**
-   * Lines to plan, proposal opened (0 : all of them), line clicked, line of the last block placed, agenda displayed and
-   * its events. lineDone : the line clicked has no block left to place.
+   * Lines to plan, proposal opened (0 : all of them), line clicked, line of the last block placed, people the blocks are
+   * placed for (agendas displayed, in the order they were chosen), the first of them and their events. lineDone : the
+   * line clicked has no block left to place.
    */
   lines: [],
   focus: 0,
   line: 0,
   last: 0,
   lineDone: false,
+  people: [],
   person: 0,
   events: [],
 
@@ -101,7 +103,7 @@ window.dolical.plan = {
 window.dolical.plan.init = function() {
   const P = window.dolical.plan;
 
-  $(document).on('click', '.dolical-plan-line a[data-line], a.dolical-plan-all[data-line]', function(event) {
+  $(document).on('click', '.dolical-plan-line a[data-line]', function(event) {
     // A new tab asked for : the link does it
     if (event.ctrlKey || event.metaKey || event.shiftKey) {
       return;
@@ -164,8 +166,8 @@ window.dolical.plan.event = function() {
     }
   });
   $(document).on('change', '.dolical-plan__person', function() {
-    P.person = parseInt(this.value, 10) || 0;
-    window.dolical.util.save('planPerson', P.person);
+    P.setPeople(P.ordered(P.people, $(this).val()));
+    window.dolical.util.save('planPeople', P.people);
     P.events = [];
     P.drawSide();
     P.loadEvents();
@@ -213,7 +215,15 @@ window.dolical.plan.event = function() {
       P.clearGhost();
     }
   });
-  // The card of a block placed
+  // The card of a block placed : its people first, the ones kept stay in their order
+  $(document).on('change', '.dolical-plan [data-card-field="person"]', function() {
+    const $card  = $('.dolical-plan__card');
+    const people = P.ordered($card.data('people') || [], $(this).val());
+    $card.data('people', people);
+    if (!P.sameSet(people, ($(this).val() || []).map(Number))) {
+      $(this).val(people.map(String)).trigger('change.select2');
+    }
+  });
   $(document).on('click', '.dolical-plan [data-card]', function() {
     P.cardAction(this.getAttribute('data-card'));
   });
@@ -301,12 +311,14 @@ window.dolical.plan.open = function(line, url, fallback) {
   P.search   = '';
   P.changed  = false;
   P.touched  = line ? [line] : [];
+  P.people   = [];
   P.person   = 0;
   if ($('.dolical-plan').length) {
     P.start();
     return;
   }
-  $.ajax({url: url || U.config().urls.interventions, data: {action: 'window'}, dataType: 'html'}).done(function(html) {
+  // From Dolibarr 24, any action needs the token, a read too
+  $.ajax({url: url || U.config().urls.interventions, data: {action: 'window', token: U.token()}, dataType: 'html'}).done(function(html) {
     $($.parseHTML(html)).filter('div').each(function() {
       // The calendar already has its messages and its question
       if (!(this.id && document.getElementById(this.id)) && !($(this).hasClass('dolical-toast') && $('.dolical-toast').length)) {
@@ -332,10 +344,11 @@ window.dolical.plan.start = function() {
   const P       = window.dolical.plan;
   const U       = window.dolical.util;
   const $person = $('.dolical-plan__person');
-  P.setPerson(U.load('planPerson'));
-  // A long list of people : searched by name, as the lists of Dolibarr
-  if ($person.find('option').length > 8 && typeof $.fn.select2 === 'function' && !$person.hasClass('select2-hidden-accessible')) {
-    $person.select2({width: '100%', dropdownParent: $('.dolical-plan .modal-container')});
+  // The people chosen last time ; before several could be, the one person
+  P.setPeople(U.load('planPeople') || [U.load('planPerson')]);
+  // The people as tags, searched by name as the lists of Dolibarr
+  if (typeof $.fn.select2 === 'function' && !$person.hasClass('select2-hidden-accessible')) {
+    $person.select2({width: '100%', dropdownParent: $('.dolical-plan .modal-container'), placeholder: $person.attr('data-placeholder')});
   }
   $('.dolical-plan__search').val('').hide();
   P.day    = P.firstDay(new Date());
@@ -360,16 +373,78 @@ window.dolical.plan.start = function() {
 };
 
 /**
- * Choose whose agenda is displayed : the one given when there is one, else the user's.
+ * Choose the people the blocks are placed for, whose agendas are displayed : the ones given that the user sees, else
+ * himself.
  *
- * @param   {Number|null} id Person, or a team agenda
+ * @param   {Array} ids People, or a team agenda alone
  * @returns {void}
  */
-window.dolical.plan.setPerson = function(id) {
+window.dolical.plan.setPeople = function(ids) {
   const P      = window.dolical.plan;
   const config = window.dolical.util.config();
-  P.person = config.planForOthers && P.name(id) ? id : config.currentUser;
-  $('.dolical-plan__person').val(String(P.person)).trigger('change.select2');
+  const known  = config.planForOthers ? P.ordered([], (ids || []).filter(function(id) {
+    return P.name(id) !== '';
+  })) : [];
+  P.people = known.length ? known : [config.currentUser];
+  P.person = P.people[0];
+  $('.dolical-plan__person').val(P.people.map(String)).trigger('change.select2');
+};
+
+/**
+ * People chosen in a list : the ones kept stay in their order, the ones added follow them. A team agenda is an agenda,
+ * not a person : it is chosen alone, a person chosen with it replaces it.
+ *
+ * @param   {Array}      before People chosen before
+ * @param   {Array|null} values Values of the list
+ * @returns {Array}             The first one is the agenda of the block
+ */
+window.dolical.plan.ordered = function(before, values) {
+  const chosen = (values || []).map(Number).filter(Boolean);
+  const kept   = before.filter(function(id) {
+    return chosen.indexOf(id) !== -1;
+  });
+  const added  = chosen.filter(function(id) {
+    return before.indexOf(id) === -1;
+  });
+  const team   = added.find(function(id) {
+    return id < 0;
+  });
+  if (team) {
+    return [team];
+  }
+  const people = kept.concat(added);
+  return added.length ? people.filter(function(id) {
+    return id > 0;
+  }) : people;
+};
+
+/**
+ * Whether two lists hold the same people.
+ *
+ * @param   {Array} a People
+ * @param   {Array} b People
+ * @returns {Boolean}
+ */
+window.dolical.plan.sameSet = function(a, b) {
+  return a.length === b.length && a.every(function(id) {
+    return b.indexOf(id) !== -1;
+  });
+};
+
+/**
+ * Names of people, as they are said : « Paul, Marie et Léa ».
+ *
+ * @param   {Array} ids People, or a team agenda
+ * @returns {String}    The ones the user sees
+ */
+window.dolical.plan.names = function(ids) {
+  const P     = window.dolical.plan;
+  const names = (ids || []).map(P.name).filter(Boolean);
+  try {
+    return new Intl.ListFormat(window.dolical.util.config().locale || undefined, {style: 'long', type: 'conjunction'}).format(names);
+  } catch (error) {
+    return names.join(', ');
+  }
 };
 
 /**
@@ -442,7 +517,7 @@ window.dolical.plan.load = function(first) {
     });
     P.lineDone = !!line && !line.blocks.length;
     if (first && P.focus) {
-      // Planned in part already : the week of its next block, for the person who has the last one
+      // Planned in part already : the week of its next block, for the people who have the last one
       const own   = P.placed();
       const ahead = own.find(function(candidate) {
         return candidate.end * 1000 >= Date.now();
@@ -450,8 +525,8 @@ window.dolical.plan.load = function(first) {
       if (ahead) {
         P.day = P.firstDay(new Date(ahead.start * 1000));
       }
-      if (own.length && P.name(own[own.length - 1].ownerId)) {
-        P.setPerson(own[own.length - 1].ownerId);
+      if (own.length && P.names(own[own.length - 1].people)) {
+        P.setPeople(own[own.length - 1].people);
       }
     }
     P.pick();
@@ -466,7 +541,7 @@ window.dolical.plan.load = function(first) {
 };
 
 /**
- * Read the events of the agenda displayed, for the days displayed.
+ * Read the events of the agendas displayed, for the days displayed.
  *
  * @returns {void}
  */
@@ -478,7 +553,7 @@ window.dolical.plan.loadEvents = function() {
   $.getJSON(U.config().urls.events, {
     start: Math.floor(P.day.getTime() / 1000),
     end: Math.floor(U.addDays(P.day, P.days()).getTime() / 1000),
-    users: P.person,
+    users: P.people.join(','),
     hideauto: 1
   }).done(function(response) {
     if (request === P.request && response.success) {
@@ -647,7 +722,8 @@ window.dolical.plan.block = function(key) {
 /**
  * Blocks placed, the first one first.
  *
- * @returns {Array} [{id, start, end, allDay, ownerId, rich, editable, label}]
+ * @returns {Array} [{id, start, end, allDay, ownerId : its agenda, people : its agenda then the others, rich, editable,
+ *                  label}]
  */
 window.dolical.plan.placed = function() {
   const list = [];
@@ -805,7 +881,7 @@ window.dolical.plan.drawSide = function() {
       const when  = U.format(start, {weekday: 'short'}) + ' ' + (own.allDay ? U.t('allDay').toLowerCase() : U.time(start) + ' – ' + U.time(new Date(own.end * 1000)));
       html += '<button type="button" class="dolical-plan__placed" data-event="' + own.id + '" data-start="' + own.start + '" title="' + U.esc(own.label) + '">'
         + '<span class="dolical-plan__date"><b>' + start.getDate() + '</b>' + U.esc(U.format(start, {month: 'short'})) + (start.getFullYear() === new Date().getFullYear() ? '' : ' ' + String(start.getFullYear()).slice(2)) + '</span>'
-        + '<span class="dolical-plan__when"><strong>' + U.esc(own.label) + '</strong><em>' + U.esc(when) + '</em>' + (U.config().planForOthers && P.name(own.ownerId) ? '<em>' + U.esc(P.name(own.ownerId)) + '</em>' : '') + '</span></button>';
+        + '<span class="dolical-plan__when"><strong>' + U.esc(own.label) + '</strong><em>' + U.esc(when) + '</em>' + (U.config().planForOthers && P.names(own.people) ? '<em>' + U.esc(P.names(own.people)) + '</em>' : '') + '</span></button>';
     });
     html += '<p class="dolical-plan__none">' + U.esc(U.t('planClickPlaced')) + '</p></div>';
   }
@@ -823,7 +899,7 @@ window.dolical.plan.help = function() {
   if (!P.selected) {
     return U.t('planHelpChoose');
   }
-  return U.config().planForOthers ? U.t('planHelp').replace('%NAME%', P.name(P.person)) : U.t('planHelpMe');
+  return U.config().planForOthers ? U.t('planHelp').replace('%NAME%', P.names(P.people)) : U.t('planHelpMe');
 };
 
 /**
@@ -894,8 +970,11 @@ window.dolical.plan.show = function(date, id) {
   const U   = window.dolical.util;
   const own = P.own(id);
   P.cardAction('close');
-  if (own && U.config().planForOthers && P.name(own.ownerId) && own.ownerId !== P.person) {
-    P.setPerson(own.ownerId);
+  // Someone of the block is not displayed : its people are
+  if (own && U.config().planForOthers && P.names(own.people) && own.people.some(function(person) {
+    return P.people.indexOf(person) === -1;
+  })) {
+    P.setPeople(own.people);
     P.events = [];
     P.drawSide();
   }
@@ -934,16 +1013,20 @@ window.dolical.plan.openCard = function(id) {
   const start = new Date(own.start * 1000);
   const end   = new Date(own.end * 1000);
   $card.find('.dolical-plan__cardtitle').text(own.label);
-  $card.find('.dolical-plan__cardinfo').text([P.focus ? '' : own.soc, P.when(start, end), P.name(own.ownerId)].filter(Boolean).join(', '));
+  $card.find('.dolical-plan__cardinfo').text([P.focus ? '' : own.soc, P.when(start, end), P.names(own.people)].filter(Boolean).join(', '));
   $card.find('[data-card-field="day"]').val(U.dayKey(start));
   $card.find('[data-card-field="time"]').val(String(start.getHours()).padStart(2, '0') + ':' + String(start.getMinutes()).padStart(2, '0'));
-  // An agenda the user does not see : left as it is
-  const $who = $card.find('[data-card-field="person"]');
-  if ($who.find('option').length > 8 && typeof $.fn.select2 === 'function' && !$who.hasClass('select2-hidden-accessible')) {
-    $who.select2({width: '100%', dropdownParent: $('.dolical-plan .modal-container')});
+  // Someone the user does not see : the people are left as they are, he would take them out
+  const $who  = $card.find('[data-card-field="person"]');
+  const known = own.people.length > 0 && own.people.every(function(person) {
+    return P.name(person) !== '';
+  });
+  if (typeof $.fn.select2 === 'function' && !$who.hasClass('select2-hidden-accessible')) {
+    $who.select2({width: '100%', dropdownParent: $('.dolical-plan .modal-container'), placeholder: $who.attr('data-placeholder')});
   }
-  $who.val(String(own.ownerId)).trigger('change.select2');
-  $card.find('.dolical-plan__cardwho').toggle($who.val() !== null);
+  $card.data('people', known ? own.people.slice() : []);
+  $who.val(known ? own.people.map(String) : []).trigger('change.select2');
+  $card.find('.dolical-plan__cardwho').toggle(known);
   $card.find('.dolical-plan__cardtime').toggle(!own.allDay);
   $card.toggleClass('is-locked', !own.editable);
   $card.find('[data-card="cut"]').toggle(!own.allDay && own.end - own.start >= 2 * P.STEP * 60);
@@ -992,11 +1075,21 @@ window.dolical.plan.isDirty = function() {
   }
   const start = new Date(own.start * 1000);
   const time  = String(start.getHours()).padStart(2, '0') + ':' + String(start.getMinutes()).padStart(2, '0');
-  const who   = parseInt($card.find('[data-card-field="person"]').val(), 10) || 0;
   const day   = $card.find('[data-card-field="day"]').val();
   return (day !== '' && day !== window.dolical.util.dayKey(start))
     || (!own.allDay && ($card.find('[data-card-field="time"]').val() || time) !== time)
-    || (who !== 0 && who !== own.ownerId);
+    || P.cardPeople(own) !== null;
+};
+
+/**
+ * People the card asks for, when they are not the ones of the block.
+ *
+ * @param   {Object}     own Block
+ * @returns {Array|null}     null when they are the same, or nobody is left
+ */
+window.dolical.plan.cardPeople = function(own) {
+  const people = $('.dolical-plan__card').data('people') || [];
+  return people.length && !window.dolical.plan.sameSet(people, own.people) ? people : null;
 };
 
 /**
@@ -1013,7 +1106,7 @@ window.dolical.plan.cardAction = function(action, done) {
   const $card = $('.dolical-plan__card');
   const day   = $card.find('[data-card-field="day"]').val();
   const time  = $card.find('[data-card-field="time"]').val();
-  const who   = parseInt($card.find('[data-card-field="person"]').val(), 10) || 0;
+  const who   = own ? P.cardPeople(own) : null;
   if (action === 'open') {
     return;
   }
@@ -1039,7 +1132,7 @@ window.dolical.plan.cardAction = function(action, done) {
       const hour = (time || '09:00').split(':').map(Number);
       start.setHours(hour[0], hour[1]);
     }
-    P.move(own, start, new Date(start.getTime() + (own.end - own.start) * 1000), who && who !== own.ownerId ? who : 0, done);
+    P.move(own, start, new Date(start.getTime() + (own.end - own.start) * 1000), who, done);
   }
 };
 
@@ -1143,11 +1236,11 @@ window.dolical.plan.drawWeek = function() {
   }
   const last = days[days.length - 1].date;
   $('.dolical-plan__period').text(U.format(P.day, {day: 'numeric', month: 'short'}) + ' – ' + U.format(last, {day: 'numeric', month: 'short', year: 'numeric'}) + (days.length > 3 ? ' · ' + U.t('week') + ' ' + U.isoWeek(P.day) : ''));
-  // The agenda in the color of its person, as in the calendar
-  const agenda = config.users.find(function(person) {
-    return person.id === P.person;
-  });
-  $('.dolical-plan')[0].style.setProperty('--plan-agenda', agenda && agenda.color ? agenda.color : '#94a3b8');
+  // The agenda in the color of its person, as in the calendar ; with several, each event in the color of its own
+  $('.dolical-plan')[0].style.setProperty('--plan-agenda', P.color(P.person));
+  const tint = function(look) {
+    return look.color ? '--plan-agenda:' + U.esc(look.color) + ';' : '';
+  };
 
   // The hours of the calendar, more when something is out of them
   P.from = config.dayStart;
@@ -1166,7 +1259,9 @@ window.dolical.plan.drawWeek = function() {
     head += '<div class="dolical-plan__day' + (U.sameDay(day.date, today) ? ' is-today' : '') + '"><div class="ra-dayhead"><span class="ra-dayhead__dow">' + U.esc(U.format(day.date, {weekday: 'short'})) + '</span><span class="ra-dayhead__num">' + day.date.getDate() + '</span></div>';
     day.items.forEach(function(item) {
       if (item.allDay) {
-        head += '<div class="dolical-plan__event dolical-plan__event--day ' + (item.own ? 'is-own' : 'is-agenda') + '" data-event="' + item.id + '" title="' + U.esc(item.label) + '"><span>' + U.esc(item.label || U.t('untitled')) + '</span></div>';
+        const look = P.face(item);
+        head += '<div class="dolical-plan__event dolical-plan__event--day ' + (item.own ? 'is-own' : 'is-agenda') + '" data-event="' + item.id + '" title="' + U.esc([item.label, look.more].filter(Boolean).join(' – ')) + '"'
+          + (tint(look) ? ' style="' + tint(look) + '"' : '') + '><span>' + U.esc(item.label || U.t('untitled')) + '</span></div>';
       }
     });
     head += '</div>';
@@ -1215,7 +1310,7 @@ window.dolical.plan.drawWeek = function() {
       const height = Math.max(18, (end - start) * P.hour / 60 - 2);
       const look   = P.face(item);
       html += '<div class="ra-block dolical-plan__event ' + (item.own ? 'is-own' + (item.editable ? '' : ' is-locked') + (look.other ? ' is-other' : '') : 'is-agenda') + (height < 34 ? ' is-short' : '') + '" data-event="' + item.id + '"'
-        + ' style="--ra-top:' + ((start - P.from * 60) * P.hour / 60 + 1) + 'px;--ra-height:' + height + 'px;--ra-left:calc(' + (item.lane * 100 / item.lanes) + '% + ' + (covers ? 12 : 0) + 'px);--ra-width:calc(' + (100 / item.lanes) + '% - ' + (covers ? 12 : 0) + 'px)">'
+        + ' style="' + tint(look) + '--ra-top:' + ((start - P.from * 60) * P.hour / 60 + 1) + 'px;--ra-height:' + height + 'px;--ra-left:calc(' + (item.lane * 100 / item.lanes) + '% + ' + (covers ? 12 : 0) + 'px);--ra-width:calc(' + (100 / item.lanes) + '% - ' + (covers ? 12 : 0) + 'px)">'
         + P.inside(item.s, item.e, look.label, look.more, height, item.own ? '' : item.typeIcon) + '</div>';
     });
     if (isToday && today.getHours() >= P.from && today.getHours() < P.to) {
@@ -1239,23 +1334,45 @@ window.dolical.plan.drawWeek = function() {
 };
 
 /**
+ * Color of an agenda, as in the calendar.
+ *
+ * @param   {Number} id Person, or a team agenda
+ * @returns {String}
+ */
+window.dolical.plan.color = function(id) {
+  const agenda = window.dolical.util.config().users.find(function(person) {
+    return person.id === id;
+  });
+  return agenda && agenda.color ? agenda.color : '#94a3b8';
+};
+
+/**
  * What a block of the week says : its name, then whose it is.
  *
  * @param   {Object} item   Item of the week
- * @returns {Object}        {label, more, other}
+ * @returns {Object}        {label, more, other : a block of people not displayed, color : of its agenda, '' for the
+ *                          one of the first person displayed}
  */
 window.dolical.plan.face = function(item) {
   const P = window.dolical.plan;
   if (!item.own) {
-    return {label: item.label, more: item.socName || item.location, other: false};
+    // Several agendas displayed : whose event it is, in their color
+    const whose = P.people.length > 1 ? P.people.filter(function(person) {
+      return (item.userIds || []).indexOf(person) !== -1;
+    }) : [];
+    return {label: item.label, more: [P.names(whose), item.socName || item.location].filter(Boolean).join(', '), other: false, color: whose.length ? P.color(whose[0]) : ''};
   }
-  const other = item.ownerId !== P.person && P.name(item.ownerId) !== '';
-  const name  = window.dolical.util.config().planForOthers ? P.name(item.ownerId) : '';
-  const label = P.focus ? item.label : item.soc || item.label;
+  const people = item.people || [];
+  const other  = P.names(people) !== '' && !people.some(function(person) {
+    return P.people.indexOf(person) !== -1;
+  });
+  const name   = window.dolical.util.config().planForOthers ? P.names(people) : '';
+  const label  = P.focus ? item.label : item.soc || item.label;
   return {
     label: label,
     more: [P.focus ? '' : item.label, name].filter(Boolean).join(', '),
-    other: other
+    other: other,
+    color: ''
   };
 };
 
@@ -1348,29 +1465,30 @@ window.dolical.plan.drawGhost = function(slot, minutes, id) {
   if ($ghost.parent()[0] !== slot.column) {
     $ghost.appendTo(slot.column);
   }
-  const busy = P.warning(held && held.ownerId !== undefined ? held.ownerId : P.person, start, end, id);
+  const busy = P.warning(held && held.people ? held.people : P.people, start, end, id);
   $ghost.toggleClass('is-busy', !!busy).toggleClass('is-short', height < 34)
     .html(P.inside(start, end, held ? (held.line ? held.line.label : held.label) : '', busy, height, busy ? 'fas fa-exclamation-triangle' : ''));
   $ghost[0].style.cssText = '--ra-top:' + ((slot.start - P.from * 60) * P.hour / 60 + 1) + 'px;--ra-height:' + height + 'px;--ra-left:0%;--ra-width:100%';
 };
 
 /**
- * Why a slot would be a mistake, from what is displayed : the person is taken, or the time is over.
+ * Why a slot would be a mistake, from what is displayed : one of the people is taken, or the time is over.
  *
- * @param   {Number} owner Person of the block
- * @param   {Date}   start Start
- * @param   {Date}   end   End
- * @param   {Number} id    Event that moves, 0 for a block to place
- * @returns {String}       Empty when the slot is fine
+ * @param   {Array}  people People of the block
+ * @param   {Date}   start  Start
+ * @param   {Date}   end    End
+ * @param   {Number} id     Event that moves, 0 for a block to place
+ * @returns {String}        Empty when the slot is fine
  */
-window.dolical.plan.warning = function(owner, start, end, id) {
+window.dolical.plan.warning = function(people, start, end, id) {
   const P     = window.dolical.plan;
   const U     = window.dolical.util;
   const taken = P.items(U.startOfDay(start)).some(function(item) {
-    // Their own blocks, and the agenda when it is the one displayed ; not what they declined
-    const theirs   = item.own ? item.ownerId === owner : owner === P.person;
-    const declined = item.answers && item.answers[owner] === -1;
-    return theirs && !declined && item.id !== id && item.busy !== false && (item.allDay || (item.s < end && item.e > start));
+    // Their blocks, and the events of their agendas ; not what they declined
+    const theirs = (item.own ? item.people : item.userIds || []).some(function(person) {
+      return people.indexOf(person) !== -1 && !(item.answers && item.answers[person] === -1);
+    });
+    return theirs && item.id !== id && item.busy !== false && (item.allDay || (item.s < end && item.e > start));
   });
   if (taken) {
     return U.t('planBusy');
@@ -1379,24 +1497,28 @@ window.dolical.plan.warning = function(owner, start, end, id) {
 };
 
 /**
- * Ask before a slot that would be a mistake : the person has something else then, in the week displayed or not, or the
- * time is over.
+ * Ask before a slot that would be a mistake : one of the people has something else then, in the week displayed or not,
+ * or the time is over.
  *
- * @param   {Number}   owner Person of the block
- * @param   {Date}     start Start
- * @param   {Date}     end   End
- * @param   {Number}   id    Event that moves, 0 for a block to place
- * @param   {Function} done  Called when the slot is fine, or wanted anyway
+ * @param   {Array}    people People of the block
+ * @param   {Date}     start  Start
+ * @param   {Date}     end    End
+ * @param   {Number}   id     Event that moves, 0 for a block to place
+ * @param   {Function} done   Called when the slot is fine, or wanted anyway
  * @returns {void}
  */
-window.dolical.plan.check = function(owner, start, end, id, done) {
+window.dolical.plan.check = function(people, start, end, id, done) {
   const P   = window.dolical.plan;
   const U   = window.dolical.util;
+  // A team agenda is never taken
+  const persons = people.filter(function(person) {
+    return person > 0;
+  });
   const ask = function(conflict) {
     const lines = [];
     $('.dolical-plan').removeClass('is-busy');
     if (conflict) {
-      lines.push(U.t('planClash').replace('%NAME%', P.name(owner) || conflict.name).replace('%EVENT%', conflict.label || U.t('untitled'))
+      lines.push(U.t('planClash').replace('%NAME%', P.name(conflict.userId) || conflict.name).replace('%EVENT%', conflict.label || U.t('untitled'))
         .replace('%HOURS%', conflict.allDay ? U.t('allDay').toLowerCase() : P.when(new Date(conflict.start * 1000), new Date(conflict.end * 1000))));
     }
     if (start < new Date()) {
@@ -1409,15 +1531,15 @@ window.dolical.plan.check = function(owner, start, end, id, done) {
     P.clearGhost();
     U.ask({title: U.t(conflict ? 'planBusy' : 'planPastTitle'), text: lines.join(' '), confirm: U.t('planAnyway'), icon: 'fas fa-exclamation-triangle'}, done);
   };
-  // A team agenda is never taken
-  if (owner <= 0) {
+  if (!persons.length) {
     ask(null);
     return;
   }
   $('.dolical-plan').addClass('is-busy');
   $.getJSON(U.config().urls.interventions, {
     action: 'conflict',
-    user: owner,
+    token: U.token(),
+    users: persons.join(','),
     start: Math.floor(start.getTime() / 1000),
     end: Math.floor(end.getTime() / 1000),
     id: id
@@ -1523,12 +1645,12 @@ window.dolical.plan.place = function(block, slot) {
   }
   const start = P.dateAt(slot.day, slot.start);
   const end   = new Date(start.getTime() + block.minutes * 60000);
-  P.check(P.person, start, end, 0, function() {
+  P.check(P.people, start, end, 0, function() {
     P.last    = block.line.id;
     P.touched = P.touched.concat([block.line.id]);
-    P.send({action: 'place', line: block.line.id, unit: block.unit, piece: block.piece, start: Math.floor(start.getTime() / 1000), end: Math.floor(end.getTime() / 1000), allday: 0, user: P.person}, '', function(response) {
+    P.send({action: 'place', line: block.line.id, unit: block.unit, piece: block.piece, start: Math.floor(start.getTime() / 1000), end: Math.floor(end.getTime() / 1000), allday: 0, user: P.person, users: P.people.slice(1).join(',')}, '', function(response) {
       P.lit = response.id;
-      P.notice(U.t('planPlaced').replace('%WHEN%', P.whenWho(start, end, P.person)), function() {
+      P.notice(U.t('planPlaced').replace('%WHEN%', P.whenWho(start, end, P.people)), function() {
         P.send({action: 'unplace', id: response.id});
       });
     });
@@ -1536,33 +1658,32 @@ window.dolical.plan.place = function(block, slot) {
 };
 
 /**
- * A slot and the person it is for, when there are several.
+ * A slot and the people it is for, when it may be for others.
  *
- * @param   {Date}   start Start
- * @param   {Date}   end   End
- * @param   {Number} who   Person
+ * @param   {Date}  start Start
+ * @param   {Date}  end   End
+ * @param   {Array} who   People
  * @returns {String}
  */
 window.dolical.plan.whenWho = function(start, end, who) {
   const P = window.dolical.plan;
-  return P.when(start, end) + (window.dolical.util.config().planForOthers && P.name(who) ? ', ' + P.name(who) : '');
+  return P.when(start, end) + (window.dolical.util.config().planForOthers && P.names(who) ? ', ' + P.names(who) : '');
 };
 
 /**
- * Move a block placed, and give it to someone else.
+ * Move a block placed, and give it to other people.
  *
- * @param   {Object} own   Block
- * @param   {Date}   start Start
- * @param   {Date}   end   End
- * @param   {Number} who   Person it goes to, 0 for the same one
- * @param   {Function} done Called once it is saved
+ * @param   {Object}     own   Block
+ * @param   {Date}       start Start
+ * @param   {Date}       end   End
+ * @param   {Array|null} who   People it goes to, its agenda first ; null for the same ones
+ * @param   {Function}   done  Called once it is saved
  * @returns {void}
  */
 window.dolical.plan.move = function(own, start, end, who, done) {
   const P      = window.dolical.plan;
   const U      = window.dolical.util;
-  const url    = U.config().urls.event;
-  const owner  = who || own.ownerId;
+  const people = who || own.people;
   // A whole day stays one when it is moved from its card
   const allDay = own.allDay && end - start > 12 * 3600000 ? 1 : 0;
   const from   = Math.floor(start.getTime() / 1000);
@@ -1571,18 +1692,22 @@ window.dolical.plan.move = function(own, start, end, who, done) {
     P.drawWeek();
     return;
   }
-  P.check(owner, start, end, own.id, function() {
-    P.send({action: 'move', id: own.id, start: from, end: to, allday: allDay, from_user: who ? own.ownerId : 0, to_user: who}, url, function() {
+  // Other people : the interventions change them all at once ; the same ones, the calendar moves the event
+  const send = function(fields, then) {
+    P.send($.extend({action: 'move', id: own.id}, who ? {} : {from_user: 0, to_user: 0}, fields), who ? '' : U.config().urls.event, then);
+  };
+  P.check(people, start, end, own.id, function() {
+    send({start: from, end: to, allday: allDay, users: people.join(',')}, function() {
       P.lit = own.id;
       if (who) {
-        P.setPerson(who);
+        P.setPeople(who);
       }
       if (start < P.day || start >= U.addDays(P.day, P.days())) {
         P.day    = P.firstDay(start);
         P.events = [];
       }
-      P.notice(U.t('planMoved').replace('%WHEN%', P.whenWho(start, end, owner)), function() {
-        P.send({action: 'move', id: own.id, start: own.start, end: own.end, allday: own.allDay ? 1 : 0, from_user: who || 0, to_user: who ? own.ownerId : 0}, url);
+      P.notice(U.t('planMoved').replace('%WHEN%', P.whenWho(start, end, people)), function() {
+        send({start: own.start, end: own.end, allday: own.allDay ? 1 : 0, users: own.people.join(',')});
       });
       if (done) {
         done();
@@ -1612,7 +1737,9 @@ window.dolical.plan.remove = function(id) {
   }
   P.send({action: 'unplace', id: id}, '', function(response) {
     P.notice(U.t('planUnplaced'), function() {
-      P.send({action: 'place', line: response.line, unit: response.unit, piece: response.piece, start: own.start, end: own.end, allday: own.allDay ? 1 : 0, user: own.ownerId});
+      P.send({action: 'place', line: response.line, unit: response.unit, piece: response.piece, start: own.start, end: own.end, allday: own.allDay ? 1 : 0, user: own.ownerId, users: own.people.filter(function(person) {
+        return person !== own.ownerId;
+      }).join(',')});
     });
   });
 };

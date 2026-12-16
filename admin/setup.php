@@ -80,6 +80,7 @@ if ($action == 'update' && $permissionToWrite && dolical_valid_post()) {
     dolibarr_set_const($db, 'DOLICAL_DAY_END_HOUR', $dayEnd, 'integer', 0, '', $conf->entity);
     dolibarr_set_const($db, 'DOLICAL_DEFAULT_DURATION', $duration, 'integer', 0, '', $conf->entity);
     dolibarr_set_const($db, 'DOLICAL_SHOW_WEEKENDS', GETPOSTINT('DOLICAL_SHOW_WEEKENDS') ? 1 : 0, 'integer', 0, '', $conf->entity);
+    dolibarr_set_const($db, 'DOLICAL_MONTH_MAX_EVENTS', min(20, max(1, GETPOSTINT('DOLICAL_MONTH_MAX_EVENTS'))), 'integer', 0, '', $conf->entity);
     dolibarr_set_const($db, 'DOLICAL_HIDE_AUTO_EVENTS', GETPOSTINT('DOLICAL_HIDE_AUTO_EVENTS') ? 1 : 0, 'integer', 0, '', $conf->entity);
     dolibarr_set_const($db, 'DOLICAL_NOTIFY_ORGANIZER', GETPOSTINT('DOLICAL_NOTIFY_ORGANIZER') ? 1 : 0, 'integer', 0, '', $conf->entity);
     dolibarr_set_const($db, 'DOLICAL_AUTO_REMIND', GETPOSTINT('DOLICAL_AUTO_REMIND') ? 1 : 0, 'integer', 0, '', $conf->entity);
@@ -91,13 +92,10 @@ if ($action == 'update' && $permissionToWrite && dolical_valid_post()) {
     if (in_array($timezone, timezone_identifiers_list(), true)) {
         dolibarr_set_const($db, 'DOLICAL_TIMEZONE', $timezone, 'chaine', 0, '', $conf->entity);
     }
-    // The interventions planned from the proposals : the tags of their services, the oldest proposals, the length of a block
-    if (GETPOSTISSET('DOLICAL_INTERVENTION_DURATION')) {
+    // The interventions planned from the proposals : the oldest proposals listed
+    if (GETPOSTISSET('DOLICAL_INTERVENTION_FROM')) {
         $dateFrom = GETPOST('DOLICAL_INTERVENTION_FROM', 'alphanohtml');
-        $tagIds   = array_values(array_unique(array_filter(array_map('intval', GETPOST('DOLICAL_INTERVENTION_TAGS', 'array:int')))));
-        dolibarr_set_const($db, 'DOLICAL_INTERVENTION_TAGS', implode(',', $tagIds), 'chaine', 0, '', $conf->entity);
         dolibarr_set_const($db, 'DOLICAL_INTERVENTION_FROM', preg_match('/^\d{4}-\d{2}-\d{2}$/', $dateFrom) ? $dateFrom : '', 'chaine', 0, '', $conf->entity);
-        dolibarr_set_const($db, 'DOLICAL_INTERVENTION_DURATION', min(1440, max(15, GETPOSTINT('DOLICAL_INTERVENTION_DURATION'))), 'integer', 0, '', $conf->entity);
     }
     // Hidden constant of the Agenda module, not of DoliCal (the page says so) : the elements linked from the calendar
     // also show on the native card of every event
@@ -114,16 +112,8 @@ if ($action == 'update' && $permissionToWrite && dolical_valid_post()) {
 
 $title = $langs->trans('ModuleSetup', 'DoliCal');
 
-// The tags of the services, to choose the ones that are planned from the proposals
-$interventionTags = [];
-if (isModEnabled('propal') && isModEnabled('category') && isModEnabled('service')) {
-    $sql  = 'SELECT DISTINCT c.rowid, c.label FROM ' . MAIN_DB_PREFIX . 'categorie as c';
-    $sql .= ' WHERE c.type = 0 AND c.entity IN (' . getEntity('category') . ') ORDER BY c.label';
-    $resql = $db->query($sql);
-    while ($resql && ($obj = $db->fetch_object($resql))) {
-        $interventionTags[(int) $obj->rowid] = $obj->label;
-    }
-}
+// The interventions are planned from the services of the proposals
+$interventionsShown = isModEnabled('propal') && isModEnabled('service');
 
 // The phones synchronizing now : closing CalDAV by mistake would cut them all at once, asked first
 $caldavSynced = getDolGlobalInt('DOLICAL_CALDAV') ? dolical_caldav_synced_users_count() : 0;

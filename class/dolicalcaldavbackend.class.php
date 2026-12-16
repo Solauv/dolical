@@ -191,14 +191,16 @@ class DoliCalCalDavBackend extends \Sabre\CalDAV\Backend\AbstractBackend
     }
 
     /**
-     * Tag of an agenda : changes as soon as one of its objects does
+     * Tag of an agenda : changes as soon as one of its objects does, or is served under another name
      *
      * @param  int    $calendarId Agenda
      * @return string
      */
     private function ctag($calendarId): string
     {
-        return md5(implode(',', array_column($this->objects($calendarId), 'etag')));
+        $objects = $this->objects($calendarId);
+
+        return md5(implode(',', array_keys($objects)) . '|' . implode(',', array_column($objects, 'etag')));
     }
 
     /**
@@ -372,7 +374,8 @@ class DoliCalCalDavBackend extends \Sabre\CalDAV\Backend\AbstractBackend
             throw new \Sabre\DAV\Exception\Forbidden('Not allowed to create events');
         }
         // dolical-<id>.ics names the events made in Dolibarr, and a "|" would cut the reference stored in ref_ext
-        if (preg_match('/^dolical-\d+\.ics$/', (string) $objectUri) || preg_match('/[|\x00-\x1F\x7F]/', (string) $objectUri)) {
+        $reserved = (bool) preg_match('/^dolical-\d+\.ics$/', (string) $objectUri);
+        if (preg_match('/[|\x00-\x1F\x7F]/', (string) $objectUri) || ($reserved && (int) $calendarId < 0)) {
             throw new \Sabre\DAV\Exception\Forbidden('Reserved file name');
         }
         if ((int) $calendarId < 0) {
@@ -400,11 +403,20 @@ class DoliCalCalDavBackend extends \Sabre\CalDAV\Backend\AbstractBackend
         // phone, which removes it there next. The person of this agenda takes part in it instead of a copy, the
         // documents, links and report stay with it
         $known = dolical_caldav_known_event($this->user, $read['uid']);
+        $name  = $known !== null ? dolical_caldav_uri((int) $known->id, (string) $known->ref_ext) : '';
+        // The name of an event made in Dolibarr comes back with that event only : moved from another agenda as it is
+        if ($reserved && $objectUri !== $name) {
+            throw new \Sabre\DAV\Exception\Forbidden('Reserved file name');
+        }
         if ($known !== null) {
             if (dolical_caldav_join($this->user, $known, $agendaId) <= 0) {
                 throw new \Sabre\DAV\Exception('The event could not be saved');
             }
             dolical_caldav_remember_move($this->user, (int) $known->id, $agendaId);
+            // The phone reads the event back under the name it gave it, or it takes it out of the agenda : the one
+            // of the event in Dolibarr when it gave another one (a new name for a move, or the copy that another
+            // calendar of the phone had from an invitation or from a file imported)
+            dolical_caldav_set_name($this->user, $agendaId, (int) $known->id, $objectUri === $name ? '' : (string) $objectUri);
             $this->cache = [];
             // What the phone changed on the way (time, title...), against the event as this agenda now shows it
             $served = $this->servedData($calendarId, (int) $known->id);
@@ -494,12 +506,14 @@ class DoliCalCalDavBackend extends \Sabre\CalDAV\Backend\AbstractBackend
         // Put in another agenda just before : the phone moved it, the person (or the team agenda) of this agenda only
         // leaves it
         $leaverId = $this->agendaKey($calendarId);
-        $movedTo  = ($this->teamOf($calendarId) > 0 || (int) $calendarId > 0) ? dolical_caldav_moved_to($this->user, (int) $event->id) : 0;
+        $isAgenda = $this->teamOf($calendarId) > 0 || (int) $calendarId > 0;
+        $movedTo  = $isAgenda ? dolical_caldav_moved_to($this->user, (int) $event->id) : 0;
         if ($movedTo !== 0 && $movedTo !== $leaverId) {
             if (dolical_caldav_leave($this->user, $event, $leaverId, $movedTo) <= 0) {
                 throw new \Sabre\DAV\Exception('The event could not be moved');
             }
             dolical_caldav_remember_move($this->user, (int) $event->id, 0);
+            dolical_caldav_set_name($this->user, $leaverId, (int) $event->id, '');
             $this->cache = [];
 
             return;
@@ -511,6 +525,9 @@ class DoliCalCalDavBackend extends \Sabre\CalDAV\Backend\AbstractBackend
         }
         if (!dolical_caldav_delete($this->user, $event)) {
             throw new \Sabre\DAV\Exception('The event could not be deleted');
+        }
+        if ($isAgenda) {
+            dolical_caldav_set_name($this->user, $leaverId, (int) $event->id, '');
         }
         $this->cache = [];
     }

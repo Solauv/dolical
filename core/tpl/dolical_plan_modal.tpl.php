@@ -32,11 +32,11 @@
                 <span class="dolical-plan__customer"></span>
                 <span class="dolical-plan__ref"></span>
             </div>
-            <?php // Whose agenda it is comes first : it is where the blocks go ?>
+            <?php // Who carries out the blocks comes first : one person or several at once, they go in their agendas ?>
             <?php if ($calendarConfig['planForOthers'] && count($calendarConfig['users']) > 1) : ?>
                 <div class="dolical-plan__who">
                     <label for="dolical-plan-person"><i class="dolical-plan__swatch"></i><span><?php echo $langs->trans('DoliCalPlanFor'); ?></span></label>
-                    <select class="dolical-select dolical-plan__person" id="dolical-plan-person">
+                    <select class="dolical-select dolical-plan__person" id="dolical-plan-person" multiple data-placeholder="<?php echo dol_escape_htmltag($langs->trans('DoliCalPlanAddPerson')); ?>">
                         <?php foreach ($calendarConfig['users'] as $person) : ?>
                             <option value="<?php echo (int) $person['id']; ?>"><?php echo dol_escape_htmltag($person['name']); ?></option>
                         <?php endforeach; ?>
@@ -80,7 +80,7 @@
                 <label class="dolical-plan__cardtime"><span><?php echo $langs->trans('Hour'); ?></span><input type="time" step="900" data-card-field="time"></label>
                 <?php if ($calendarConfig['planForOthers'] && count($calendarConfig['users']) > 1) : ?>
                     <label class="dolical-plan__cardwho"><span><?php echo $langs->trans('DoliCalPlanFor'); ?></span>
-                        <select data-card-field="person">
+                        <select data-card-field="person" multiple data-placeholder="<?php echo dol_escape_htmltag($langs->trans('DoliCalPlanAddPerson')); ?>">
                             <?php foreach ($calendarConfig['users'] as $person) : ?>
                                 <option value="<?php echo (int) $person['id']; ?>"><?php echo dol_escape_htmltag($person['name']); ?></option>
                             <?php endforeach; ?>

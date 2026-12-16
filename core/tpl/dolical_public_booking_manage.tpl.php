@@ -70,6 +70,7 @@
             <?php if ($isPast) : ?>
                 <p class="dolical-public-card__muted"><?php echo $langs->trans('DoliCalBookingPast'); ?></p>
             <?php elseif (GETPOSTINT('confirmcancel')) : ?>
+                <?php // csrf-exempt: public page, booking.php defines NOCSRFCHECK ?>
                 <form method="POST" action="<?php echo dol_escape_htmltag($_SERVER['PHP_SELF']); ?>" class="dolical-booking-cancel">
                     <input type="hidden" name="action" value="cancel">
                     <input type="hidden" name="entity" value="<?php echo (int) $conf->entity; ?>">

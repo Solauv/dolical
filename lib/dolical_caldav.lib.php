@@ -46,6 +46,11 @@ const DOLICAL_CALDAV_MAX_STEPS = 10000;
 const DOLICAL_CALDAV_MOVE_WINDOW = 900;
 
 /**
+ * Names a person keeps at most for the events his phone filed under a name of its own (dolical_caldav_set_name())
+ */
+const DOLICAL_CALDAV_MAX_NAMES = 300;
+
+/**
  * Whether the synchronization is open : closed until an administrator opens it in the setup of DoliCal
  *
  * @return bool
@@ -525,6 +530,52 @@ function dolical_caldav_uri(int $id, string $refExt): string
 }
 
 /**
+ * Names the phone of a person gave to events Dolibarr already had, when it put them in one of his agendas : an event
+ * moved from another agenda, or from another calendar of the phone that had it from Dolibarr (an invitation, a file
+ * imported). The phone reads the event back under that name, or it removes it from the agenda
+ *
+ * @param  User  $user Person synchronizing
+ * @return array       ['<agenda>:<event>' => name], the agenda being the person (> 0) or the key of a team agenda (< 0)
+ */
+function dolical_caldav_names(User $user): array
+{
+    $names = json_decode((string) ($user->conf->DOLICAL_CALDAV_NAMES ?? ''), true);
+
+    return is_array($names) ? array_filter($names, 'is_string') : [];
+}
+
+/**
+ * Remember, or forget, the name the phone of a person gave to an event in one of his agendas
+ *
+ * @param  User   $user     Person synchronizing
+ * @param  int    $agendaId Person whose agenda it is, or key of a team agenda (negative)
+ * @param  int    $eventId  Event
+ * @param  string $name     Name of its file in that agenda, '' to forget it
+ * @return void
+ */
+function dolical_caldav_set_name(User $user, int $agendaId, int $eventId, string $name): void
+{
+    global $conf, $db;
+
+    $names = dolical_caldav_names($user);
+    $key   = $agendaId . ':' . $eventId;
+    if (($names[$key] ?? '') === $name) {
+        return;
+    }
+    // The last one given comes last : the oldest leave first
+    unset($names[$key]);
+    if ($name !== '') {
+        $names[$key] = $name;
+    }
+    $value = empty($names) ? '' : json_encode(array_slice($names, -DOLICAL_CALDAV_MAX_NAMES, null, true));
+
+    require_once DOL_DOCUMENT_ROOT . '/core/lib/functions2.lib.php';
+    if (dol_set_user_param($db, $conf, $user, ['DOLICAL_CALDAV_NAMES' => $value]) > 0) {
+        $user->conf->DOLICAL_CALDAV_NAMES = $value;
+    }
+}
+
+/**
  * Description of an event for the phone : its own, then its report under a line the way back recognizes
  *
  * @param  string $note   Description of the event, HTML or text
@@ -659,6 +710,7 @@ function dolical_caldav_objects(User $user, int $calendarUserId): array
 
     $owners  = [];
     $objects = [];
+    $names   = dolical_caldav_names($user);
     foreach ($rows as $id => $row) {
         $ownerId = (int) $row->fk_user_action;
         if ($ownerId > 0 && !isset($owners[$ownerId])) {
@@ -666,7 +718,8 @@ function dolical_caldav_objects(User $user, int $calendarUserId): array
             $owners[$ownerId] = $owner->fetch($ownerId) > 0 ? ['name' => $owner->getFullName($langs), 'email' => (string) $owner->email] : ['name' => '', 'email' => ''];
         }
         $data = dolical_caldav_vcalendar($row, $people[$id] ?? [], $owners[$ownerId] ?? ['name' => '', 'email' => ''], array_keys($alarms[$id] ?? []), $texts[$id] ?? '', $visios[$id] ?? '');
-        $uri  = dolical_caldav_uri($id, (string) $row->ref_ext);
+        // Under the name the phone of the person gave it in this agenda, if it gave one
+        $uri  = $names[$calendarUserId . ':' . $id] ?? dolical_caldav_uri($id, (string) $row->ref_ext);
 
         $objects[$uri] = [
             'id'           => $id,

@@ -2,8 +2,54 @@
 
 ## Non publié
 
-- Réglages, section Agenda : une option masque le bouton « Planifier dans l'agenda » des fiches (tiers, contact,
-  projet, documents). Il reste affiché par défaut.
+- Réglages, section Agenda : une option masque le bouton « Créer un événement » des fiches (tiers, contact, projet,
+  documents). Il reste affiché par défaut.
+- Calendrier : déplacer un événement (en le glissant, ou en changeant sa date dans le formulaire) alors que des invités
+  ont répondu ou reçu l'invitation ouvre une fenêtre qui les liste avec leur réponse. « Déplacer et prévenir » leur envoie
+  la nouvelle date : leur réponse repasse en attente, ils acceptent ou refusent à nouveau. « Déplacer sans prévenir » garde
+  leur réponse, « Annuler » remet l'événement à sa place.
+- Calendrier : glisser un événement effaçait la réponse des contacts invités. Elle est gardée.
+- Séries : la réponse à une date déplacée seule ne change plus la réponse aux autres dates de la série.
+- Prise de rendez-vous : chaque type de rendez-vous peut avoir un texte de détail, en plus de la présentation du haut de
+  la page. Il s'écrit sous le nom du type dans « Ma page de prise de rendez-vous », s'affiche dans son bouton, puis en
+  haut de la page de ses créneaux. Il se met en forme dans le même éditeur que la présentation (gras, couleurs, listes,
+  liens) ; dans le bouton, un lien devient du texte, il se clique sur la page.
+- Fiche d'un devis : les boutons « Planifier l'intervention » et « Autre événement » quittent la barre d'actions. Une
+  intervention se planifie depuis le bouton de sa ligne de service, qui indique aussi ce qui est déjà planifié.
+- Fiches des documents, tiers, projets et contacts : le bouton « Planifier dans l'agenda » devient « Créer un
+  événement », sans icône comme les autres boutons de la barre, avec une infobulle qui dit ce qu'il ouvre.
+- Temps : le compte-rendu d'un rendez-vous pointe aussi son temps, pour chaque personne, en temps passé natif sur le
+  projet du rendez-vous. Sans projet, il va sur le projet « Suivi commercial » du tiers, créé au premier besoin. Le
+  temps suit le rendez-vous quand il est déplacé, allongé ou supprimé, et ne bouge plus une fois facturé.
+- Temps et argent : nouvelle page qui compare, par tiers et par projet, le temps passé, le temps vendu et le montant
+  facturé, et liste les rendez-vous terminés à pointer. **Réactiver le module** pour créer la table et le menu.
+- Compte-rendu : un clic à côté de la fenêtre la ferme. Si quelque chose a été saisi, elle demande d'abord s'il faut le
+  perdre. Un compte-rendu vidé puis enregistré s'efface, au lieu d'afficher « Erreur ».
+- Cases à cocher : la coche est blanche sur le bleu du module, sans contour gris après un clic. Le navigateur la
+  dessinait en noir.
+- Interventions : une intervention se planifie pour plusieurs personnes à la fois. Le champ « Intervenants » de la
+  fenêtre en prend autant qu'il faut ; le bloc posé devient un seul événement dans l'agenda de chacun et compte pour un
+  bloc de la ligne. La semaine montre leurs agendas ensemble, chaque événement au nom et à la couleur de sa personne, et
+  un créneau où l'un d'eux est pris demande confirmation. La fiche d'un bloc posé change ses intervenants ; « Annuler »
+  et « Retirer du calendrier » les gardent.
+- Interventions : le bouton « Planifier l'intervention » est sur toutes les lignes de service dont la fiche indique une
+  durée (en minutes, heures ou jours), sans tag à choisir. Les réglages « Services à planifier » et « Durée par
+  défaut » disparaissent : un service sans durée n'est plus planifié, ses interventions déjà posées restent dans le
+  calendrier.
+- Interventions : « Planifier l'intervention » et « À planifier » marchent de nouveau en Dolibarr 24. Cette version
+  demande le jeton de sécurité pour toute action, lecture comprise : la fenêtre ne s'ouvrait pas, et l'avertissement
+  « créneau déjà pris » ne s'affichait pas.
+- Calendrier : réglage « Événements par jour dans la vue Mois » (3 par défaut, de 1 à 20). Les suivants restent
+  regroupés sous « N de plus », qui ouvre la journée ; une case plus remplie s'agrandit.
+- Synchronisation : un événement mis dans un agenda DoliCal depuis l'iPhone ne disparaît plus quand Dolibarr le
+  connaît déjà (déplacé depuis un autre agenda DoliCal, ou venu d'une invitation DoliCal ou d'un fichier importé dans
+  un autre calendrier du téléphone). Le serveur le servait sous son nom de fichier Dolibarr au lieu de celui que le
+  téléphone lui avait donné : le téléphone ne le retrouvait pas et le retirait. Déplacer d'un agenda à l'autre (MOVE)
+  un événement créé dans Dolibarr n'est plus refusé (« Reserved file name »). À la mise à jour, chaque téléphone relit
+  une fois la liste de ses agendas, sans retélécharger les événements.
+- Calendrier : la carte d'un événement ne sort plus en bas de la fenêtre quand elle grandit après son ouverture
+  (« Afficher plus » d'une longue description, image chargée, partie d'un autre module). Elle remonte pour rester
+  entière à l'écran, et sa description défile ; le pied de la carte et le bouton « Modifier » restent visibles.
 - Synchronisation : les événements sans durée (note ou e-mail consigné sur un document, signature, relance) ne partent
   plus sur les téléphones, comme les événements automatiques. Ils s'y affichaient en lignes d'une minute alors que le
   calendrier les masquait déjà. Ceux créés sur le téléphone, importés ou dans une série restent.

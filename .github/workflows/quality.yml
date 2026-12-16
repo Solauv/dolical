@@ -1,0 +1,52 @@
+---
+name: Quality
+
+on:
+    push:
+        branches:
+            - main
+            - develop
+    pull_request:
+        branches:
+            - main
+            - develop
+    workflow_dispatch:
+
+permissions:
+    contents: read
+
+concurrency:
+    group: quality-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+    cancel-in-progress: true
+
+jobs:
+    # Dolibarr 24 answers 403 to every POST form, and to almost every address carrying an action, sent
+    # without a CSRF token. Nothing reaches the PHP log: the omission only shows up when someone clicks.
+    # The check lives in Saturne. On a public page, or when the token is added elsewhere, write
+    # "csrf-exempt: <reason>" on the line or just above it: the reason is mandatory.
+    csrf-token:
+        name: CSRF token
+        runs-on: ubuntu-latest
+
+        steps:
+            - name: Checkout dolical
+              uses: actions/checkout@v7
+              with:
+                  path: dolical
+
+            - name: Checkout Saturne
+              uses: actions/checkout@v7
+              with:
+                  repository: Evarisk/Saturne
+                  ref: develop
+                  path: saturne
+                  sparse-checkout: dev/ci
+
+            - uses: shivammathur/setup-php@v2
+              with:
+                  php-version: '8.1'
+                  coverage: none
+
+            - name: CSRF token
+              working-directory: dolical
+              run: php ../saturne/dev/ci/csrf-token.php --module=.

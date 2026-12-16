@@ -102,14 +102,19 @@ function dolical_invitation_secret(): string
  * @param  string     $kind     'u' or 'c'
  * @param  int        $personId Id of the user or of the contact
  * @param  bool       $ics      Link to the iCalendar file instead of the page
+ * @param  int        $oneDate  One date of a series, answered alone : the start it had in the series. 0 for the series
  * @return string               Absolute URL
  */
-function dolical_invitation_url(ActionComm $event, string $kind, int $personId, bool $ics = false): string
+function dolical_invitation_url(ActionComm $event, string $kind, int $personId, bool $ics = false, int $oneDate = 0): string
 {
     global $conf;
 
     $entity = (int) (!empty($event->entity) ? $event->entity : $conf->entity);
     $params = ['e' => (int) $event->id, 'k' => $kind, 'p' => $personId, 'entity' => $entity, 's' => dolical_invitation_signature($entity, (int) $event->id, $kind, $personId)];
+    // Not signed : it only makes the answer of the person count for fewer dates
+    if ($oneDate > 0) {
+        $params['d'] = $oneDate;
+    }
     if ($ics) {
         $params['ics'] = 1;
     }
@@ -279,6 +284,146 @@ function dolical_invited_only(array $recipients, array $history): array
     return array_values(array_filter($recipients, function ($recipient) use ($history) {
         return isset($history[dol_strtolower($recipient['email'])]);
     }));
+}
+
+/**
+ * Whether new dates really change when the event takes place : whole days compared as days, hours to the minute, the
+ * inputs of the form give no second
+ *
+ * @param  ActionComm $event  Event, with its present dates
+ * @param  int        $start  New start
+ * @param  int        $end    New end
+ * @param  bool       $allDay Whether it now lasts all day
+ * @return bool
+ */
+function dolical_date_changes(ActionComm $event, int $start, int $end, bool $allDay): bool
+{
+    if ($allDay !== !empty($event->fulldayevent)) {
+        return true;
+    }
+    $format = $allDay ? '%Y%m%d' : '%Y%m%d%H%M';
+    $before = [(int) $event->datep, (int) ($event->datef ?: $event->datep)];
+    foreach ([$start, max($start, $end)] as $index => $date) {
+        if (dolical_print_date($date, $format) !== dolical_print_date($before[$index], $format)) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+/**
+ * The people counting on the date of an event : the ones who answered, and the ones invited by email who have not yet.
+ * Neither the organizer, nor the user who changes the date
+ *
+ * @param  ActionComm $event Event, resources loaded
+ * @param  User       $user  Current user
+ * @return array             ['u12' => ['kind', 'id', 'name', 'status', 'reachable' => has an address, 'booked' => took
+ *                           this appointment online]]
+ */
+function dolical_date_guests(ActionComm $event, User $user): array
+{
+    require_once __DIR__ . '/dolical_booking.lib.php';
+
+    $history   = dolical_invitation_history($event);
+    $isBooking = dolical_booking_is_booking($event);
+    $guests    = [];
+    foreach (dolical_get_event_participants($event)['people'] as $person) {
+        $kind = $person['kind'] === 'user' ? 'u' : 'c';
+        if ($person['owner'] || ($kind === 'u' && $person['id'] === (int) $user->id)) {
+            continue;
+        }
+        if ((int) $person['status'] === 0 && !isset($history[dol_strtolower($person['email'])])) {
+            continue;
+        }
+        $guests[$kind . $person['id']] = [
+            'kind'      => $kind,
+            'id'        => (int) $person['id'],
+            'name'      => $person['name'],
+            'status'    => (int) $person['status'],
+            'reachable' => $person['email'] !== '' && isValidEmail($person['email']),
+            'booked'    => $isBooking && $kind === 'c',
+        ];
+    }
+
+    return $guests;
+}
+
+/**
+ * The same people for the window that asks whether to tell them (js : util.askGuests) : no address goes to the browser
+ *
+ * @param  array $guests From dolical_date_guests()
+ * @return array         [['name', 'state' => accepted|tentative|declined|pending, 'label', 'reachable']]
+ */
+function dolical_date_guests_view(array $guests): array
+{
+    global $langs;
+
+    $answers = [1 => ['accepted', 'DoliCalAnswerAccepted'], 2 => ['tentative', 'DoliCalAnswerTentative'], -1 => ['declined', 'DoliCalAnswerDeclined'], 0 => ['pending', 'DoliCalAnswerPending']];
+
+    return array_values(array_map(function ($guest) use ($answers, $langs) {
+        [$state, $labelKey] = $answers[$guest['status']] ?? $answers[0];
+        $label              = $langs->transnoentities($guest['booked'] ? 'DoliCalMoveGuestsBooked' : $labelKey);
+        if (!$guest['reachable']) {
+            $label .= ', ' . $langs->transnoentities('DoliCalNoEmail');
+        }
+        return ['name' => $guest['name'], 'state' => $state, 'label' => $label, 'reachable' => $guest['reachable']];
+    }, $guests));
+}
+
+/**
+ * The answers given for another date : back to « waiting », each one answers again. The customer of an appointment
+ * booked online keeps his : his page offers to cancel the appointment, not to accept it
+ *
+ * @param  array $guests   From dolical_date_guests()
+ * @param  int[] $eventIds Events whose date changed
+ * @return bool
+ */
+function dolical_reset_answers(array $guests, array $eventIds): bool
+{
+    global $db;
+
+    $done = true;
+    foreach (['u' => 'user', 'c' => 'socpeople'] as $kind => $type) {
+        $ids = array_column(array_filter($guests, function ($guest) use ($kind) {
+            return $guest['kind'] === $kind && !$guest['booked'];
+        }), 'id');
+        if (empty($ids) || empty($eventIds)) {
+            continue;
+        }
+        $sql  = 'UPDATE ' . MAIN_DB_PREFIX . "actioncomm_resources SET answer_status = 0 WHERE element_type = '" . $type . "'";
+        $sql .= ' AND fk_element IN (' . $db->sanitize(implode(',', $ids)) . ') AND fk_actioncomm IN (' . $db->sanitize(implode(',', $eventIds)) . ')';
+        $done = $db->query($sql) && $done;
+    }
+
+    return $done;
+}
+
+/**
+ * Whether a person has already answered for other dates to come of the series of an event
+ *
+ * @param  ActionComm $event    Event
+ * @param  string     $kind     'u' or 'c'
+ * @param  int        $personId Id of the user or of the contact
+ * @return bool
+ */
+function dolical_answered_other_dates(ActionComm $event, string $kind, int $personId): bool
+{
+    global $db;
+
+    $now   = dol_now();
+    $dates = array_diff(array_keys(array_filter(dolical_series_occurrences($event), function ($start) use ($now) {
+        return $start >= $now;
+    })), [(int) $event->id]);
+    if (empty($dates)) {
+        return false;
+    }
+    $sql   = 'SELECT COUNT(*) as nb FROM ' . MAIN_DB_PREFIX . "actioncomm_resources WHERE element_type = '" . ($kind === 'u' ? 'user' : 'socpeople') . "'";
+    $sql  .= ' AND fk_element = ' . ((int) $personId) . ' AND answer_status <> 0 AND fk_actioncomm IN (' . $db->sanitize(implode(',', $dates)) . ')';
+    $resql = $db->query($sql);
+    $obj   = $resql ? $db->fetch_object($resql) : null;
+
+    return $obj && (int) $obj->nb > 0;
 }
 
 /**
@@ -1032,8 +1177,13 @@ function dolical_send_invitations(ActionComm $event, User $sender, array $recipi
         $url = '';
         $icsUrl = '';
         if ($settings['answer']) {
-            $url    = $forCustomer ? dolical_booking_manage_url($event, (int) $recipient['id']) : dolical_invitation_url($event, $recipient['kind'], (int) $recipient['id']);
-            $icsUrl = $forCustomer ? dolical_booking_manage_url($event, (int) $recipient['id'], ['ics' => 1]) : dolical_invitation_url($event, $recipient['kind'], (int) $recipient['id'], true);
+            // One date of a series changed, or the only one left to answer : the answer is for it, the others keep theirs
+            $oneDate = (int) ($options['recurrenceId'] ?? 0);
+            if ($mode === 'reminder' && !empty($event->recurid) && dolical_answered_other_dates($event, $recipient['kind'], (int) $recipient['id'])) {
+                $oneDate = (int) $event->datep;
+            }
+            $url    = $forCustomer ? dolical_booking_manage_url($event, (int) $recipient['id']) : dolical_invitation_url($event, $recipient['kind'], (int) $recipient['id'], false, $oneDate);
+            $icsUrl = $forCustomer ? dolical_booking_manage_url($event, (int) $recipient['id'], ['ics' => 1]) : dolical_invitation_url($event, $recipient['kind'], (int) $recipient['id'], true, $oneDate);
         }
 
         $substitutions = array_merge(getCommonSubstitutionArray($langs, 0, null, $event), [
@@ -1061,13 +1211,17 @@ function dolical_send_invitations(ActionComm $event, User $sender, array $recipi
             $rows[] = [$langs->transnoentities('Phone'), dolical_booking_text('DOLICAL_BOOKING_PHONE', $ownerId)];
         }
 
-        if ($template !== null) {
+        // The customer of an appointment booked online has nothing to accept, he cancels it when it no longer suits : the
+        // template of a change asks to confirm, he gets the mail of DoliCal
+        $customerUpdate = $forCustomer && $mode === 'update';
+        if ($template !== null && !$customerUpdate) {
             [$subject, $html] = dolical_template_mail($template, $substitutions, $langs, dolical_mail_details_block($rows));
         } else {
             $subject = $langs->transnoentities($visioOnly ? 'DoliCalMailVisioSubject' : $settings['subject'], $mailLabel);
+            $intro   = $customerUpdate ? 'DoliCalMailUpdateBookingIntro' : $settings['intro'];
             $html    = dolical_mail_html([
                 'title'     => $mailLabel,
-                'intro'     => $langs->transnoentities($visioOnly ? 'DoliCalMailVisioIntro' : $settings['intro'], $recipient['name'], $organizerName),
+                'intro'     => $langs->transnoentities($visioOnly ? 'DoliCalMailVisioIntro' : $intro, $recipient['name'], $organizerName),
                 'rows'      => $rows,
                 'button'    => $settings['answer'] ? [$url, $langs->transnoentities($forCustomer ? 'DoliCalBookingManage' : 'DoliCalMailAnswerButton')] : [],
                 'secondary' => $settings['answer'] ? [$icsUrl, $langs->transnoentities('DoliCalAddToCalendar')] : [],
@@ -1310,9 +1464,10 @@ function dolical_is_participant(ActionComm $event, string $kind, int $personId):
  * @param  int        $status   1 accepted, 2 maybe, -1 declined
  * @param  string     $name     Name of the person
  * @param  string     $email    Address of the person : the trace keeps it, to tell the organizer once in a while
+ * @param  bool       $oneDate  The answer is for this date of the series alone
  * @return bool
  */
-function dolical_record_answer(ActionComm $event, string $kind, int $personId, int $status, string $name, string $email = ''): bool
+function dolical_record_answer(ActionComm $event, string $kind, int $personId, int $status, string $name, string $email = '', bool $oneDate = false): bool
 {
     global $conf, $db, $langs;
 
@@ -1340,7 +1495,7 @@ function dolical_record_answer(ActionComm $event, string $kind, int $personId, i
     }
 
     // The invitation of a series is answered once for all its dates to come
-    if (!empty($event->recurid)) {
+    if (!empty($event->recurid) && !$oneDate) {
         $from  = min((int) $event->datep, dol_now());
         $dates = array_keys(array_filter(dolical_series_occurrences($event), function ($start) use ($from) {
             return $start >= $from;

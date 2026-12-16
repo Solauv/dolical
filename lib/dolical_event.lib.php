@@ -1057,6 +1057,9 @@ function dolical_get_event_card(ActionComm $event, User $user): array
     $card['report']     = dolical_get_report($event);
     $card['reportDue']  = dolical_report_due($event, $user);
     $card['canReport']  = dolical_can_report($user, $event);
+    // Its time on the projects, once it is over
+    require_once __DIR__ . '/dolical_time.lib.php';
+    $card['time'] = dolical_time_card($event, $user);
     // A slot offered with others : the ones kept are confirmed from the card, the others are removed
     $card['toConfirm'] = dolical_get_tentative($event) !== '';
     $card['slots']     = [];
@@ -1410,6 +1413,29 @@ function dolical_can_link_event(ActionComm $event, int $socid, int $projectId, U
 }
 
 /**
+ * Write back the answers of the contacts of an event just updated : ActionComm::update() writes the contacts again
+ * without them, the answers of the users alone are kept
+ *
+ * @param  ActionComm $event Event updated, its contacts as they were loaded
+ * @return bool
+ */
+function dolical_restore_contact_answers(ActionComm $event): bool
+{
+    global $db;
+
+    $done = true;
+    foreach ($event->socpeopleassigned as $contactId => $contact) {
+        if (is_array($contact) && !empty($contact['answer_status'])) {
+            $sql  = 'UPDATE ' . MAIN_DB_PREFIX . 'actioncomm_resources SET answer_status = ' . ((int) $contact['answer_status']);
+            $sql .= ' WHERE fk_actioncomm = ' . ((int) $event->id) . " AND element_type = 'socpeople' AND fk_element = " . ((int) $contactId);
+            $done = $db->query($sql) && $done;
+        }
+    }
+
+    return $done;
+}
+
+/**
  * Create or update an event from the form of the calendar, with its people and its linked elements
  *
  * @param  ActionComm $event Event, new or loaded with its resources
@@ -1598,14 +1624,7 @@ function dolical_save_event(ActionComm $event, array $data, User $user): int
         $error += dolical_set_event_agenda((int) $event->id, $agendaId) > 0 ? 0 : 1;
     }
 
-    // ActionComm::update() writes the contacts back without their answer
-    foreach ($event->socpeopleassigned as $contactId => $contact) {
-        if (!empty($contact['answer_status'])) {
-            $sql    = 'UPDATE ' . MAIN_DB_PREFIX . 'actioncomm_resources SET answer_status = ' . ((int) $contact['answer_status']);
-            $sql   .= ' WHERE fk_actioncomm = ' . ((int) $event->id) . " AND element_type = 'socpeople' AND fk_element = " . ((int) $contactId);
-            $error += $db->query($sql) ? 0 : 1;
-        }
-    }
+    $error += dolical_restore_contact_answers($event) ? 0 : 1;
 
     foreach ($existing as $key => $link) {
         if (!$link['primary'] && !isset($wanted[$key]) && isset($types[$link['element']])) {
@@ -1717,6 +1736,9 @@ function dolical_move_event(ActionComm $event, int $start, int $end, bool $allDa
     if ($result > 0 && $newAgenda !== $agendaId && dolical_set_event_agenda((int) $event->id, $newAgenda) <= 0) {
         $result = -1;
     }
+    if ($result > 0 && !dolical_restore_contact_answers($event)) {
+        $result = -1;
+    }
     if ($result > 0) {
         $db->commit();
     } else {
@@ -1778,6 +1800,7 @@ function dolical_calendar_config(User $user, array $calendarUsers, array $calend
         'dayStart'        => min(23, max(0, getDolGlobalInt('DOLICAL_DAY_START_HOUR', 8))),
         'dayEnd'          => min(24, max(1, getDolGlobalInt('DOLICAL_DAY_END_HOUR', 19))),
         'showWeekends'    => getDolGlobalInt('DOLICAL_SHOW_WEEKENDS', 1),
+        'monthMaxEvents'  => min(20, max(1, getDolGlobalInt('DOLICAL_MONTH_MAX_EVENTS', 3))),
         'hideAuto'        => getDolGlobalInt('DOLICAL_HIDE_AUTO_EVENTS', 1),
         'defaultDuration' => max(5, getDolGlobalInt('DOLICAL_DEFAULT_DURATION', 60)),
         'locale'          => str_replace('_', '-', $langs->defaultlang),
@@ -1876,11 +1899,23 @@ function dolical_calendar_config(User $user, array $calendarUsers, array $calend
             'occurrencesCreated'   => $langs->transnoentities('DoliCalOccurrencesCreated', '%COUNT%'),
             'occurrencesTruncated' => $langs->transnoentities('DoliCalOccurrencesTruncated', '%COUNT%'),
             'movedOccurrence'      => $langs->transnoentities('DoliCalMovedOccurrence'),
+            // The date changes while people answered for the other one (js : util.askGuests)
+            'moveGuestsTitle'      => $langs->transnoentities('DoliCalMoveGuestsTitle'),
+            'moveGuestsText'       => $langs->transnoentities('DoliCalMoveGuestsText'),
+            'moveGuestsTitleSent'  => $langs->transnoentities('DoliCalMoveGuestsTitleSent'),
+            'moveGuestsTextSent'   => $langs->transnoentities('DoliCalMoveGuestsTextSent'),
+            'moveGuestsNoEmail'    => $langs->transnoentities('DoliCalMoveGuestsNoEmail'),
+            'moveGuestsSend'       => $langs->transnoentities('DoliCalMoveGuestsSend'),
+            'moveGuestsSilent'     => $langs->transnoentities('DoliCalMoveGuestsSilent'),
+            'moveGuestsAnyway'     => $langs->transnoentities('DoliCalMoveGuestsAnyway'),
             'deletedOccurrences'   => $langs->transnoentities('DoliCalDeletedOccurrences', '%COUNT%'),
             'untilInvalid'         => $langs->transnoentities('DoliCalRepeatUntilInvalid'),
             // Reminders and reports
             'notifBlocked'         => $langs->transnoentities('DoliCalReminderBlocked'),
             'reportSaved'          => $langs->transnoentities('DoliCalReportSaved'),
+            'reportLeaveTitle'     => $langs->transnoentities('DoliCalReportLeaveTitle'),
+            'reportLeaveText'      => $langs->transnoentities('DoliCalReportLeaveText'),
+            'reportLeaveConfirm'   => $langs->transnoentities('DoliCalReportLeaveConfirm'),
             'reportNudgeText'      => $langs->transnoentities('DoliCalReportNudgeText', '%LABEL%'),
             'hasReport'            => $langs->transnoentities('DoliCalReport'),
             // Interventions to plan
@@ -1898,6 +1933,7 @@ function dolical_calendar_config(User $user, array $calendarUsers, array $calend
             'planCut'              => $langs->transnoentities('DoliCalPlanCutSeveral'),
             'planCutInto'          => $langs->transnoentities('DoliCalPlanCutInto'),
             'planFor'              => $langs->transnoentities('DoliCalPlanFor'),
+            'planAddPerson'        => $langs->transnoentities('DoliCalPlanAddPerson'),
             'planAgenda'           => $langs->transnoentities('DoliCalPlanAgenda'),
             'planClickPlaced'      => $langs->transnoentities('DoliCalPlanClickPlaced'),
             'planToPlan'          => $langs->transnoentities('DoliCalPlanToPlan'),

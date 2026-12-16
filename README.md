@@ -15,7 +15,8 @@ dépend d'aucun module externe, pour pouvoir rejoindre le cœur de Dolibarr.
   - *Semaine* : les sept jours, tous les agendas superposés ; un rendez-vous de plusieurs personnes affichées y
     apparaît une fois pour chacune (sauf celles qui l'ont refusé), côte à côte, à sa couleur ;
   - *Équipe* : une ligne par personne, les jours de la semaine en colonnes ;
-  - *Mois* et *Liste* (deux semaines, pratique sur téléphone).
+  - *Mois* : 3 événements par jour (nombre réglable dans la configuration), les suivants sous « N de plus » ;
+  - *Liste* (deux semaines, pratique sur téléphone).
 - **Glisser-déposer** : déplacer un événement dans le temps, l'étirer par le bas, ou le faire passer de la colonne d'une
   personne à celle d'une autre (vues Jour et Équipe). Sur téléphone, un appui long sur l'événement le soulève, puis il
   suit le doigt ; relâché sans bouger, il ouvre le menu de l'événement (celui du clic droit).
@@ -37,11 +38,16 @@ Les prestations des devis, posées dans l'agenda.
 
 - **Sous une ligne de service d'un devis**, le bouton « Planifier l'intervention » ouvre une fenêtre, sans quitter le
   devis : les blocs à poser d'un côté, la semaine de l'autre. Un clic sur un créneau pose le bloc choisi, ou on l'y fait
-  glisser : l'événement est créé tout de suite (devis et service en titre, tiers et projet du devis, devis lié), dans l'agenda de
-  l'intervenant choisi à gauche. Un créneau déjà pris, ou passé, demande confirmation.
+  glisser : l'événement est créé tout de suite (devis et service en titre, tiers et projet du devis, devis lié), pour les
+  intervenants choisis à gauche. Un créneau déjà pris, ou passé, demande confirmation.
+- **Seuls les services qui indiquent une durée** sur leur fiche (en minutes, heures ou jours) ont le bouton : un service
+  sans durée, ou vendu au mois ou à l'année, n'est pas une intervention.
+- **Plusieurs intervenants à la fois** : on en choisit autant qu'il faut. Le bloc devient un seul événement, dans l'agenda
+  de chacun ; il compte pour un bloc de la ligne. La semaine montre leurs agendas ensemble, chaque événement au nom et à la
+  couleur de sa personne, et un créneau où l'un d'eux est pris demande confirmation.
 - **Un bloc par unité de quantité** (2,5 en demande 3), de la durée indiquée sur la fiche du service.
 - **Une fois posé**, un bloc se déplace (au doigt : le maintenir un instant). Un clic dessus ouvre sa fiche : date, heure,
-  intervenant, « Couper en deux », « Retirer du calendrier » (il redevient à poser). « Annuler » revient sur le dernier
+  intervenants, « Couper en deux », « Retirer du calendrier » (il redevient à poser). « Annuler » revient sur le dernier
   geste.
 - **Couper** : un bloc posé se coupe à l'heure où l'on clique, en deux événements indépendants. Les ciseaux d'un bloc à
   poser le partagent en parts égales, que l'on peut recoller. Un bloc plus long que la journée du calendrier doit
@@ -50,8 +56,7 @@ Les prestations des devis, posées dans l'agenda.
   facturés. Dans le calendrier, le clic droit sur une intervention la coupe ou la remet à planifier.
 - Un événement supprimé, depuis n'importe où, redevient à planifier.
 - Une ligne de devis supprimée, ou dont la quantité baisse, retire du calendrier ses interventions à venir.
-- **Réglages** : les tags des services à planifier (aucun : fonction éteinte), la date des premiers devis, la durée d'un
-  bloc quand le service n'en indique pas. À l'activation, ceux de ReedCRM et ses dates d'intervention sont repris.
+- **Réglages** : la date des premiers devis. À l'activation, celle de ReedCRM et ses dates d'intervention sont reprises.
 
 ## Agendas d'équipe
 
@@ -89,6 +94,11 @@ Un agenda qui n'appartient à personne : réunions d'équipe, salons, congés de
   30 jours après (réglable), le lien n'est plus valable.
 - La réponse s'enregistre dans le champ natif `answer_status`, l'organisateur reçoit un e-mail (réglable), au plus un
   toutes les 10 minutes pour une même personne qui changerait sa réponse.
+- **Date changée après une réponse** : déplacer l'événement, en le glissant ou dans le formulaire, alors que des invités
+  ont répondu ou reçu l'invitation ouvre une fenêtre qui les liste avec leur réponse. « Déplacer et prévenir » leur
+  envoie la nouvelle date et remet leur réponse en attente, « Déplacer sans prévenir » la garde, « Annuler » laisse
+  l'événement où il était. Le client d'un rendez-vous pris en ligne garde sa réponse : son e-mail lui propose d'annuler.
+  Un déplacement fait depuis un téléphone synchronisé ne pose pas la question.
 - **Annulation** : supprimer l'événement, ou en retirer une personne invitée avec « Prévenir les invités de ce
   changement » activé, envoie un e-mail « Annulé » et
   un `.ics` d'annulation qui retire l'événement de l'agenda des personnes invitées.
@@ -126,6 +136,7 @@ Un agenda qui n'appartient à personne : réunions d'équipe, salons, congés de
   reste telle quelle et le bilan le signale.
 - Les invités reçoivent **un seul e-mail pour toute la série** (`.ics` avec `RRULE` et fuseau horaire), une
   exception (`RECURRENCE-ID`) quand une seule date change, et leur réponse vaut pour toutes les dates à venir.
+  Depuis l'e-mail d'une date déplacée seule, la réponse ne vaut que pour elle.
 
 ## Compte-rendu après le rendez-vous
 
@@ -135,6 +146,26 @@ Un agenda qui n'appartient à personne : réunions d'équipe, salons, congés de
   Dolibarr) ; l'événement peut être marqué réalisé au passage. Les photos et documents du rendez-vous sont ses
   pièces jointes, ajoutées depuis le formulaire ou la carte. L'écrivent ceux qui peuvent modifier l'événement, et les
   participants qui ont le droit « Écrire le compte-rendu ».
+
+## Temps passé
+
+- La fenêtre du compte-rendu a un bloc **Pointer le temps** : la durée (celle du rendez-vous, à ajuster), le projet et
+  la tâche, les personnes. Chacune reçoit un **temps passé natif** de Dolibarr, donc visible et facturable depuis le
+  projet. Il faut le droit natif de saisir du temps sur les tâches.
+- Où va le temps :
+  - sur le **projet du rendez-vous** s'il en a un : tâche « Interventions » quand le rendez-vous vient d'un devis signé,
+    sinon tâche « Suivi commercial » (celle de ReedCRM quand il en a posé une) ;
+  - sinon sur le projet **« Suivi commercial »** du tiers, créé au premier besoin, un seul par tiers. Le rendez-vous y
+    est rangé.
+- Le bloc est coché d'office pour le rendez-vous d'un tiers ou d'un projet. Il ne l'est pas pour une réunion interne, ni
+  quand on reprend un compte-rendu déjà écrit sans temps.
+- Le temps **suit le rendez-vous** : déplacé, allongé, supprimé, depuis le calendrier, un téléphone ou la fiche native.
+  Une fois facturé, il ne bouge plus.
+- Un temps déjà pointé par ReedCRM pour le même rendez-vous est repris, pas compté deux fois.
+- **Temps et argent** (menu DoliCal) : par tiers et par projet, le temps passé dont le suivi commercial, le temps vendu
+  (services des devis signés, selon la durée de leur fiche), le montant facturé HT et ce que rapporte une heure. La page
+  liste aussi les rendez-vous terminés que l'on n'a pas pointés. Elle est réservée à qui peut voir tous les projets, tous
+  les tiers et les factures.
 
 ## Synchronisation avec les téléphones (CalDAV)
 
@@ -173,6 +204,10 @@ Un agenda qui n'appartient à personne : réunions d'équipe, salons, congés de
   MOVE) transfère l'événement natif, sans copie : la personne du nouvel agenda y participe (propriétaire si l'autre
   l'était), celle de l'ancien le quitte avec ses rappels. Le téléphone garde pour cela l'identifiant (`UID`) de
   l'événement ; les deux envois sont rapprochés pendant 15 minutes (fichier dans `documents/dolical/temp/caldav`).
+  Un événement que Dolibarr connaît déjà, mis dans un agenda sous un autre nom de fichier (déplacé ainsi, ou copie
+  qu'un autre calendrier du téléphone tenait d'une invitation ou d'un fichier importé), reste servi sous le nom que le
+  téléphone lui a donné dans cet agenda : sinon le téléphone ne le retrouve pas et le retire. Ces noms sont retenus par
+  personne et par agenda dans le paramètre utilisateur `DOLICAL_CALDAV_NAMES`.
 - **Rappels du téléphone** : à côté de son agenda, une liste « Rappels de … » à son nom (`VTODO`) pour l'app Rappels
   de l'iPhone, Tasks.org ou jtx Board avec DAVx⁵. Chaque rappel est un événement natif du type « Rappel »
   (`AC_DOLICAL_TODO`, ajouté au dictionnaire des types à l'activation ou à la première synchronisation) : son échéance
@@ -297,7 +332,8 @@ rendez-vous de Nextcloud ; un administrateur règle celle d'un collègue depuis 
 page », ou le crayon à côté de son lien) :
 
 - **Les sections** :
-  - *Agendas et planification* : modèle hebdomadaire, types de rendez-vous, durée par défaut d'un créneau, tampons
+  - *Agendas et planification* : modèle hebdomadaire, types de rendez-vous (nom, durée, lien de visio ou non, texte de
+    détail mis en forme, affiché dans son bouton puis sur sa page), durée par défaut d'un créneau, tampons
     avant et après un rendez-vous, préavis minimum (2 heures par défaut), réservable jusqu'à N semaines (4 par
     défaut ; 5 semaines un lundi : jusqu'au lundi 35 jours plus tard, compris), agendas qui bloquent aussi les
     créneaux ;
@@ -380,6 +416,8 @@ enregistrés en entités numériques.
 | Rappels | `llx_actioncomm_reminder` |
 | Série | `llx_actioncomm.recurid`, `recurrule`, `recurdateend` |
 | Compte-rendu | champ complémentaire `dolical_report` de l'événement |
+| Temps d'un rendez-vous | `llx_element_time` (tâche de projet), relié par la table `llx_dolical_event_time` (événement, personne, temps) |
+| Projet « Suivi commercial » d'un tiers | `llx_projet.ref_ext` = `DOLICAL_COMMERCIAL` |
 | Lien de visio | champ complémentaire `dolical_visio` de l'événement (le lieu natif ne tient que 128 caractères) |
 | Événement créé sur un téléphone | `llx_actioncomm.ref_ext` : `dav:` + nom du fichier + `\|` + identifiant |
 | Import d'un agenda (.ics) | `llx_actioncomm.import_key` : même clé pour tous les événements d'un import |

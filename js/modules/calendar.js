@@ -144,7 +144,7 @@ window.dolical.calendar.init = function() {
 
   // The agenda of a team changes while it is open : refresh it quietly
   setInterval(function() {
-    if (document.visibilityState === 'visible' && !C.drag && !C.select && !$('#dolical-event-modal').hasClass('modal-active')) {
+    if (document.visibilityState === 'visible' && !C.drag && !C.select && !$('#dolical-event-modal, #dolical-ask-modal').hasClass('modal-active')) {
       C.load(true);
     }
   }, 120000);
@@ -236,7 +236,7 @@ window.dolical.calendar.event = function() {
   const channel = window.dolical.util.channel();
   if (channel) {
     channel.addEventListener('message', function(message) {
-      if (message.data && message.data.type === 'changed' && !C.drag && !C.select && !$('#dolical-event-modal').hasClass('modal-active')) {
+      if (message.data && message.data.type === 'changed' && !C.drag && !C.select && !$('#dolical-event-modal, #dolical-ask-modal').hasClass('modal-active')) {
         C.load(true);
       }
     });
@@ -1060,7 +1060,7 @@ window.dolical.calendar.renderTeam = function($calendar) {
 };
 
 /**
- * Month view : six weeks, a few events per day and a link to the rest.
+ * Month view : six weeks, a few events per day (setup of the module) and a link to the rest.
  *
  * @param   {jQuery} $calendar Container
  * @returns {void}
@@ -1071,7 +1071,7 @@ window.dolical.calendar.renderMonth = function($calendar) {
   const days  = C.range().days;
   const month = C.state.anchor.getMonth();
   const today = new Date();
-  const max   = 3;
+  const max   = U.config().monthMaxEvents;
   const cols  = days.length / 6;
 
   let html = '<div class="ra-month" style="--ra-cols:' + cols + '">';
@@ -2156,24 +2156,45 @@ window.dolical.calendar.dragEnd = function(event) {
   }
   C.render();
 
-  U.post({
-    action: 'move',
-    id: moved.id,
-    start: Math.floor(drag.start.getTime() / 1000),
-    end: Math.floor(drag.end.getTime() / 1000),
-    allday: moved.allDay ? 1 : 0,
-    from_user: drag.fromUser,
-    to_user: drag.toUser
-  }).done(function(response) {
-    if (response && response.success) {
-      // A date of a series moves alone : the others stay where they are
-      U.toast(U.t(response.occurrence ? 'movedOccurrence' : 'moved'));
-    } else {
-      U.toast((response && response.error) || U.t('error'), 'error');
-    }
-  }).fail(function(xhr) {
-    U.toast(U.xhrError(xhr), 'error');
-  }).always(function() {
-    C.load(true);
-  });
+  const send = function(fields) {
+    let asking = false;
+    U.post($.extend({
+      action: 'move',
+      id: moved.id,
+      start: Math.floor(drag.start.getTime() / 1000),
+      end: Math.floor(drag.end.getTime() / 1000),
+      allday: moved.allDay ? 1 : 0,
+      from_user: drag.fromUser,
+      to_user: drag.toUser
+    }, fields)).done(function(response) {
+      // People answered for the date it leaves : nothing moved yet, the user says whether to tell them
+      if (response && response.guests) {
+        asking = true;
+        U.askGuests(response.guests, function(notify) {
+          send({notify: notify ? 1 : 0});
+        }, function() {
+          C.load(true);
+        });
+        return;
+      }
+      if (response && response.success) {
+        // A date of a series moves alone : the others stay where they are
+        const parts = [U.t(response.occurrence ? 'movedOccurrence' : 'moved')];
+        if (response.sent > 0) {
+          parts.push(U.t('invitationsSent', response.sent));
+        }
+        const warnings = response.warnings || [];
+        U.toast(parts.concat(warnings).join(' · '), warnings.length ? 'error' : '');
+      } else {
+        U.toast((response && response.error) || U.t('error'), 'error');
+      }
+    }).fail(function(xhr) {
+      U.toast(U.xhrError(xhr), 'error');
+    }).always(function() {
+      if (!asking) {
+        C.load(true);
+      }
+    });
+  };
+  send({ask: 1});
 };

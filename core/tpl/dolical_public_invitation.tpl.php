@@ -21,7 +21,7 @@
  * \brief   Public page of an invitation : the event, the current answer and the three buttons.
  *
  * Rendered by public/invitation.php (inherits its scope). Expects: $valid, $event, $title, $personName, $status,
- * $organizerName, $isPast, $linkParams, $pageUrl, $langs.
+ * $organizerName, $isPast, $isSeries, $linkParams, $pageUrl, $langs.
  */
 
 $answers = [
@@ -43,7 +43,7 @@ $answers = [
             <h1><?php echo dol_escape_htmltag($title); ?></h1>
 
             <div class="dolical-public-card__rows">
-                <div class="dolical-public-card__row"><i class="far fa-calendar"></i><span><?php echo dol_escape_htmltag(!empty($event->recurid) ? dolical_series_when($event) : dolical_event_when($event)); ?></span></div>
+                <div class="dolical-public-card__row"><i class="far fa-calendar"></i><span><?php echo dol_escape_htmltag($isSeries ? dolical_series_when($event) : dolical_event_when($event)); ?></span></div>
                 <?php if (!empty($event->location)) : ?>
                     <div class="dolical-public-card__row"><i class="fas fa-map-marker-alt"></i><span><?php echo dol_escape_htmltag($event->location); ?></span></div>
                 <?php endif; ?>
@@ -70,6 +70,7 @@ $answers = [
             <?php if ($isPast) : ?>
                 <p class="dolical-public-card__muted"><?php echo $langs->trans('DoliCalInvitationPast'); ?></p>
             <?php else : ?>
+                <?php // csrf-exempt: public page, invitation.php defines NOCSRFCHECK ?>
                 <form method="POST" action="<?php echo dol_escape_htmltag($pageUrl); ?>" class="dolical-public-answer">
                     <input type="hidden" name="action" value="answer">
                     <?php foreach ($linkParams as $name => $value) : ?>
