@@ -70,6 +70,7 @@ $answers = [
             <?php if ($isPast) : ?>
                 <p class="dolical-public-card__muted"><?php echo $langs->trans('DoliCalInvitationPast'); ?></p>
             <?php else : ?>
+                <?php // csrf-exempt: public page, invitation.php defines NOCSRFCHECK ?>
                 <form method="POST" action="<?php echo dol_escape_htmltag($pageUrl); ?>" class="dolical-public-answer">
                     <input type="hidden" name="action" value="answer">
                     <?php foreach ($linkParams as $name => $value) : ?>
