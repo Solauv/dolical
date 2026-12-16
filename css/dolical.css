@@ -6022,6 +6022,49 @@ button.dolical-plan__undo:hover {
 .dolical-plan .ra-block.is-agenda .ra-block__label {
   font-weight: 500;
 }
+/* An event already there that may take the block chosen : it says so under the pointer */
+.dolical-plan .ra-block.is-agenda.is-fit {
+  pointer-events: auto;
+}
+.dolical-plan.is-placing .is-agenda.is-fit {
+  cursor: pointer;
+}
+.dolical-plan__event.is-agenda.is-fit.is-target {
+  z-index: 3;
+  outline: 2px dashed #2b7a9b;
+  outline-offset: -1px;
+  background: #e2f0f6;
+  color: #014751;
+}
+.dolical-plan__cue {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  display: none;
+  align-items: center;
+  gap: 5px;
+  max-width: calc(100% - 8px);
+  padding: 2px 8px;
+  overflow: hidden;
+  border-radius: 10px;
+  background: #014751;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 16px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.dolical-plan:not(.is-fitting) .is-target > .dolical-plan__cue {
+  display: flex;
+}
+.is-short > .dolical-plan__cue,
+.dolical-plan__event--day > .dolical-plan__cue {
+  top: 0;
+  right: 0;
+  bottom: 0;
+  border-radius: 0;
+}
 
 /* The interventions */
 .dolical-plan .ra-block.is-own {
@@ -6134,7 +6177,8 @@ button.dolical-plan__undo:hover {
 }
 
 /* A block placed, once clicked */
-.dolical-plan__card {
+.dolical-plan__card,
+.dolical-plan__fit {
   position: absolute;
   z-index: 10;
   display: none;
@@ -6147,7 +6191,8 @@ button.dolical-plan__undo:hover {
   color: #2d3748;
   font-size: 13.5px;
 }
-.dolical-plan__card.is-open {
+.dolical-plan__card.is-open,
+.dolical-plan__fit.is-open {
   display: block;
 }
 .dolical-plan__cardhead {
@@ -6250,6 +6295,52 @@ button.dolical-plan__undo:hover {
 }
 .dolical-plan__card.is-locked .dolical-plan__cardhead {
   padding-bottom: 14px;
+}
+
+/* An event already there, once the block chosen is put on it */
+.dolical-plan__fitbody {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 16px 16px;
+}
+.dolical-plan__fitbody p {
+  margin: 0 0 4px;
+  line-height: 1.45;
+}
+.dolical-plan__fitwarn {
+  display: flex;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 7px;
+  background: #fceece;
+  color: #744210;
+  font-size: 12.5px;
+}
+.dolical-plan__fitwarn i {
+  margin-top: 3px;
+}
+.dolical-plan__fitbody button.dolical-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  width: 100%;
+  height: auto;
+  min-height: 38px;
+  margin: 0;
+  padding: 7px 10px;
+  line-height: 1.3;
+  white-space: normal;
+}
+.dolical-plan__fitbody button.dolical-btn strong {
+  font-weight: 600;
+}
+.dolical-plan__fitbody button.dolical-btn span {
+  font-size: 12px;
+  font-weight: 400;
+  opacity: 0.85;
 }
 
 /* The cut of a block : the line follows the pointer */
@@ -6356,7 +6447,8 @@ button.dolical-plan__undo:hover {
     margin: 10px 14px 0;
   }
   /* The card at the bottom, under the thumb */
-  .dolical-plan__card {
+  .dolical-plan__card,
+  .dolical-plan__fit {
     top: auto !important;
     right: 0;
     bottom: 0;
@@ -6485,7 +6577,8 @@ button.dolical-plan__undo:hover {
     height: 24px;
     font-size: 14px;
   }
-  .dolical-plan__card {
+  .dolical-plan__card,
+  .dolical-plan__fit {
     max-height: calc(100dvh - 16px);
     overflow-y: auto;
   }

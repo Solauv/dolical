@@ -19,8 +19,8 @@
  * \file    ajax/interventions.php
  * \ingroup dolical
  * \brief   Interventions to plan. Read by GET : the lines of the proposals with their blocks, or the window that places
- *          them. Changed by POST, with the token : a block placed, cut or put together again, one of the calendar moved
- *          with its people, cut or taken out of it.
+ *          them. Changed by POST, with the token : a block placed, on a slot or on an event already there, cut or put
+ *          together again, one of the calendar moved with its people, cut or taken out of it.
  */
 
 if (!defined('NOTOKENRENEWAL')) {
@@ -110,6 +110,15 @@ switch (GETPOST('action', 'aZ09')) {
         ]));
         break;
 
+    case 'fit':
+        // On an event already in the calendar : its date is the one of the block
+        $event = dolical_load_event(GETPOSTINT('id'), $user);
+        if ($event === null || !dolical_can_edit_event($user, $event)) {
+            dolical_interventions_answer(['error' => $langs->trans('NotEnoughPermissions')], 403);
+        }
+        dolical_interventions_answer(dolical_intervention_fit($event, $user, $lineId, $block, (bool) GETPOSTINT('stretch')));
+        break;
+
     case 'move':
         // A block placed : its date, and the people who carry it out
         $event = dolical_load_event(GETPOSTINT('id'), $user);
@@ -149,10 +158,12 @@ switch (GETPOST('action', 'aZ09')) {
             }
             dolical_interventions_answer(dolical_intervention_cut_event($event, GETPOSTINT('at'), $user));
         }
-        if (!dolical_can_delete_event($user, $event)) {
+        // An event that was there before its block is not deleted, it only loses it
+        $kept = !empty(dolical_intervention_of_event((int) $event->id)->kept);
+        if ($kept ? !dolical_can_edit_event($user, $event) : !dolical_can_delete_event($user, $event)) {
             dolical_interventions_answer(['error' => $langs->trans('NotEnoughPermissions')], 403);
         }
-        dolical_interventions_answer(dolical_intervention_unplace($event, $user));
+        dolical_interventions_answer(dolical_intervention_unplace($event, $user, GETPOSTINT('end'), GETPOSTINT('rest')));
         break;
 }
 

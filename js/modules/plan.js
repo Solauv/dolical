@@ -20,7 +20,8 @@
  * \brief   Window that plans the interventions, opened on the card of a proposal or over the calendar : the blocks to
  *          place on the side, the week beside them. A click on a slot places the block chosen, or it is dragged there ;
  *          placed, it is dragged elsewhere, or clicked : its card changes its date and its person, cuts it or takes it
- *          back. Every gesture is saved at once.
+ *          back. On an event already there, the block takes its date : no other event is made. Every gesture is saved at
+ *          once.
  */
 
 'use strict';
@@ -62,6 +63,11 @@ window.dolical.plan = {
   opened: '',
   cutting: 0,
   drag: null,
+
+  /**
+   * Event already in the calendar the block chosen may be placed on, once clicked : {item, block, slot}.
+   */
+  fitting: null,
 
   /**
    * Whether the calendar changed, and number of the last request of events.
@@ -208,11 +214,17 @@ window.dolical.plan.event = function() {
 
   // The week
   $(document).on('pointerdown', '.dolical-plan__block, .dolical-plan__event.is-own', P.press);
-  $(document).on('click', '.dolical-plan__col', P.clickWeek);
+  $(document).on('click', '.dolical-plan__col, .dolical-plan__event--day.is-fit', P.clickWeek);
+  $(document).on('click', '.dolical-plan [data-fit]', function() {
+    P.fitAction(this.getAttribute('data-fit'));
+  });
   $(document).on('pointermove', '.dolical-plan__week', P.hover);
   $(document).on('pointerleave', '.dolical-plan__week', function() {
     if (!P.drag) {
       P.clearGhost();
+      if (!P.fitting) {
+        P.aim(null);
+      }
     }
   });
   // The card of a block placed : its people first, the ones kept stay in their order
@@ -236,7 +248,7 @@ window.dolical.plan.event = function() {
     }
   });
   $(document).on('pointerdown', '.dolical-plan', function(event) {
-    if (P.carded && !$(event.target).closest('.dolical-plan__card, .dolical-plan__event.is-own, .dolical-plan__placed, .dolical-plan__close, .select2-container').length) {
+    if ((P.carded || P.fitting) && !$(event.target).closest('.dolical-plan__card, .dolical-plan__fit, .dolical-plan__event.is-own, .dolical-plan__placed, .dolical-plan__close, .select2-container').length) {
       P.cardAction('close');
       // This press closes the card, it places nothing
       P.quiet = Date.now() + 400;
@@ -264,7 +276,7 @@ window.dolical.plan.event = function() {
       P.stopDrag();
     } else if (P.cutting) {
       P.stopCut();
-    } else if (P.carded) {
+    } else if (P.carded || P.fitting) {
       P.closeCard();
     } else {
       P.close();
@@ -639,6 +651,26 @@ window.dolical.plan.when = function(start, end) {
 };
 
 /**
+ * When an event is, as people say it : its hours, or the whole day ; its last day too when it lasts several.
+ *
+ * @param   {Object} item {start, end : seconds, allDay}
+ * @returns {String}
+ */
+window.dolical.plan.span = function(item) {
+  const P     = window.dolical.plan;
+  const U     = window.dolical.util;
+  const start = new Date(item.start * 1000);
+  const end   = new Date(item.end * 1000);
+  const day   = function(date) {
+    return U.format(date, {weekday: 'short', day: 'numeric', month: 'short'});
+  };
+  if (U.sameDay(start, end)) {
+    return item.allDay ? day(start) + ', ' + U.t('allDay').toLowerCase() : P.when(start, end);
+  }
+  return item.allDay ? day(start) + ' – ' + day(end) : day(start) + ' ' + U.time(start) + ' – ' + day(end) + ' ' + U.time(end);
+};
+
+/**
  * The buttons of the proposal behind the window : how many of its blocks are placed.
  *
  * @returns {void}
@@ -722,8 +754,8 @@ window.dolical.plan.block = function(key) {
 /**
  * Blocks placed, the first one first.
  *
- * @returns {Array} [{id, start, end, allDay, ownerId : its agenda, people : its agenda then the others, rich, editable,
- *                  label}]
+ * @returns {Array} [{id, start, end, allDay, ownerId : its agenda, people : its agenda then the others, kept : its event
+ *                  was there before it, series : its event repeats, rich, editable, label}]
  */
 window.dolical.plan.placed = function() {
   const list = [];
@@ -833,6 +865,9 @@ window.dolical.plan.drawSide = function() {
   $('.dolical-plan__customer').text(P.focus && lines.length ? lines[0].soc : '');
   $('.dolical-plan__ref').text(P.focus && lines.length ? lines[0].ref : '');
 
+  // The events already there light up only while a block waits for its place
+  $('.dolical-plan').toggleClass('is-placing', !!P.selected);
+
   $('.dolical-plan__who label span').text(U.t(blocks.length ? 'planFor' : 'planAgenda'));
   // Many proposals : one is searched
   $('.dolical-plan__search').toggle(!P.focus && blocks.length > 6);
@@ -894,12 +929,7 @@ window.dolical.plan.drawSide = function() {
  * @returns {String}
  */
 window.dolical.plan.help = function() {
-  const P = window.dolical.plan;
-  const U = window.dolical.util;
-  if (!P.selected) {
-    return U.t('planHelpChoose');
-  }
-  return U.config().planForOthers ? U.t('planHelp').replace('%NAME%', P.names(P.people)) : U.t('planHelpMe');
+  return window.dolical.util.t(window.dolical.plan.selected ? 'planHelp' : 'planHelpChoose');
 };
 
 /**
@@ -1011,9 +1041,8 @@ window.dolical.plan.openCard = function(id) {
   P.hideNotice();
   P.carded = id;
   const start = new Date(own.start * 1000);
-  const end   = new Date(own.end * 1000);
   $card.find('.dolical-plan__cardtitle').text(own.label);
-  $card.find('.dolical-plan__cardinfo').text([P.focus ? '' : own.soc, P.when(start, end), P.names(own.people)].filter(Boolean).join(', '));
+  $card.find('.dolical-plan__cardinfo').text([P.focus ? '' : own.soc, P.span(own), P.names(own.people)].filter(Boolean).join(', '));
   $card.find('[data-card-field="day"]').val(U.dayKey(start));
   $card.find('[data-card-field="time"]').val(String(start.getHours()).padStart(2, '0') + ':' + String(start.getMinutes()).padStart(2, '0'));
   // Someone the user does not see : the people are left as they are, he would take them out
@@ -1029,7 +1058,8 @@ window.dolical.plan.openCard = function(id) {
   $card.find('.dolical-plan__cardwho').toggle(known);
   $card.find('.dolical-plan__cardtime').toggle(!own.allDay);
   $card.toggleClass('is-locked', !own.editable);
-  $card.find('[data-card="cut"]').toggle(!own.allDay && own.end - own.start >= 2 * P.STEP * 60);
+  $card.find('[data-card="cut"]').toggle(!own.allDay && !own.series && own.end - own.start >= 2 * P.STEP * 60);
+  $card.find('[data-card="remove"]').find('i').attr('class', 'fas fa-' + (own.kept ? 'unlink' : 'calendar-times')).end().find('span').text(U.t(own.kept ? 'planRelease' : 'planRemove'));
   $card.find('[data-card="open"]').attr('href', U.config().urls.calendar + '?event=' + id);
   $card.addClass('is-open');
 
@@ -1038,7 +1068,17 @@ window.dolical.plan.openCard = function(id) {
     element.scrollIntoView({block: 'nearest'});
     $(element).addClass('is-lit');
   }
-  // Beside the block, on the side that has room ; at the bottom of a phone (css)
+  P.putCard($card, element);
+};
+
+/**
+ * Put a card beside its block, on the side that has room ; at the bottom of a phone (css).
+ *
+ * @param   {jQuery}       $card   Card, displayed
+ * @param   {Element|null} element Block, null when it is not in the week
+ * @returns {void}
+ */
+window.dolical.plan.putCard = function($card, element) {
   const box   = $('.dolical-plan .modal-container')[0].getBoundingClientRect();
   const at    = element ? element.getBoundingClientRect() : {left: box.left + box.width / 2, right: box.left + box.width / 2, top: box.top + 120};
   const width = $card.outerWidth();
@@ -1055,10 +1095,12 @@ window.dolical.plan.openCard = function(id) {
  * @returns {void}
  */
 window.dolical.plan.closeCard = function() {
-  window.dolical.plan.carded = 0;
-  $('.dolical-plan').removeClass('is-dirty');
-  $('.dolical-plan__card').removeClass('is-open');
+  window.dolical.plan.carded  = 0;
+  window.dolical.plan.fitting = null;
+  $('.dolical-plan').removeClass('is-dirty is-fitting');
+  $('.dolical-plan__card, .dolical-plan__fit').removeClass('is-open');
   $('.dolical-plan__event.is-lit').removeClass('is-lit');
+  window.dolical.plan.aim(null);
 };
 
 /**
@@ -1134,6 +1176,154 @@ window.dolical.plan.cardAction = function(action, done) {
     }
     P.move(own, start, new Date(start.getTime() + (own.end - own.start) * 1000), who, done);
   }
+};
+
+/*
+ * An event already in the calendar, for the block chosen
+ */
+
+/**
+ * Whether a block may take the date of an event already in the calendar : one the user may change, that lasts, and that
+ * is not an intervention yet.
+ *
+ * @param   {Object}  item Event of the agenda
+ * @returns {Boolean}
+ */
+window.dolical.plan.canFit = function(item) {
+  return !item.own && !!item.editable && !item.intervention && !item.auto && (item.allDay || item.end - item.start >= window.dolical.plan.STEP * 60);
+};
+
+/**
+ * Event already in the calendar under an element.
+ *
+ * @param   {Element}        target Element
+ * @returns {Object|undefined}
+ */
+window.dolical.plan.fitAt = function(target) {
+  const id = parseInt($(target).closest('.dolical-plan__event.is-fit').attr('data-event'), 10);
+  return id ? window.dolical.plan.events.find(function(item) {
+    return item.id === id;
+  }) : undefined;
+};
+
+/**
+ * Light the event the block would be placed on.
+ *
+ * @param   {Object|null|undefined} item Event, none to put the light out
+ * @returns {void}
+ */
+window.dolical.plan.aim = function(item) {
+  const id = item ? String(item.id) : '';
+  $('.dolical-plan__event.is-fit').each(function() {
+    $(this).toggleClass('is-target', this.getAttribute('data-event') === id);
+  });
+};
+
+/**
+ * Open the card that places a block on an event already there : as it is, as long as the block, or beside it.
+ *
+ * @param   {Object}      block Block
+ * @param   {Object}      item  Event
+ * @param   {Object|null} slot  Slot under the pointer, for another event ; null on a whole day
+ * @param   {Element}     under What was clicked in it : an event of several days has an element in each one
+ * @returns {void}
+ */
+window.dolical.plan.openFit = function(block, item, slot, under) {
+  const P      = window.dolical.plan;
+  const U      = window.dolical.util;
+  const $card  = $('.dolical-plan__fit');
+  const start  = new Date(item.start * 1000);
+  const length = Math.floor((item.end - item.start) / 60);
+  const left   = item.allDay ? 0 : block.minutes - length;
+  // A whole day holds what a day of the calendar does
+  if (item.allDay && P.tooLong(block.minutes / Math.max(1, Math.round(length / 1440)))) {
+    P.selected = block.key;
+    P.drawSide();
+    U.toast(U.t('planTooLong').replace('%DURATION%', P.duration(block.minutes)), 'error');
+    return;
+  }
+  P.clearGhost();
+  P.closeCard();
+  P.hideNotice();
+  P.fitting = {item: item, block: block, slot: slot};
+
+  const other  = item.socName && block.line.soc && item.socName !== block.line.soc;
+  const choice = function(name, text, more) {
+    $card.find('[data-fit="' + name + '"]').find('strong').text(text).end().find('span').text(more).toggle(more !== '');
+  };
+  $card.find('.dolical-plan__cardtitle').text(item.label || U.t('untitled'));
+  $card.find('.dolical-plan__cardinfo').text([P.span(item), P.names(item.userIds), item.socName || item.location].filter(Boolean).join(', '));
+  $card.find('.dolical-plan__fittext').text(U.t('planFitText').replace('%LABEL%', block.line.label).replace('%DURATION%', P.duration(block.minutes)));
+  $card.find('.dolical-plan__fitwarn').toggle(!!other).find('span').text(other ? U.t('planFitOther').replace('%NAME%', item.socName).replace('%CUSTOMER%', block.line.soc) : '');
+  if (left >= P.STEP) {
+    const long = P.tooLong(block.minutes);
+    choice('keep', U.t('planFitKeep').replace('%HOURS%', U.time(start) + ' – ' + U.time(new Date(item.end * 1000))), U.t('planFitLeft').replace('%DURATION%', P.duration(left)));
+    choice('stretch', U.t('planFitStretch').replace('%HOUR%', U.time(new Date(start.getTime() + block.minutes * 60000))), U.t('planFitWhole').replace('%DURATION%', P.duration(block.minutes)));
+    $card.find('[data-fit="stretch"]').toggle(!long);
+  } else {
+    choice('keep', U.t('planFitHere'), '');
+    $card.find('[data-fit="stretch"]').hide();
+  }
+  $card.find('[data-fit="apart"]').toggle(!!slot);
+  $card.find('[data-fit="open"]').attr('href', U.config().urls.calendar + '?event=' + item.id);
+  $card.addClass('is-open');
+  $('.dolical-plan').addClass('is-fitting');
+
+  P.aim(item);
+  P.putCard($card, $(under).closest('.dolical-plan__event')[0] || null);
+};
+
+/**
+ * A button of that card.
+ *
+ * @param   {String} action keep, stretch, apart, open or close
+ * @returns {void}
+ */
+window.dolical.plan.fitAction = function(action) {
+  const P       = window.dolical.plan;
+  const fitting = P.fitting;
+  if (action === 'open') {
+    return;
+  }
+  P.closeCard();
+  P.quiet = Date.now() + 400;
+  if (!fitting) {
+    return;
+  }
+  if (action === 'apart') {
+    // The event it was dropped on is known, the others still ask
+    P.place(fitting.block, fitting.slot, fitting.item.id);
+  } else if (action === 'stretch') {
+    const start = new Date(fitting.item.start * 1000);
+    P.check(fitting.item.userIds, start, new Date(start.getTime() + fitting.block.minutes * 60000), fitting.item.id, function() {
+      P.fit(fitting.block, fitting.item, true);
+    });
+  } else if (action === 'keep') {
+    P.fit(fitting.block, fitting.item, false);
+  }
+};
+
+/**
+ * Place a block on an event already there.
+ *
+ * @param   {Object}  block   Block
+ * @param   {Object}  item    Event
+ * @param   {Boolean} stretch Whether the event is made as long as the block
+ * @returns {void}
+ */
+window.dolical.plan.fit = function(block, item, stretch) {
+  const P = window.dolical.plan;
+  const U = window.dolical.util;
+  P.last    = block.line.id;
+  P.touched = P.touched.concat([block.line.id]);
+  P.send({action: 'fit', line: block.line.id, unit: block.unit, piece: block.piece, id: item.id, stretch: stretch ? 1 : 0}, '', function(response) {
+    const when = P.span(stretch ? $.extend({}, item, {end: item.start + block.minutes * 60}) : item);
+    P.lit = item.id;
+    P.notice(U.t('planFitted').replace('%WHEN%', when + (U.config().planForOthers && P.names(item.userIds) ? ', ' + P.names(item.userIds) : '')), function() {
+      // As it was : the event without the block, with its own end, and the block whole
+      P.send({action: 'unplace', id: item.id, end: stretch ? item.end : 0, rest: response.rest});
+    });
+  });
 };
 
 /**
@@ -1260,8 +1450,8 @@ window.dolical.plan.drawWeek = function() {
     day.items.forEach(function(item) {
       if (item.allDay) {
         const look = P.face(item);
-        head += '<div class="dolical-plan__event dolical-plan__event--day ' + (item.own ? 'is-own' : 'is-agenda') + '" data-event="' + item.id + '" title="' + U.esc([item.label, look.more].filter(Boolean).join(' – ')) + '"'
-          + (tint(look) ? ' style="' + tint(look) + '"' : '') + '><span>' + U.esc(item.label || U.t('untitled')) + '</span></div>';
+        head += '<div class="dolical-plan__event dolical-plan__event--day ' + (item.own ? 'is-own' : 'is-agenda' + (P.canFit(item) ? ' is-fit' : '')) + '" data-event="' + item.id + '" title="' + U.esc([item.label, look.more].filter(Boolean).join(' – ')) + '"'
+          + (tint(look) ? ' style="' + tint(look) + '"' : '') + '><span>' + U.esc(item.label || U.t('untitled')) + '</span>' + P.cue(item) + '</div>';
       }
     });
     head += '</div>';
@@ -1309,9 +1499,9 @@ window.dolical.plan.drawWeek = function() {
       const end    = Math.min(item.to, P.to * 60);
       const height = Math.max(18, (end - start) * P.hour / 60 - 2);
       const look   = P.face(item);
-      html += '<div class="ra-block dolical-plan__event ' + (item.own ? 'is-own' + (item.editable ? '' : ' is-locked') + (look.other ? ' is-other' : '') : 'is-agenda') + (height < 34 ? ' is-short' : '') + '" data-event="' + item.id + '"'
+      html += '<div class="ra-block dolical-plan__event ' + (item.own ? 'is-own' + (item.editable ? '' : ' is-locked') + (look.other ? ' is-other' : '') : 'is-agenda' + (P.canFit(item) ? ' is-fit' : '')) + (height < 34 ? ' is-short' : '') + '" data-event="' + item.id + '"'
         + ' style="' + tint(look) + '--ra-top:' + ((start - P.from * 60) * P.hour / 60 + 1) + 'px;--ra-height:' + height + 'px;--ra-left:calc(' + (item.lane * 100 / item.lanes) + '% + ' + (covers ? 12 : 0) + 'px);--ra-width:calc(' + (100 / item.lanes) + '% - ' + (covers ? 12 : 0) + 'px)">'
-        + P.inside(item.s, item.e, look.label, look.more, height, item.own ? '' : item.typeIcon) + '</div>';
+        + P.inside(item.s, item.e, look.label, look.more, height, item.own ? '' : item.typeIcon) + P.cue(item) + '</div>';
     });
     if (isToday && today.getHours() >= P.from && today.getHours() < P.to) {
       html += '<div class="ra-tg__now" style="--ra-top:' + ((today.getHours() - P.from + today.getMinutes() / 60) * P.hour) + 'px"></div>';
@@ -1331,6 +1521,17 @@ window.dolical.plan.drawWeek = function() {
       $(lit).addClass('is-lit');
     }
   }
+};
+
+/**
+ * What an event already there says under the pointer, while a block waits for its place.
+ *
+ * @param   {Object} item Item of the week
+ * @returns {String}      HTML, empty for an event that takes no block
+ */
+window.dolical.plan.cue = function(item) {
+  const U = window.dolical.util;
+  return window.dolical.plan.canFit(item) ? '<span class="dolical-plan__cue"><i class="fas fa-thumbtack"></i>' + U.esc(U.t('planFitHere')) + '</span>' : '';
 };
 
 /**
@@ -1575,7 +1776,12 @@ window.dolical.plan.hover = function(event) {
     return;
   }
   const block = P.block(P.selected);
-  const slot  = block && !P.tooLong(block.minutes) && !$(event.target).closest('.is-own').length ? P.slotAt(event.clientX, event.clientY, block.minutes, -1) : null;
+  // Over an event already there : the block would take its date
+  const item  = block && !P.fitting ? P.fitAt(event.target) : undefined;
+  if (!P.fitting) {
+    P.aim(item);
+  }
+  const slot  = block && !item && !P.fitting && !P.tooLong(block.minutes) && !$(event.target).closest('.is-own').length ? P.slotAt(event.clientX, event.clientY, block.minutes, -1) : null;
   if (slot) {
     P.drawGhost(slot, block.minutes, 0);
   } else {
@@ -1584,7 +1790,8 @@ window.dolical.plan.hover = function(event) {
 };
 
 /**
- * Click in the week : the block chosen lands there ; on an event being cut, the cut.
+ * Click in the week : the block chosen lands there, on an event already there its card opens ; on an event being cut,
+ * the cut.
  *
  * @param   {jQuery.Event} event Click
  * @returns {void}
@@ -1615,7 +1822,10 @@ window.dolical.plan.clickWeek = function(event) {
     return;
   }
   const slot = P.slotAt(event.clientX, event.clientY, block.minutes, -1);
-  if (slot) {
+  const item = P.fitAt(event.target);
+  if (item) {
+    P.openFit(block, item, slot, event.target);
+  } else if (slot) {
     P.place(block, slot);
   }
 };
@@ -1629,9 +1839,10 @@ window.dolical.plan.clickWeek = function(event) {
  *
  * @param   {Object} block Block
  * @param   {Object} slot  Slot
+ * @param   {Number} known Event the user knows is there, not asked about ; none by default
  * @returns {void}
  */
-window.dolical.plan.place = function(block, slot) {
+window.dolical.plan.place = function(block, slot, known) {
   const P = window.dolical.plan;
   const U = window.dolical.util;
   if (P.tooLong(block.minutes)) {
@@ -1645,7 +1856,7 @@ window.dolical.plan.place = function(block, slot) {
   }
   const start = P.dateAt(slot.day, slot.start);
   const end   = new Date(start.getTime() + block.minutes * 60000);
-  P.check(P.people, start, end, 0, function() {
+  P.check(P.people, start, end, known || 0, function() {
     P.last    = block.line.id;
     P.touched = P.touched.concat([block.line.id]);
     P.send({action: 'place', line: block.line.id, unit: block.unit, piece: block.piece, start: Math.floor(start.getTime() / 1000), end: Math.floor(end.getTime() / 1000), allday: 0, user: P.person, users: P.people.slice(1).join(',')}, '', function(response) {
@@ -1717,7 +1928,8 @@ window.dolical.plan.move = function(own, start, end, who, done) {
 };
 
 /**
- * Take a block out of the calendar. Asked first when more than its slot would be lost.
+ * Take a block out of the calendar. Asked first when more than its slot would be lost. An event that was there before its
+ * block stays, without it.
  *
  * @param   {Number} id Event
  * @returns {void}
@@ -1736,7 +1948,11 @@ window.dolical.plan.remove = function(id) {
     return;
   }
   P.send({action: 'unplace', id: id}, '', function(response) {
-    P.notice(U.t('planUnplaced'), function() {
+    P.notice(U.t(own.kept ? 'planReleased' : 'planUnplaced'), function() {
+      if (own.kept) {
+        P.send({action: 'fit', line: response.line, unit: response.unit, piece: response.piece, id: id, stretch: 0});
+        return;
+      }
       P.send({action: 'place', line: response.line, unit: response.unit, piece: response.piece, start: own.start, end: own.end, allday: own.allDay ? 1 : 0, user: own.ownerId, users: own.people.filter(function(person) {
         return person !== own.ownerId;
       }).join(',')});
@@ -1833,17 +2049,20 @@ window.dolical.plan.follow = function(event) {
     week.scrollTop += y > box.bottom - 24 ? 12 : (y > head - 10 && y < head + 24 ? -12 : 0);
   }
 
+  // Over an event already there, a block to place would take its date
+  const under = document.elementFromPoint(x, y);
+  drag.fit  = drag.block ? P.fitAt(under) : undefined;
+  P.aim(drag.fit);
   drag.slot = P.tooLong(drag.minutes) && drag.block ? null : P.slotAt(x, y, drag.minutes, drag.grip);
-  drag.$clone.toggle(!drag.slot).css({left: x + 10, top: y + 10});
-  if (drag.slot) {
+  drag.$clone.toggle(!drag.slot || !!drag.fit).css({left: x + 10, top: y + 10});
+  if (drag.slot && !drag.fit) {
     P.drawGhost(drag.slot, drag.minutes, drag.own ? drag.own.id : 0);
   } else {
     P.clearGhost();
   }
 
   // Held over the arrows : another week
-  const under = document.elementFromPoint(x, y);
-  const nav   = $(under).closest('.dolical-plan [data-plan-nav]').attr('data-plan-nav') || '';
+  const nav = $(under).closest('.dolical-plan [data-plan-nav]').attr('data-plan-nav') || '';
   if (nav !== (drag.nav || '')) {
     clearInterval(drag.timer);
     drag.nav   = nav;
@@ -1873,6 +2092,7 @@ window.dolical.plan.stopDrag = function() {
     $(drag.element).removeClass('is-dragged');
     $('body').removeClass('dolical-plan-dragging');
     P.clearGhost();
+    P.aim(null);
     // The click that ends the gesture is not one
     P.draggedAt = Date.now();
   }
@@ -1892,7 +2112,9 @@ window.dolical.plan.release = function(event) {
     return;
   }
   const under = document.elementFromPoint(event.clientX, event.clientY);
-  if (drag.mode === 'new') {
+  if (drag.mode === 'new' && drag.fit) {
+    P.openFit(drag.block, drag.fit, drag.slot, under);
+  } else if (drag.mode === 'new') {
     // Too long : the week refuses it, the side tells how to cut it
     const slot = drag.slot || (P.tooLong(drag.minutes) ? P.slotAt(event.clientX, event.clientY, drag.minutes, 0) : null);
     if (slot) {

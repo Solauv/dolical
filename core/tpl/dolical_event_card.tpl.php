@@ -60,10 +60,13 @@ $billingIcons  = ['paid' => 'fas fa-check-circle', 'unpaid' => 'fas fa-hourglass
                     <?php if ($card['canReport'] && $card['report'] === '' && !$card['reportDue']) : ?>
                         <button type="button" class="dolical-card__action" data-action="report"><i class="far fa-file-alt pictofixedwidth"></i><?php echo $langs->trans('DoliCalReportAdd'); ?></button>
                     <?php endif; ?>
-                    <?php if ($card['intervention'] && $card['canEdit']) : ?>
+                    <?php if ($card['intervention'] && $card['canEdit'] && empty($card['recurrence'])) : ?>
                         <button type="button" class="dolical-card__action" data-action="cutevent"><i class="fas fa-cut pictofixedwidth"></i><?php echo $langs->trans('DoliCalPlanCutTwo'); ?></button>
                     <?php endif; ?>
-                    <?php if ($card['intervention'] && $card['canDelete']) : ?>
+                    <?php // An event that was there before its intervention only loses it ?>
+                    <?php if ($card['interventionKept'] && $card['canEdit']) : ?>
+                        <button type="button" class="dolical-card__action" data-action="unplace" data-kept="1"><i class="fas fa-unlink pictofixedwidth"></i><?php echo $langs->trans('DoliCalPlanRelease'); ?></button>
+                    <?php elseif ($card['intervention'] && !$card['interventionKept'] && $card['canDelete']) : ?>
                         <button type="button" class="dolical-card__action" data-action="unplace"><i class="fas fa-inbox pictofixedwidth"></i><?php echo $langs->trans('DoliCalPlanUnplace'); ?></button>
                     <?php endif; ?>
                     <button type="button" class="dolical-card__action" data-action="clone"><i class="far fa-clone pictofixedwidth"></i><?php echo $langs->trans('DoliCalDuplicate'); ?></button>

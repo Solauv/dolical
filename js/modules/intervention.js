@@ -46,7 +46,7 @@ window.dolical.intervention.init = function() {
   });
   $(document).on('click', '.dolical-card [data-action="unplace"]', function() {
     $(this).closest('.dolical-card__menu-wrap').removeClass('is-open');
-    I.unplace(window.dolical.eventcard.currentId);
+    I.unplace(window.dolical.eventcard.currentId, this.getAttribute('data-kept') === '1');
   });
 
   if ($('.dolical-plan-open').length) {
@@ -126,22 +126,25 @@ window.dolical.intervention.cutEvent = function(id, at) {
 };
 
 /**
- * Take an event out of the calendar : its block is to place again. Asked first, what was written on the event goes with it.
+ * Take an event out of the calendar : its block is to place again. Asked first, what was written on the event goes with
+ * it. An event that was there before its block stays, without it.
  *
- * @param   {Number} id Event
+ * @param   {Number}  id   Event
+ * @param   {Boolean} kept Whether the event was there before its block
  * @returns {void}
  */
-window.dolical.intervention.unplace = function(id) {
-  const I = window.dolical.intervention;
-  const U = window.dolical.util;
-  U.ask({title: U.t('planUnplace'), text: U.t('planUnplaceText'), confirm: U.t('planUnplace'), icon: 'fas fa-inbox'}, function() {
+window.dolical.intervention.unplace = function(id, kept) {
+  const I     = window.dolical.intervention;
+  const U     = window.dolical.util;
+  const title = U.t(kept ? 'planRelease' : 'planUnplace');
+  U.ask({title: title, text: U.t(kept ? 'planReleaseText' : 'planUnplaceText'), confirm: title, icon: 'fas fa-' + (kept ? 'unlink' : 'inbox')}, function() {
     I.post({action: 'unplace', id: id}).done(function(response) {
       if (!response.success) {
         U.toast(response.error || U.t('error'), 'error');
         return;
       }
       window.dolical.eventcard.close();
-      U.toast(U.t('planUnplaced') + (response.cancelled > 0 ? ' · ' + U.t('cancelledSent', response.cancelled) : ''));
+      U.toast(U.t(kept ? 'planReleased' : 'planUnplaced') + (response.cancelled > 0 ? ' · ' + U.t('cancelledSent', response.cancelled) : ''));
       $(document).trigger('dolical:changed');
     }).fail(function(xhr) {
       U.toast(U.xhrError(xhr), 'error');

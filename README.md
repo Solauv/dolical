@@ -43,6 +43,11 @@ Les prestations des devis, posées dans l'agenda.
   devis : les blocs à poser d'un côté, la semaine de l'autre. Un clic sur un créneau pose le bloc choisi, ou on l'y fait
   glisser : l'événement est créé tout de suite (devis et service en titre, tiers et projet du devis, devis lié), pour les
   intervenants choisis à gauche. Un créneau déjà pris, ou passé, demande confirmation.
+- **La date est déjà au calendrier** : un clic sur l'événement existant (ou le bloc déposé dessus) y cale l'intervention,
+  sans créer d'autre événement. Il garde son titre, sa description et ses participants, il est lié au devis, et reçoit le
+  tiers et le projet du devis s'il n'en a pas. Plus court que l'intervention, il garde ses horaires (le reste redevient à
+  poser) ou s'allonge. « Poser un événement à part » crée quand même un événement séparé. « Détacher l'intervention » le
+  laisse dans l'agenda.
 - **Seuls les services qui indiquent une durée** sur leur fiche (en minutes, heures ou jours) ont le bouton : un service
   sans durée, ou vendu au mois ou à l'année, n'est pas une intervention.
 - **Plusieurs intervenants à la fois** : on en choisit autant qu'il faut. Le bloc devient un seul événement, dans l'agenda
@@ -58,7 +63,8 @@ Les prestations des devis, posées dans l'agenda.
 - Le bouton **« À planifier »** du calendrier ouvre la même fenêtre avec les blocs de tous les devis validés, signés ou
   facturés. Dans le calendrier, le clic droit sur une intervention la coupe ou la remet à planifier.
 - Un événement supprimé, depuis n'importe où, redevient à planifier.
-- Une ligne de devis supprimée, ou dont la quantité baisse, retire du calendrier ses interventions à venir.
+- Une ligne de devis supprimée, ou dont la quantité baisse, retire du calendrier ses interventions à venir. Un événement
+  qui existait avant son intervention y reste.
 - **Réglages** : la date des premiers devis. À l'activation, celle de ReedCRM et ses dates d'intervention sont reprises.
 
 ## Agendas d'équipe

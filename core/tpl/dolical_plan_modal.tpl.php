@@ -91,8 +91,28 @@
             </div>
             <div class="dolical-plan__cardactions">
                 <button type="button" data-card="cut"><i class="fas fa-cut"></i><?php echo $langs->trans('DoliCalPlanCutTwo'); ?></button>
-                <button type="button" data-card="remove"><i class="fas fa-calendar-times"></i><?php echo $langs->trans('DoliCalPlanRemove'); ?></button>
+                <button type="button" data-card="remove"><i class="fas fa-calendar-times"></i><span><?php echo $langs->trans('DoliCalPlanRemove'); ?></span></button>
                 <a data-card="open" target="_blank" rel="noopener"><i class="far fa-calendar-alt"></i><?php echo $langs->trans('DoliCalPlanOpenEvent'); ?></a>
+            </div>
+        </div>
+        <?php // An event already in the calendar, once the block chosen is put on it : the block takes its date ?>
+        <div class="dolical-plan__fit" role="dialog" aria-label="<?php echo dol_escape_htmltag($langs->trans('DoliCalPlanFitTitle')); ?>">
+            <div class="dolical-plan__cardhead">
+                <div>
+                    <strong class="dolical-plan__cardtitle"></strong>
+                    <span class="dolical-plan__cardinfo"></span>
+                </div>
+                <button type="button" class="dolical-icon-btn" data-fit="close" title="<?php echo dol_escape_htmltag($langs->trans('DoliCalClose')); ?>" aria-label="<?php echo dol_escape_htmltag($langs->trans('DoliCalClose')); ?>"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="dolical-plan__fitbody">
+                <p class="dolical-plan__fittext"></p>
+                <p class="dolical-plan__fitwarn"><i class="fas fa-exclamation-triangle"></i><span></span></p>
+                <button type="button" class="dolical-btn dolical-btn--primary" data-fit="keep"><strong></strong><span></span></button>
+                <button type="button" class="dolical-btn" data-fit="stretch"><strong></strong><span></span></button>
+            </div>
+            <div class="dolical-plan__cardactions">
+                <button type="button" data-fit="apart"><i class="fas fa-calendar-plus"></i><?php echo $langs->trans('DoliCalPlanFitApart'); ?></button>
+                <a data-fit="open" target="_blank" rel="noopener"><i class="far fa-calendar-alt"></i><?php echo $langs->trans('DoliCalPlanOpenEvent'); ?></a>
             </div>
         </div>
         <button type="button" class="dolical-icon-btn dolical-plan__close dolical-plan__cross" title="<?php echo dol_escape_htmltag($langs->trans('DoliCalClose')); ?>" aria-label="<?php echo dol_escape_htmltag($langs->trans('DoliCalClose')); ?>"><i class="fas fa-times"></i></button>

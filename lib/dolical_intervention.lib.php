@@ -23,6 +23,9 @@
  *          Placed, a block is a native event ; its row of llx_dolical_intervention ties it to its line. Several people
  *          may carry it out together : they are all in its event, the first one is its agenda.
  *
+ *          A block may also take the date of an event already in the calendar : no other event is made, and that one
+ *          stays in the calendar when the block leaves it.
+ *
  *          The services planned are the ones whose card tells how long they last, in minutes, hours or days : a service
  *          without duration, or sold by the month or the year (a subscription), is not.
  */
@@ -34,6 +37,16 @@ require_once __DIR__ . '/dolical_series.lib.php';
  * Smallest block, in minutes : the step of the grid of the calendar
  */
 const DOLICAL_INTERVENTION_STEP = 15;
+
+/**
+ * Column kept of llx_dolical_intervention, 0 when the event was made for the block : the event was in the calendar
+ * before the block, and what the block gave it, taken back when it leaves it (the link to the proposal, its third party,
+ * its project)
+ */
+const DOLICAL_INTERVENTION_KEPT    = 1;
+const DOLICAL_INTERVENTION_LINK    = 2;
+const DOLICAL_INTERVENTION_SOC     = 4;
+const DOLICAL_INTERVENTION_PROJECT = 8;
 
 /**
  * Duration of the services that are planned, as the card of a product stores it : "30i", "7h", "0.5d" ; not "0h", "h"
@@ -191,8 +204,9 @@ function dolical_intervention_scope_sql(): string
  *
  * @param  int[] $lineIds Lines
  * @return array          [id of the line => [['id', 'unit', 'minutes', 'eventId' => 0 when it is to place, 'start', 'end',
- *                        'allDay', 'ownerId', 'userIds' => people in its event, 'authorId', 'done', 'rich' => whether more
- *                        than its slot and its people would be lost]]]
+ *                        'allDay', 'ownerId', 'userIds' => people in its event, 'authorId', 'done', 'kept' => whether its
+ *                        event was there before it, 'series' => whether it repeats, 'rich' => whether more than its slot
+ *                        and its people would be lost]]]
  */
 function dolical_intervention_rows(array $lineIds): array
 {
@@ -204,9 +218,10 @@ function dolical_intervention_rows(array $lineIds): array
     }
 
     // The event read and not only its id : deleted from anywhere (agenda of Dolibarr, phone), its block is to place again.
-    // Its people are given back with it when it is placed again, its contacts are not
-    $sql   = 'SELECT i.rowid, i.fk_propaldet, i.unit, i.duration, a.id as event_id, a.datep, a.datep2, a.percent,';
-    $sql  .= ' a.fulldayevent, a.fk_user_action, a.fk_user_author, a.note,';
+    // Its people are given back with it when it is placed again, its contacts are not. All the columns of the block : kept
+    // is missing until the module is enabled again, and the blocks must not look unplaced meanwhile
+    $sql   = 'SELECT i.*, a.id as event_id, a.datep, a.datep2, a.percent,';
+    $sql  .= ' a.fulldayevent, a.fk_user_action, a.fk_user_author, a.note, a.recurid,';
     $sql  .= ' (SELECT COUNT(ar.rowid) FROM ' . MAIN_DB_PREFIX . "actioncomm_resources as ar WHERE ar.fk_actioncomm = a.id AND ar.element_type <> 'user') as contacts";
     $sql  .= ' FROM ' . MAIN_DB_PREFIX . 'dolical_intervention as i';
     $sql  .= ' LEFT JOIN ' . MAIN_DB_PREFIX . 'actioncomm as a ON a.id = i.fk_actioncomm';
@@ -231,7 +246,9 @@ function dolical_intervention_rows(array $lineIds): array
             'userIds' => [],
             'authorId' => (int) $obj->fk_user_author,
             'done'    => (int) $obj->percent === 100,
-            'rich'    => (int) $obj->percent === 100 || (int) $obj->contacts > 0 || trim((string) $obj->note) !== '',
+            'kept'    => !empty($obj->kept),
+            'series'  => !empty($obj->recurid),
+            'rich'    => empty($obj->kept) && ((int) $obj->percent === 100 || (int) $obj->contacts > 0 || trim((string) $obj->note) !== ''),
         ];
     }
     $db->free($resql);
@@ -352,8 +369,8 @@ function dolical_intervention_blocks(stdClass $line, array $rows): array
  * @param  int[] $keep   Lines planned in the meantime : given even when they have nothing left to place
  * @return array         ['focus' => id of the proposal of the line, 0 for none, 'lines' => [['id', 'propalId', 'ref',
  *                       'label', 'soc', 'placed', 'total', 'blocks', 'events' => blocks placed [['id' => event, 'start',
- *                       'end', 'allDay', 'ownerId' => its agenda, 'people' => its agenda then the others, 'rich',
- *                       'editable']]]]]
+ *                       'end', 'allDay', 'ownerId' => its agenda, 'people' => its agenda then the others, 'kept',
+ *                       'series', 'rich', 'editable']]]]]
  */
 function dolical_intervention_to_plan(User $user, int $lineId = 0, array $keep = []): array
 {
@@ -422,6 +439,8 @@ function dolical_intervention_to_plan(User $user, int $lineId = 0, array $keep =
                     'allDay'   => $row['allDay'],
                     'ownerId'  => $agendaKey,
                     'people'   => dolical_intervention_row_people($agendaKey, $row),
+                    'kept'     => $row['kept'],
+                    'series'   => $row['series'],
                     'rich'     => $row['rich'],
                     'editable' => $editAll || ($editOwn && in_array((int) $user->id, [$row['ownerId'], $row['authorId']], true)),
                 ];
@@ -462,7 +481,7 @@ function dolical_intervention_of_proposal(int $propalId): array
  * Among events, the ones that are blocks of an intervention
  *
  * @param  int[] $ids Events
- * @return int[]      Their ids
+ * @return array      [id of the event => whether it was in the calendar before its block]
  */
 function dolical_events_interventions(array $ids): array
 {
@@ -473,10 +492,10 @@ function dolical_events_interventions(array $ids): array
         return [];
     }
 
-    $resql = $db->query('SELECT fk_actioncomm FROM ' . MAIN_DB_PREFIX . 'dolical_intervention WHERE fk_actioncomm IN (' . $db->sanitize(implode(',', $ids)) . ')');
+    $resql = $db->query('SELECT * FROM ' . MAIN_DB_PREFIX . 'dolical_intervention WHERE fk_actioncomm IN (' . $db->sanitize(implode(',', $ids)) . ')');
     $found = [];
     while ($resql && ($obj = $db->fetch_object($resql))) {
-        $found[] = (int) $obj->fk_actioncomm;
+        $found[(int) $obj->fk_actioncomm] = !empty($obj->kept);
     }
 
     return $found;
@@ -492,7 +511,7 @@ function dolical_intervention_of_event(int $eventId): ?stdClass
 {
     global $db;
 
-    $resql = $db->query('SELECT rowid, entity, fk_propal, fk_propaldet, unit, duration FROM ' . MAIN_DB_PREFIX . 'dolical_intervention WHERE fk_actioncomm = ' . $eventId);
+    $resql = $db->query('SELECT * FROM ' . MAIN_DB_PREFIX . 'dolical_intervention WHERE fk_actioncomm = ' . $eventId);
     $obj   = $resql ? $db->fetch_object($resql) : null;
 
     return $obj ?: null;
@@ -547,15 +566,16 @@ function dolical_intervention_lock_block(stdClass $line, int $unit, int $pieceId
  * @param  int      $minutes Its length
  * @param  int      $eventId Its event, 0 when it is to place
  * @param  User     $user    Current user
+ * @param  int      $kept    Column kept, 0 when the event was made for the block
  * @return bool
  */
-function dolical_intervention_add_block(stdClass $line, int $unit, int $minutes, int $eventId, User $user): bool
+function dolical_intervention_add_block(stdClass $line, int $unit, int $minutes, int $eventId, User $user, int $kept = 0): bool
 {
     global $conf, $db;
 
-    $sql  = 'INSERT INTO ' . MAIN_DB_PREFIX . 'dolical_intervention (entity, fk_propal, fk_propaldet, unit, duration, fk_actioncomm, date_creation, fk_user_creat)';
+    $sql  = 'INSERT INTO ' . MAIN_DB_PREFIX . 'dolical_intervention (entity, fk_propal, fk_propaldet, unit, duration, fk_actioncomm, date_creation, fk_user_creat' . ($kept > 0 ? ', kept' : '') . ')';
     $sql .= ' VALUES (' . ((int) $conf->entity) . ', ' . ((int) $line->fk_propal) . ', ' . ((int) $line->rowid) . ', ' . $unit . ', ' . $minutes . ', ' . ($eventId > 0 ? $eventId : 'NULL');
-    $sql .= ", '" . $db->idate(dol_now()) . "', " . ((int) $user->id) . ')';
+    $sql .= ", '" . $db->idate(dol_now()) . "', " . ((int) $user->id) . ($kept > 0 ? ', ' . $kept : '') . ')';
 
     return (bool) $db->query($sql);
 }
@@ -569,17 +589,23 @@ function dolical_intervention_add_block(stdClass $line, int $unit, int $minutes,
  * @param  int      $minutes Its length
  * @param  int      $eventId Its event
  * @param  User     $user    Current user
+ * @param  int      $kept    Column kept, 0 when the event was made for the block
  * @return bool
  */
-function dolical_intervention_attach(stdClass $line, int $unit, int $pieceId, int $minutes, int $eventId, User $user): bool
+function dolical_intervention_attach(stdClass $line, int $unit, int $pieceId, int $minutes, int $eventId, User $user, int $kept = 0): bool
 {
     global $db;
 
     if ($pieceId <= 0) {
-        return dolical_intervention_add_block($line, $unit, $minutes, $eventId, $user);
+        return dolical_intervention_add_block($line, $unit, $minutes, $eventId, $user, $kept);
     }
 
-    return (bool) $db->query('UPDATE ' . MAIN_DB_PREFIX . 'dolical_intervention SET duration = ' . $minutes . ', fk_actioncomm = ' . $eventId . ' WHERE rowid = ' . $pieceId);
+    // The event it was on may have been deleted from elsewhere : what was kept of it goes
+    $resql  = $db->query('SELECT * FROM ' . MAIN_DB_PREFIX . 'dolical_intervention WHERE rowid = ' . $pieceId);
+    $row    = $resql ? $db->fetch_object($resql) : null;
+    $change = $kept > 0 || !empty($row->kept) ? ', kept = ' . $kept : '';
+
+    return (bool) $db->query('UPDATE ' . MAIN_DB_PREFIX . 'dolical_intervention SET duration = ' . $minutes . ', fk_actioncomm = ' . $eventId . $change . ' WHERE rowid = ' . $pieceId);
 }
 
 /**
@@ -690,6 +716,154 @@ function dolical_intervention_place(User $user, int $lineId, array $block, array
     $db->commit();
 
     return ['id' => $eventId, 'error' => ''];
+}
+
+/**
+ * Place a block on an event already in the calendar : its date is the one of the intervention, no other event is made.
+ * It keeps its title, its hours, its people and its description ; it gets the link to the proposal, and its third party
+ * and its project when it has none. Shorter than the block, what it does not cover stays to place
+ *
+ * @param  ActionComm $event   Event, loaded by dolical_load_event() ; the caller checks the rights
+ * @param  User       $user    Current user
+ * @param  int        $lineId  Line
+ * @param  array      $block   ['unit', 'piece'], from dolical_intervention_blocks()
+ * @param  bool       $stretch Whether a shorter event is made as long as the block, rather than cutting the block
+ * @return array               ['id' => event, 0 on error, 'rest' => block left to place, 0 for none, 'error']
+ */
+function dolical_intervention_fit(ActionComm $event, User $user, int $lineId, array $block, bool $stretch): array
+{
+    global $db, $langs;
+
+    $line = dolical_intervention_line($user, $lineId);
+    if ($line === null) {
+        return ['id' => 0, 'rest' => 0, 'error' => $langs->trans('NotEnoughPermissions')];
+    }
+    // A trace or a reminder without duration is no date to come
+    $allDay = !empty($event->fulldayevent);
+    $length = intdiv(max(0, (int) $event->datef - (int) $event->datep), 60);
+    if ($event->type === 'systemauto' || (!$allDay && $length < DOLICAL_INTERVENTION_STEP)) {
+        return ['id' => 0, 'rest' => 0, 'error' => $langs->trans('DoliCalPlanFitRefused')];
+    }
+
+    $error  = '';
+    $restId = 0;
+    $db->begin();
+    $minutes = dolical_intervention_lock_block($line, $block['unit'], $block['piece']);
+    if ($minutes <= 0) {
+        $error = $langs->trans('DoliCalInterventionGone');
+    } elseif (dolical_intervention_of_event((int) $event->id) !== null) {
+        $error = $langs->trans('DoliCalPlanFitTaken');
+    } else {
+        // A whole day takes the block whole, as a longer event does. Less than a step left over is nothing to place
+        $stretch = $stretch && !$allDay && $length < $minutes;
+        $left    = $allDay || $stretch || $minutes - $length < DOLICAL_INTERVENTION_STEP ? 0 : $minutes - $length;
+        $kept    = dolical_intervention_give($event, $line, $stretch ? (int) $event->datep + $minutes * 60 : 0, $user);
+        $done    = $kept > 0 && dolical_intervention_attach($line, $block['unit'], $block['piece'], $minutes - $left, (int) $event->id, $user, $kept);
+        if ($done && $left > 0) {
+            $done   = dolical_intervention_add_block($line, $block['unit'], $left, 0, $user);
+            $restId = $done ? (int) $db->last_insert_id(MAIN_DB_PREFIX . 'dolical_intervention') : 0;
+        }
+        if (!$done) {
+            // The column is made when the module is enabled
+            $error = $db->lasterrno() === 'DB_ERROR_NOSUCHFIELD' ? $langs->trans('DoliCalPlanFitEnable') : ($event->error ?: $langs->trans('Error'));
+            dol_syslog(__FUNCTION__ . ' ' . $db->lasterror() . ' ' . $event->error, LOG_ERR);
+        }
+    }
+    if ($error !== '') {
+        $db->rollback();
+        return ['id' => 0, 'rest' => 0, 'error' => $error];
+    }
+    $db->commit();
+
+    return ['id' => (int) $event->id, 'rest' => $restId, 'error' => ''];
+}
+
+/**
+ * Give an event what it lacks to be the one of a block : the link to the proposal, its third party, its project. Nothing
+ * it has is replaced
+ *
+ * @param  ActionComm $event Event
+ * @param  stdClass   $line  Line
+ * @param  int        $end   New end, 0 to keep its own
+ * @param  User       $user  Current user
+ * @return int               Column kept of the block, 0 on error
+ */
+function dolical_intervention_give(ActionComm $event, stdClass $line, int $end, User $user): int
+{
+    $propalId = (int) $line->fk_propal;
+    $kept     = DOLICAL_INTERVENTION_KEPT;
+    $linked   = isset(dolical_get_event_links($event)['propal:' . $propalId]);
+    $primary  = !$linked && empty($event->fk_element);
+
+    $event->oldcopy = clone $event;
+    if ($end > 0) {
+        $event->datef = $end;
+    }
+    if ($event->socid <= 0 && $line->fk_soc > 0) {
+        $event->socid = (int) $line->fk_soc;
+        $kept        |= DOLICAL_INTERVENTION_SOC;
+    }
+    // The project of the proposal, for an event of the same third party ; one the user may not see is left out
+    if ($event->fk_project <= 0 && $line->fk_projet > 0 && (int) $event->socid === (int) $line->fk_soc && dolical_can_see_object($user, 'project', (int) $line->fk_projet)) {
+        $event->fk_project = (int) $line->fk_projet;
+        $kept             |= DOLICAL_INTERVENTION_PROJECT;
+    }
+    if (!$linked) {
+        $kept |= DOLICAL_INTERVENTION_LINK;
+    }
+    if ($primary) {
+        $event->fk_element  = $propalId;
+        $event->elementtype = dolical_element_to_actioncomm('propal');
+    }
+
+    // update() writes the contacts again without their answers
+    $done = $event->update($user) > 0 && dolical_restore_contact_answers($event);
+    if ($done && !$linked && !$primary) {
+        $done = $event->add_object_linked('propal', $propalId) > 0;
+    }
+
+    return $done ? $kept : 0;
+}
+
+/**
+ * Take back from an event what a block gave it, the block leaving it : the event stays in the calendar, as it was before.
+ * What was changed on it since is left as it is
+ *
+ * @param  ActionComm $event Event, loaded by dolical_load_event()
+ * @param  stdClass   $row   Row of the block
+ * @param  int        $end   End to give back to an event that was stretched, 0 to keep its own
+ * @param  User       $user  Current user
+ * @return bool
+ */
+function dolical_intervention_take_back(ActionComm $event, stdClass $row, int $end, User $user): bool
+{
+    global $db;
+
+    $kept   = (int) $row->kept;
+    $link   = dolical_get_event_links($event)['propal:' . ((int) $row->fk_propal)] ?? null;
+    $resql  = $db->query('SELECT fk_soc, fk_projet FROM ' . MAIN_DB_PREFIX . 'propal WHERE rowid = ' . ((int) $row->fk_propal));
+    $propal = $resql ? $db->fetch_object($resql) : null;
+
+    $event->oldcopy = clone $event;
+    if ($end > $event->datep && $end < $event->datef && empty($event->fulldayevent)) {
+        $event->datef = $end;
+    }
+    if (($kept & DOLICAL_INTERVENTION_PROJECT) && $propal && (int) $event->fk_project === (int) $propal->fk_projet) {
+        $event->fk_project = 0;
+    }
+    if (($kept & DOLICAL_INTERVENTION_SOC) && $propal && (int) $event->socid === (int) $propal->fk_soc) {
+        $event->socid = 0;
+    }
+
+    $done = $event->update($user) > 0 && dolical_restore_contact_answers($event);
+    if ($done && ($kept & DOLICAL_INTERVENTION_LINK) && $link !== null) {
+        // update() does not empty the native link
+        $done = $link['primary']
+            ? (bool) $db->query('UPDATE ' . MAIN_DB_PREFIX . 'actioncomm SET fk_element = NULL, elementtype = NULL WHERE id = ' . ((int) $event->id))
+            : $event->deleteObjectLinked(null, '', null, '', $link['linkid']) > 0;
+    }
+
+    return $done;
 }
 
 /**
@@ -919,7 +1093,7 @@ function dolical_intervention_uncut(ActionComm $event, ActionComm $other, User $
     $row  = dolical_intervention_of_event((int) $event->id);
     $next = dolical_intervention_of_event((int) $other->id);
     if ($row === null || $next === null || (int) $row->fk_propaldet !== (int) $next->fk_propaldet || (int) $row->unit !== (int) $next->unit
-        || (int) $event->datef !== (int) $other->datep) {
+        || !empty($next->kept) || (int) $event->datef !== (int) $other->datep) {
         return $langs->trans('DoliCalInterventionGone');
     }
 
@@ -939,14 +1113,17 @@ function dolical_intervention_uncut(ActionComm $event, ActionComm $other, User $
 }
 
 /**
- * Take a block out of the calendar : its event is deleted, the block is to place again, as long as the event was
+ * Take a block out of the calendar : its event is deleted, the block is to place again, as long as the event was. An
+ * event that was there before the block stays, without it
  *
- * @param  ActionComm $event Event, loaded by dolical_load_event() ; the caller checks the rights
- * @param  User       $user  Current user
- * @return array             ['success' => bool, 'error', 'cancelled' => people told by email, 'line', 'unit', 'piece' => its
- *                           block, to place it again]
+ * @param  ActionComm $event  Event, loaded by dolical_load_event() ; the caller checks the rights
+ * @param  User       $user   Current user
+ * @param  int        $end    Undone at once : end to give back to an event that was stretched, 0 to keep its own
+ * @param  int        $restId Undone at once : block left to place by dolical_intervention_fit(), put back in this one
+ * @return array              ['success' => bool, 'error', 'cancelled' => people told by email, 'line', 'unit', 'piece' =>
+ *                            its block, to place it again]
  */
-function dolical_intervention_unplace(ActionComm $event, User $user): array
+function dolical_intervention_unplace(ActionComm $event, User $user, int $end = 0, int $restId = 0): array
 {
     global $db, $langs;
 
@@ -954,11 +1131,26 @@ function dolical_intervention_unplace(ActionComm $event, User $user): array
     if ($row === null) {
         return ['success' => false, 'error' => $langs->trans('ErrorRecordNotFound'), 'cancelled' => 0];
     }
-    $minutes = empty($event->fulldayevent) ? intdiv((int) $event->datef - (int) $event->datep, 60) : (int) $row->duration;
+    $kept    = !empty($row->kept);
+    $minutes = empty($event->fulldayevent) && !$kept ? intdiv((int) $event->datef - (int) $event->datep, 60) : (int) $row->duration;
 
     $db->begin();
-    $freed   = $db->query('UPDATE ' . MAIN_DB_PREFIX . 'dolical_intervention SET fk_actioncomm = NULL, duration = ' . max(DOLICAL_INTERVENTION_STEP, $minutes) . ' WHERE rowid = ' . ((int) $row->rowid));
-    $deleted = $freed ? dolical_delete_event_series($event, 'one', $user) : ['success' => false, 'errors' => [], 'cancelled' => 0];
+    if ($kept && $restId > 0) {
+        // Placed or cut meanwhile, it is left as it is
+        $where = ' FROM ' . MAIN_DB_PREFIX . 'dolical_intervention WHERE rowid = ' . $restId . ' AND fk_actioncomm IS NULL AND fk_propaldet = ' . ((int) $row->fk_propaldet) . ' AND unit = ' . ((int) $row->unit);
+        $resql = $db->query('SELECT duration' . $where);
+        $rest  = $resql ? $db->fetch_object($resql) : null;
+        if ($rest && $db->query('DELETE' . $where)) {
+            $minutes += (int) $rest->duration;
+        }
+    }
+    $freed   = $db->query('UPDATE ' . MAIN_DB_PREFIX . 'dolical_intervention SET fk_actioncomm = NULL' . ($kept ? ', kept = 0' : '') . ', duration = ' . max(DOLICAL_INTERVENTION_STEP, $minutes) . ' WHERE rowid = ' . ((int) $row->rowid));
+    $deleted = ['success' => false, 'errors' => [], 'cancelled' => 0];
+    if ($freed && $kept) {
+        $deleted['success'] = dolical_intervention_take_back($event, $row, $end, $user);
+    } elseif ($freed) {
+        $deleted = dolical_delete_event_series($event, 'one', $user);
+    }
     if (!$deleted['success']) {
         $db->rollback();
         return ['success' => false, 'error' => implode(' ', $deleted['errors']) ?: $langs->trans('Error'), 'cancelled' => 0];
@@ -1062,7 +1254,8 @@ function dolical_intervention_dates(array $lineIds): array
 }
 
 /**
- * Forget blocks whose line changed or is gone : the ones to come leave the calendar, the ones carried out stay in it
+ * Forget blocks whose line changed or is gone : the ones to come leave the calendar, the ones carried out stay in it, and
+ * so do the events that were there before their block
  *
  * @param  string $where Condition on llx_dolical_intervention as i
  * @param  User   $user  Current user
@@ -1072,7 +1265,7 @@ function dolical_intervention_forget(string $where, User $user): void
 {
     global $db;
 
-    $resql = $db->query('SELECT i.rowid, a.id as event_id, a.percent FROM ' . MAIN_DB_PREFIX . 'dolical_intervention as i LEFT JOIN ' . MAIN_DB_PREFIX . 'actioncomm as a ON a.id = i.fk_actioncomm WHERE ' . $where);
+    $resql = $db->query('SELECT i.*, a.id as event_id, a.percent FROM ' . MAIN_DB_PREFIX . 'dolical_intervention as i LEFT JOIN ' . MAIN_DB_PREFIX . 'actioncomm as a ON a.id = i.fk_actioncomm WHERE ' . $where);
     if (!$resql) {
         dol_syslog(__FUNCTION__ . ' ' . $db->lasterror(), LOG_ERR);
         return;
@@ -1086,7 +1279,12 @@ function dolical_intervention_forget(string $where, User $user): void
     foreach ($rows as $obj) {
         $event = new ActionComm($db);
         if ($obj->event_id > 0 && (int) $obj->percent !== 100 && $event->fetch((int) $obj->event_id) > 0) {
-            dolical_delete_occurrence($event, $user);
+            if (empty($obj->kept)) {
+                dolical_delete_occurrence($event, $user);
+            } else {
+                dolical_event_load_agenda($event);
+                dolical_intervention_take_back($event, $obj, 0, $user);
+            }
         }
         $db->query('DELETE FROM ' . MAIN_DB_PREFIX . 'dolical_intervention WHERE rowid = ' . ((int) $obj->rowid));
     }
