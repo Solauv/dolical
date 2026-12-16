@@ -2,6 +2,12 @@
 
 ## Non publié
 
+- Calendrier : pendant un glisser-déposer, le calendrier défile tout seul quand le pointeur approche de son haut ou de
+  son bas, plus vite tout près du bord. Une barre apparaît à gauche et à droite ; le pointeur qui y reste s'allume,
+  remplit la barre et, au bout du délai, fait passer au jour, à la semaine ou au mois précédent ou suivant, puis encore
+  tant qu'il y reste. Réglage « Délai avant de changer de page en glissant » (1 500 ms par défaut, de 500 à 5 000).
+  Vaut pour un événement déplacé et pour un élément glissé depuis ailleurs ; étirer un événement ou choisir des
+  horaires fait seulement défiler.
 - Réglages, section Agenda : une option masque le bouton « Créer un événement » des fiches (tiers, contact, projet,
   documents). Il reste affiché par défaut.
 - Calendrier : déplacer un événement (en le glissant, ou en changeant sa date dans le formulaire) alors que des invités

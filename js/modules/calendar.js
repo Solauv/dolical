@@ -19,7 +19,8 @@
  * \ingroup dolical
  * \brief   Calendar of DoliCal : the native events of the selected people drawn by day (one column per
  *          person), week, team (one row per person), month and list, with drag and drop to move them in time
- *          or from a person to another.
+ *          or from a person to another. While something is dragged, the calendar scrolls near its top and its bottom
+ *          and turns its pages from its sides.
  */
 
 'use strict';
@@ -247,6 +248,17 @@ window.dolical.calendar.event = function() {
   $(document).on('dragover', dropCells, C.dropOver);
   $(document).on('dragleave', dropCells, C.dropLeave);
   $(document).on('drop', dropCells, C.drop);
+  // Where it is, even over the heads or the hours : the calendar scrolls and turns its pages under it (calendar.edgeTick())
+  $(document).on('dragover', function(event) {
+    if (C.carriesDrop(event) && window.dolical.util.config().canCreate) {
+      C.edgeFollow(event.originalEvent.clientX, event.originalEvent.clientY, 'drop');
+    }
+  });
+  $(document).on('drop dragend', function() {
+    if (C.edge && C.edge.source === 'drop') {
+      C.edgeStop();
+    }
+  });
 
   let resizeTimer = null;
   $(window).on('resize', function() {
@@ -478,6 +490,9 @@ window.dolical.calendar.render = function() {
   if ($scroll.length) {
     C.state.scrollTop = $scroll.scrollTop();
   }
+  if (C.drag && C.drag.active) {
+    C.dragKeep();
+  }
 
   C.renderToolbar();
   C.renderMinical();
@@ -502,6 +517,11 @@ window.dolical.calendar.render = function() {
       break;
     default:
       C.renderWeek($calendar);
+  }
+
+  // Drawn again while an event is dragged, a page turned (edgeTurn()) or its events loaded : it follows the pointer
+  if (C.drag && C.drag.active) {
+    C.dragRedrawn();
   }
 };
 
@@ -1810,6 +1830,7 @@ window.dolical.calendar.selectMove = function(event) {
     }
   }
   event.preventDefault();
+  C.edgeFollow(event.clientX, event.clientY, 'select');
 
   if (select.timed) {
     const minute = C.selectMinute(select.$cell[0], event.clientY);
@@ -1849,6 +1870,7 @@ window.dolical.calendar.selectEnd = function() {
 
   $(document).off('.dolicalselect');
   C.select = null;
+  C.edgeStop();
   $('body').removeClass('dolical-is-selecting');
   $('.dolical-calendar .is-selecting').removeClass('is-selecting');
   if (!select || !select.active) {
@@ -1947,6 +1969,7 @@ window.dolical.calendar.dragStart = function(event) {
     active: false,
     $ghost: null,
     $target: null,
+    $keep: null,
     pointerId: event.pointerId,
     touch: touch,
     held: false,
@@ -1990,9 +2013,13 @@ window.dolical.calendar.dragCancel = function() {
   const drag = C.drag;
   $(document).off('.dolicaldrag');
   C.drag = null;
+  C.edgeStop();
   if (drag) {
     clearTimeout(drag.timer);
     drag.$element.removeClass('is-held');
+    if (drag.$keep) {
+      drag.$keep.remove();
+    }
   }
 };
 
@@ -2029,6 +2056,8 @@ window.dolical.calendar.dragMove = function(event) {
       drag.$ghost = drag.$element.clone().addClass('ra-ghost').appendTo('body');
     }
   }
+  // Stretched, an event stays on its day : the calendar scrolls, its pages do not turn
+  C.edgeFollow(event.clientX, event.clientY, drag.resize ? 'stretch' : 'move');
 
   const duration = drag.event.e - drag.event.s;
   const snap     = function(minutes) {
@@ -2154,6 +2183,15 @@ window.dolical.calendar.dragEnd = function(event) {
       moved.ownerId = drag.toUser;
     }
   }
+  // Dropped on another page (edgeTurn()) : the events loaded there do not have it yet
+  const index = C.state.events.findIndex(function(loaded) {
+    return loaded.id === moved.id;
+  });
+  if (index === -1) {
+    C.state.events.push(moved);
+  } else {
+    C.state.events[index] = moved;
+  }
   C.render();
 
   const send = function(fields) {
@@ -2197,4 +2235,368 @@ window.dolical.calendar.dragEnd = function(event) {
     });
   };
   send({ask: 1});
+};
+
+/**
+ * The calendar is about to be drawn again during a drag : the event a finger holds stays in the document, out of sight.
+ * Once it left the document, its touches no longer reach the listener of event() that stops the page from scrolling :
+ * the browser takes the gesture back (pointercancel), and the event drops where the finger was. Not an event that is
+ * stretched, which needs its column.
+ *
+ * @returns {void}
+ */
+window.dolical.calendar.dragKeep = function() {
+  const drag = window.dolical.calendar.drag;
+  if (!drag.touch || drag.resize) {
+    return;
+  }
+  if (!drag.$keep) {
+    drag.$keep = $('<div class="dolical-drag-keep" aria-hidden="true" hidden></div>').appendTo('body');
+  }
+  drag.$keep.append(drag.$element);
+};
+
+/**
+ * The calendar drawn again during a drag : its new copy of the dragged event looks like the one left behind (a chip
+ * fades, a block that moves is not drawn twice), then the event goes under the pointer in the new drawing.
+ *
+ * @returns {void}
+ */
+window.dolical.calendar.dragRedrawn = function() {
+  const C    = window.dolical.calendar;
+  const drag = C.drag;
+  $('.dolical-calendar .dolical-event[data-id="' + drag.event.id + '"]').not(drag.$element).filter(function() {
+    return (parseInt($(this).parent().closest('[data-user]').attr('data-user'), 10) || 0) === drag.fromUser;
+  }).addClass(drag.kind === 'chip' ? 'is-dragging' : 'is-drag-copy');
+  if (C.edge) {
+    C.dragMove({pointerId: drag.pointerId, clientX: C.edge.x, clientY: C.edge.y});
+  }
+};
+
+/*
+ * Edges of the calendar during a drag : it scrolls near its top and its bottom, and a bar on each side turns to the
+ * page before or after when the pointer stays on it (setup : DOLICAL_DRAG_PAGE_DELAY)
+ */
+
+/**
+ * Height of the band, at the top and at the bottom of the calendar, where a drag scrolls it, in pixels.
+ *
+ * @type {Number}
+ */
+window.dolical.calendar.EDGE_ZONE = 48;
+
+/**
+ * Fastest scroll of a drag at the top or the bottom of the calendar, in pixels per frame.
+ *
+ * @type {Number}
+ */
+window.dolical.calendar.EDGE_SPEED = 16;
+
+/**
+ * Width of the bars that turn the pages, in pixels (css : .dolical-edge).
+ *
+ * @type {Number}
+ */
+window.dolical.calendar.EDGE_BAR = 40;
+
+/**
+ * How long an element dragged from elsewhere is still followed once the browser stops telling where it is, in
+ * milliseconds : it left the window, or was dropped outside of it. A pointer that does not move is told again every
+ * 350 ms or so, up to 550 ms (HTML standard), often much more often.
+ *
+ * @type {Number}
+ */
+window.dolical.calendar.EDGE_DROP_TIMEOUT = 1000;
+
+/**
+ * Drag followed at the edges : pointer, kind of drag, bar under the pointer and since when, next frame.
+ *
+ * @type {Object|null}
+ */
+window.dolical.calendar.edge = null;
+
+/**
+ * Follow the pointer of a drag. An element from elsewhere comes from the page around the calendar : nothing scrolls or
+ * turns until it has been well inside the calendar, away from the bars and the bands it passes over to come in.
+ *
+ * @param   {Number} clientX Pointer
+ * @param   {Number} clientY Pointer
+ * @param   {String} source  'move' (an event of the calendar), 'stretch' (its bottom edge), 'select' (the dates of a
+ *                           new event) or 'drop' (an element from elsewhere) : 'move' and 'drop' turn the pages
+ * @returns {void}
+ */
+window.dolical.calendar.edgeFollow = function(clientX, clientY, source) {
+  const C = window.dolical.calendar;
+  if (!C.edge) {
+    C.edge = {side: 0, since: 0, frame: 0, entered: source !== 'drop', key: ''};
+  }
+  C.edge.x      = clientX;
+  C.edge.y      = clientY;
+  C.edge.source = source;
+  C.edge.seen   = performance.now();
+  if (!C.edge.frame) {
+    C.edge.frame = window.requestAnimationFrame(C.edgeTick);
+  }
+};
+
+/**
+ * The drag is over : the bars go away, the calendar stops scrolling.
+ *
+ * @returns {void}
+ */
+window.dolical.calendar.edgeStop = function() {
+  const C = window.dolical.calendar;
+  if (C.edge && C.edge.frame > 0) {
+    window.cancelAnimationFrame(C.edge.frame);
+  }
+  C.edge = null;
+  $('.dolical-edge').removeClass('is-on is-armed is-flash').find('.dolical-edge__fill').css('height', '');
+  $('.dolical-edge-scroll').removeClass('is-on');
+};
+
+/**
+ * Visible part of the calendar, under its sticky heads : where a drag scrolls it and where the bars stand.
+ *
+ * @returns {Object|null} {top, bottom, left, right, inner}, inner being where the days start (after the hours or the
+ *                        people), null when no view is drawn
+ */
+window.dolical.calendar.edgeBox = function() {
+  const calendar = document.querySelector('.dolical-calendar');
+  if (!calendar || !calendar.querySelector('[data-date]')) {
+    return null;
+  }
+  const rect = calendar.getBoundingClientRect();
+  const box  = {
+    top: Math.max(rect.top, 0),
+    bottom: Math.min(rect.bottom, window.innerHeight),
+    left: rect.left,
+    right: rect.right,
+    inner: rect.left
+  };
+  const head = calendar.querySelector('.ra-tg__sticky, .ra-team__corner');
+  if (head) {
+    box.top = Math.max(box.top, head.getBoundingClientRect().bottom);
+  }
+  const gutter = calendar.querySelector('.ra-tg__head > .ra-tg__gutter, .ra-team__corner');
+  if (gutter) {
+    box.inner = gutter.getBoundingClientRect().right;
+  }
+  // Not over the scroll bar of the box that scrolls
+  const scroller = calendar.querySelector('.ra-tg__scroll, .ra-team') || calendar;
+  box.right -= scroller.offsetWidth - scroller.clientWidth;
+  return box.bottom - box.top > 2 * window.dolical.calendar.EDGE_ZONE ? box : null;
+};
+
+/**
+ * Scroll what can scroll under the pointer : the hours or the people, then the calendar, then the page when the
+ * calendar goes past the window.
+ *
+ * @param   {Number}  step Pixels, up when negative
+ * @returns {Boolean}      Whether something scrolled
+ */
+window.dolical.calendar.edgeScroll = function(step) {
+  const calendar = document.querySelector('.dolical-calendar');
+  const boxes    = [calendar.querySelector('.ra-tg__scroll, .ra-team'), calendar];
+  for (let i = 0; i < boxes.length; i++) {
+    if (boxes[i]) {
+      const before = boxes[i].scrollTop;
+      boxes[i].scrollTop = before + step;
+      if (boxes[i].scrollTop !== before) {
+        return true;
+      }
+    }
+  }
+  const rect = calendar.getBoundingClientRect();
+  if ((step > 0 && rect.bottom > window.innerHeight) || (step < 0 && rect.top < 0)) {
+    const before = window.scrollY;
+    window.scrollBy(0, step);
+    return window.scrollY !== before;
+  }
+  return false;
+};
+
+/**
+ * Each frame of a drag : scroll near the top or the bottom, faster closer to the edge ; count the time on a bar and
+ * turn the page when it is over, again and again while the pointer stays there.
+ *
+ * @param   {Number} now Time of the frame
+ * @returns {void}
+ */
+window.dolical.calendar.edgeTick = function(now) {
+  const C    = window.dolical.calendar;
+  const edge = C.edge;
+  if (!edge) {
+    return;
+  }
+  // Busy : a drag that this frame follows does not ask for another one
+  edge.frame = -1;
+
+  const alive = {
+    move: C.drag && C.drag.active,
+    stretch: C.drag && C.drag.active,
+    select: C.select && C.select.active,
+    drop: performance.now() - edge.seen < C.EDGE_DROP_TIMEOUT
+  }[edge.source];
+  if (!alive) {
+    C.edgeStop();
+    return;
+  }
+
+  const box   = C.edgeBox();
+  const pages = edge.source === 'move' || edge.source === 'drop';
+  let step    = 0;
+  let side    = 0;
+  if (box) {
+    const zone = C.EDGE_ZONE;
+    if (!edge.entered && edge.x > box.inner + C.EDGE_BAR && edge.x < box.right - C.EDGE_BAR && edge.y > box.top + zone && edge.y < box.bottom - zone) {
+      edge.entered = true;
+    }
+    if (edge.entered && edge.x >= box.left && edge.x <= box.right) {
+      if (edge.y < box.top + zone && edge.y >= box.top - zone) {
+        step = -C.EDGE_SPEED * Math.min(1, (box.top + zone - edge.y) / zone);
+      } else if (edge.y > box.bottom - zone && edge.y <= box.bottom + zone) {
+        step = C.EDGE_SPEED * Math.min(1, (edge.y - box.bottom + zone) / zone);
+      }
+    }
+    if (pages && edge.entered && edge.y >= box.top && edge.y <= box.bottom) {
+      if (edge.x >= box.inner && edge.x < box.inner + C.EDGE_BAR) {
+        side = -1;
+      } else if (edge.x > box.right - C.EDGE_BAR && edge.x <= box.right) {
+        side = 1;
+      }
+    }
+  }
+
+  // The event, the dates or the cell under the pointer follow what scrolled under it. The browser does it for an
+  // element from elsewhere, telling again where it is (dropOver())
+  const scrolled = step !== 0 && C.edgeScroll(Math.round(step) || Math.sign(step));
+  if (scrolled && C.drag && (edge.source === 'move' || edge.source === 'stretch')) {
+    C.dragMove({pointerId: C.drag.pointerId, clientX: edge.x, clientY: edge.y});
+  } else if (scrolled && C.select) {
+    C.selectMove({clientX: edge.x, clientY: edge.y, preventDefault: function() {}});
+  }
+
+  if (side !== edge.side) {
+    edge.side  = side;
+    edge.since = now;
+  }
+  const delay = window.dolical.util.config().dragPageDelay;
+  C.edgeDraw(box, pages && edge.entered, scrolled ? Math.sign(step) : 0, side, side ? (now - edge.since) / delay : 0);
+  if (side && now - edge.since >= delay) {
+    edge.since = now;
+    C.edgeTurn(side);
+  }
+
+  if (C.edge === edge) {
+    edge.frame = window.requestAnimationFrame(C.edgeTick);
+  }
+};
+
+/**
+ * Draw the bars and the scrolling bands over the calendar : made the first time, then moved with it.
+ *
+ * @param   {Object|null} box      Visible part of the calendar (edgeBox())
+ * @param   {Boolean}     bars     Whether the bars show
+ * @param   {Number}      scroll   Scrolling up (-1), down (1) or not (0)
+ * @param   {Number}      side     Bar under the pointer : before (-1), after (1) or none (0)
+ * @param   {Number}      progress Part of the delay spent on that bar
+ * @returns {void}
+ */
+window.dolical.calendar.edgeDraw = function(box, bars, scroll, side, progress) {
+  const C = window.dolical.calendar;
+  const U = window.dolical.util;
+  if (!$('.dolical-edge').length) {
+    let html = '';
+    [['prev', 'left'], ['next', 'right']].forEach(function(names) {
+      html += '<div class="dolical-edge dolical-edge--' + names[0] + '" aria-hidden="true"><span class="dolical-edge__fill"></span>'
+        + '<i class="fas fa-chevron-' + names[1] + '"></i><span class="dolical-edge__label"><span class="dolical-edge__what"></span>'
+        + '<span class="dolical-edge__target"></span></span></div>';
+    });
+    [['up', 'up'], ['down', 'down']].forEach(function(names) {
+      html += '<div class="dolical-edge-scroll dolical-edge-scroll--' + names[0] + '" aria-hidden="true"><i class="fas fa-chevron-' + names[1] + '"></i></div>';
+    });
+    $('body').append(html);
+  }
+
+  const $prev = $('.dolical-edge--prev');
+  const $next = $('.dolical-edge--next');
+  const $up   = $('.dolical-edge-scroll--up');
+  const $down = $('.dolical-edge-scroll--down');
+  if (!box) {
+    $('.dolical-edge, .dolical-edge-scroll').removeClass('is-on');
+    return;
+  }
+
+  // The words change with the view and the page only
+  const key = C.state.view + C.state.anchor.getTime();
+  if (bars && C.edge.key !== key) {
+    C.edge.key = key;
+    const period = {day: 'Day', month: 'Month'}[C.state.view] || 'Week';
+    $prev.find('.dolical-edge__what').text(U.t('edgePrevious' + period));
+    $prev.find('.dolical-edge__target').text(' · ' + C.edgeTitle(-1));
+    $next.find('.dolical-edge__what').text(U.t('edgeNext' + period));
+    $next.find('.dolical-edge__target').text(' · ' + C.edgeTitle(1));
+  }
+  $prev.toggleClass('is-on', bars).toggleClass('is-armed', side === -1).css({top: box.top, height: box.bottom - box.top, left: box.inner});
+  $next.toggleClass('is-on', bars).toggleClass('is-armed', side === 1).css({top: box.top, height: box.bottom - box.top, left: box.right - C.EDGE_BAR});
+  $prev.find('.dolical-edge__fill').css('height', side === -1 ? Math.min(100, progress * 100) + '%' : '');
+  $next.find('.dolical-edge__fill').css('height', side === 1 ? Math.min(100, progress * 100) + '%' : '');
+  $up.toggleClass('is-on', scroll < 0).css({top: box.top, left: box.left, width: box.right - box.left});
+  $down.toggleClass('is-on', scroll > 0).css({top: box.bottom - 40, left: box.left, width: box.right - box.left});
+};
+
+/**
+ * First day of the page before or after the displayed one.
+ *
+ * @param   {Number} direction -1 before, 1 after
+ * @returns {Date}
+ */
+window.dolical.calendar.edgeAnchor = function(direction) {
+  const C      = window.dolical.calendar;
+  const anchor = C.state.anchor;
+  if (C.state.view === 'month') {
+    return new Date(anchor.getFullYear(), anchor.getMonth() + direction, 1);
+  }
+  return window.dolical.util.addDays(anchor, direction * (C.state.view === 'day' ? 1 : 7));
+};
+
+/**
+ * Short title of the page before or after the displayed one, for its bar.
+ *
+ * @param   {Number} direction -1 before, 1 after
+ * @returns {String}
+ */
+window.dolical.calendar.edgeTitle = function(direction) {
+  const C      = window.dolical.calendar;
+  const U      = window.dolical.util;
+  const anchor = C.edgeAnchor(direction);
+  if (C.state.view === 'month') {
+    return U.format(anchor, {month: 'long', year: 'numeric'});
+  }
+  if (C.state.view === 'day') {
+    return U.format(anchor, {weekday: 'short', day: 'numeric', month: 'short'});
+  }
+  // Short enough for the height of a bar : « 21 – 27 déc. », the month twice only when it changes
+  const start = U.startOfWeek(anchor);
+  const last  = U.addDays(start, U.config().showWeekends ? 6 : 4);
+  const first = start.getMonth() === last.getMonth() ? String(start.getDate()) : U.format(start, {day: 'numeric', month: 'short'});
+  return first + ' – ' + U.format(last, {day: 'numeric', month: 'short'});
+};
+
+/**
+ * Turn to the page before or after during a drag, the hours kept where they are : drawn at once, then with its events.
+ *
+ * @param   {Number} direction -1 before, 1 after
+ * @returns {void}
+ */
+window.dolical.calendar.edgeTurn = function(direction) {
+  const C = window.dolical.calendar;
+  C.state.anchor       = C.edgeAnchor(direction);
+  C.state.minicalMonth = null;
+  C.render();
+  C.load();
+  $('.dolical-calendar').children().first().addClass('ra-turned');
+  const $bar = $('.dolical-edge--' + (direction < 0 ? 'prev' : 'next')).removeClass('is-flash');
+  void $bar[0].offsetWidth;
+  $bar.addClass('is-flash');
 };

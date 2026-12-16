@@ -2516,6 +2516,124 @@ button.ra-dayhead {
   pointer-events: none;
 }
 
+/* The copy of a moving event in a page drawn again during the drag : the event itself follows the pointer */
+.dolical-calendar .dolical-event.is-drag-copy {
+  display: none;
+}
+
+/*
+ * Edges of the calendar during a drag (calendar.edgeTick()) : a bar on each side turns the page once the pointer stays
+ * on it, a band at the top or the bottom shows that the calendar scrolls. Placed over the calendar, never under the
+ * pointer : the drop goes to the day beneath
+ */
+.dolical-edge {
+  position: fixed;
+  z-index: 1000;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-sizing: border-box;
+  width: 40px;
+  overflow: hidden;
+  border: 2px dashed rgba(99, 172, 201, 0.6);
+  background: rgba(242, 249, 252, 0.72);
+  color: #3f8fb0;
+  pointer-events: none;
+  transition: background 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+}
+.dolical-edge.is-on {
+  display: flex;
+}
+.dolical-edge--prev {
+  border-left: 0;
+  border-radius: 0 10px 10px 0;
+}
+.dolical-edge--next {
+  border-right: 0;
+  border-radius: 10px 0 0 10px;
+}
+.dolical-edge.is-armed {
+  border-style: solid;
+  border-color: #63acc9;
+  background: rgba(214, 236, 245, 0.96);
+  box-shadow: 0 0 0 4px rgba(99, 172, 201, 0.28), 0 0 22px rgba(99, 172, 201, 0.55);
+  color: #1f5f78;
+}
+.dolical-edge.is-flash {
+  animation: dolical-edge-flash 0.35s ease-out;
+}
+@keyframes dolical-edge-flash {
+  from {
+    background: #63acc9;
+  }
+}
+/* Fills from the bottom while the pointer stays : full, the page turns */
+.dolical-edge__fill {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 0;
+  background: rgba(99, 172, 201, 0.42);
+}
+.dolical-edge i,
+.dolical-edge__label {
+  position: relative;
+}
+.dolical-edge__label {
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  writing-mode: vertical-rl;
+}
+.dolical-edge--prev .dolical-edge__label {
+  transform: rotate(180deg);
+}
+.dolical-edge__target {
+  display: none;
+}
+.dolical-edge.is-armed .dolical-edge__target {
+  display: inline;
+}
+
+.dolical-edge-scroll {
+  position: fixed;
+  z-index: 999;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  height: 40px;
+  color: #1f5f78;
+  pointer-events: none;
+}
+.dolical-edge-scroll.is-on {
+  display: flex;
+}
+.dolical-edge-scroll--up {
+  background: linear-gradient(rgba(99, 172, 201, 0.38), rgba(99, 172, 201, 0));
+}
+.dolical-edge-scroll--down {
+  background: linear-gradient(rgba(99, 172, 201, 0), rgba(99, 172, 201, 0.38));
+}
+
+/* A page turned during a drag shows up */
+.dolical-calendar > .ra-turned {
+  animation: dolical-turned 0.28s ease-out;
+}
+@keyframes dolical-turned {
+  from {
+    opacity: 0.25;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dolical-calendar > .ra-turned,
+  .dolical-edge.is-flash {
+    animation: none;
+  }
+}
+
 /* Dates of a new event chosen by dragging on empty places : hours in a column, or days */
 body.dolical-is-selecting {
   cursor: cell;
