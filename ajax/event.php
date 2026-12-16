@@ -510,7 +510,7 @@ if ($action === 'save') {
         'contact_ids'  => $contactIds,
         'project_id'   => GETPOSTINT('project_id'),
         'elements'     => GETPOST('elements', 'array:alphanohtml'),
-        'note'         => GETPOST('note', 'restricthtml'),
+        'note'         => dolical_clean_html(GETPOST('note', 'restricthtml')),
         'note_changed' => GETPOSTINT('note_changed'),
         'email_msgid'  => dolical_clean_msgid(GETPOST('email_msgid', 'alphanohtml')),
         'recurrence'   => GETPOST('recurrence', 'aZ09'),

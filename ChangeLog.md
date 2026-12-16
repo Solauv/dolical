@@ -2,6 +2,12 @@
 
 ## Non publié
 
+- Prise de rendez-vous : le nom d'un type de rendez-vous se met en forme (couleur, taille, italique, souligné) dans un
+  éditeur d'une ligne. La page publique l'affiche ainsi ; le titre de l'événement et les e-mails gardent le texte seul.
+- Formulaire d'un événement : la description se met en forme dans l'éditeur de Dolibarr (gras, couleurs, listes, liens),
+  comme la présentation de la prise de rendez-vous. Modifier un événement n'efface plus la mise en forme de sa
+  description. Sans le module « Éditeur WYSIWYG », le champ reste en texte simple.
+- Synchroniser mon téléphone : une description mise en forme n'arrive plus avec une ligne vide entre chaque ligne.
 - Calendrier : pendant un glisser-déposer, le calendrier défile tout seul quand le pointeur approche de son haut ou de
   son bas, plus vite tout près du bord. Une barre apparaît à gauche et à droite ; le pointeur qui y reste s'allume,
   remplit la barre et, au bout du délai, fait passer au jour, à la semaine ou au mois précédent ou suivant, puis encore

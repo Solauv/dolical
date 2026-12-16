@@ -206,48 +206,13 @@ function dolical_booking_store_text(string $constName, string $text): string
 {
     $text = trim(str_replace("\r", '', $text));
     if ($constName === 'DOLICAL_BOOKING_INTRO') {
-        $text = dolical_booking_clean_html($text);
+        $text = dolical_clean_html($text);
     } else {
         // A title stays on one line
         $text = preg_replace('/\s+/u', ' ', $text);
     }
 
     return mb_encode_numericentity(dol_trunc($text, DOLICAL_BOOKING_TEXTS[$constName] ?? 255, 'right', 'UTF-8', 1), DOLICAL_BOOKING_ENTITY_MAP, 'UTF-8');
-}
-
-/**
- * A text of the editor, nothing when it has nothing to show : an editor emptied still sends an empty paragraph
- *
- * @param  string $html HTML or plain text
- * @return string
- */
-function dolical_booking_clean_html(string $html): string
-{
-    $html    = trim(str_replace("\r", '', $html));
-    $visible = preg_replace('/[\s\x{00A0}]+/u', '', dol_html_entity_decode(dol_string_nohtmltag($html, 0), ENT_QUOTES | ENT_HTML5));
-
-    return $visible === '' && stripos($html, '<img') === false ? '' : $html;
-}
-
-/**
- * Editor of a formatted text of the page, its presentation or the detail of a type of appointment : the WYSIWYG editor
- * of Dolibarr when its module is on, a plain field else. A text written before as plain text keeps its lines in it
- *
- * @param  string $htmlName Name of the field
- * @param  string $text     HTML or plain text
- * @param  string $toolbar  Toolbar of the editor of Dolibarr
- * @param  int    $height   Height of the text in pixels
- * @return string           HTML of the editor
- */
-function dolical_booking_editor(string $htmlName, string $text, string $toolbar = 'dolibarr_notes', int $height = 220): string
-{
-    require_once DOL_DOCUMENT_ROOT . '/core/class/doleditor.class.php';
-
-    $content = dol_textishtml($text) ? $text : dol_nl2br(dol_escape_htmltag($text, 0, 1));
-    // No file browser : a picture of the server would not show on the public page
-    $editor  = new DolEditor($htmlName, $content, '100%', $height, $toolbar, '', false, 0, true, ROWS_6, '90%');
-
-    return (string) $editor->Create(1);
 }
 
 /**
@@ -627,10 +592,12 @@ function dolical_booking_slot_length(int $userId, int $start): int
 }
 
 /**
- * Most types of appointment a person may offer, longest name of one and longest detail, its HTML included
+ * Most types of appointment a person may offer, longest name of one, its text then its HTML, and longest detail, its HTML
+ * included
  */
 const DOLICAL_BOOKING_TYPES_MAX       = 20;
 const DOLICAL_BOOKING_TYPE_LABEL_MAX  = 60;
+const DOLICAL_BOOKING_TYPE_HTML_MAX   = 500;
 const DOLICAL_BOOKING_TYPE_DETAIL_MAX = 2000;
 
 /**
@@ -646,7 +613,8 @@ const DOLICAL_BOOKING_TYPE_PARAM = 'dolical_booking_type';
  * template
  *
  * @param  int   $userId Person
- * @return array         [key => ['key', 'label', 'detail', 'length' in minutes, 'visio' => bool]], in the order of the page
+ * @return array         [key => ['key', 'label' text, 'html' of the name, empty when it has no formatting, 'detail',
+ *                       'length' in minutes, 'visio' => bool]], in the order of the page
  */
 function dolical_booking_types(int $userId): array
 {
@@ -671,10 +639,10 @@ function dolical_booking_types(int $userId): array
 /**
  * Types of appointment as they were posted or stored, made safe : a name on one line, from 5 minutes to 8 hours, the
  * ones without name left out. The key of a type goes in its address : it stays the same when its name changes. Its
- * detail is HTML of the editor, cleaned when it is posted and again where it is shown
+ * detail and its formatted name are HTML of the editor, cleaned when they are posted and again where they are shown
  *
- * @param  mixed $data [['key', 'label', 'detail', 'length', 'visio']]
- * @return array       [key => ['key', 'label', 'detail', 'length', 'visio']]
+ * @param  mixed $data [['key', 'label', 'html', 'detail', 'length', 'visio']]
+ * @return array       [key => ['key', 'label', 'html', 'detail', 'length', 'visio']]
  */
 function dolical_booking_clean_types($data): array
 {
@@ -693,13 +661,79 @@ function dolical_booking_clean_types($data): array
         $types[$key] = [
             'key'    => $key,
             'label'  => $label,
-            'detail' => dolical_booking_clean_html((string) ($type['detail'] ?? '')),
+            'html'   => dolical_booking_name_html((string) ($type['html'] ?? ''), $label),
+            'detail' => dolical_clean_html((string) ($type['detail'] ?? '')),
             'length' => min(480, max(5, (int) ($type['length'] ?? 0))),
             'visio'  => !isset($type['visio']) || !empty($type['visio']),
         ];
     }
 
     return $types;
+}
+
+/**
+ * Whether the name of a type of appointment is typed in the WYSIWYG editor : CKEditor, the only one that makes a field of
+ * one line (js : booking.setNameEditor)
+ *
+ * @return bool
+ */
+function dolical_booking_name_editor(): bool
+{
+    return isModEnabled('fckeditor') && getDolGlobalString('FCKEDITOR_EDITORNAME', 'ckeditor') === 'ckeditor';
+}
+
+/**
+ * Name of a type of appointment without its formatting, on one line : the title of the event, the mails
+ *
+ * @param  string $html HTML of the editor
+ * @return string       Plain text
+ */
+function dolical_booking_name_text(string $html): string
+{
+    $text = html_entity_decode(strip_tags(dolical_booking_name_line($html)), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+
+    return trim((string) preg_replace('/[\s\x{00A0}]+/u', ' ', $text));
+}
+
+/**
+ * Formatted name of a type of appointment : colors, sizes, italic and underline. Empty when it has none, or when it is
+ * no longer the name : too long, its HTML cannot be cut
+ *
+ * @param  string $html  HTML of the editor
+ * @param  string $label The same name, plain text
+ * @return string
+ */
+function dolical_booking_name_html(string $html, string $label): string
+{
+    $html = (string) preg_replace('/[\x{10000}-\x{10FFFF}]/u', '', dolical_booking_name_line($html));
+    $html = trim(strip_tags($html, '<strong><b><em><i><u><s><strike><span>'));
+    if (strpos($html, '<') === false || dol_strlen($html) > DOLICAL_BOOKING_TYPE_HTML_MAX || dolical_booking_name_text($html) !== $label) {
+        return '';
+    }
+
+    return $html;
+}
+
+/**
+ * HTML on one line : what was on several ones is apart by a space
+ *
+ * @param  string $html HTML of the editor
+ * @return string
+ */
+function dolical_booking_name_line(string $html): string
+{
+    return (string) preg_replace('/\s+/u', ' ', (string) preg_replace('#<(?:br|/p|/div|/li|/h[1-6])\b[^>]*>#i', ' ', $html));
+}
+
+/**
+ * Name of a type of appointment as the public page shows it
+ *
+ * @param  array  $type Type, from dolical_booking_types()
+ * @return string       HTML, safe
+ */
+function dolical_booking_type_name(array $type): string
+{
+    return $type['html'] !== '' ? dolPrintHTML($type['html']) : dol_escape_htmltag($type['label']);
 }
 
 /**

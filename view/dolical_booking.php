@@ -92,8 +92,15 @@ if ($action === 'update' && dolical_valid_post()) {
     $minutes = GETPOST('DOLICAL_BOOKING_TYPE_MINUTES', 'array:int');
     $visios  = GETPOST('DOLICAL_BOOKING_TYPE_VISIO', 'array:int');
     $typed   = [];
-    foreach (GETPOST('DOLICAL_BOOKING_TYPE_LABEL', 'array:nohtml') as $index => $label) {
-        $detail = dolical_booking_clean_html($details[$index] ?? '');
+    // The names too when they come from the editor ; their text alone is the title of the events
+    $hasEditor = dolical_booking_name_editor();
+    $names     = array_values(GETPOST('DOLICAL_BOOKING_TYPE_LABEL', $hasEditor ? 'array:restricthtml' : 'array:nohtml'));
+    foreach ($names as $index => $name) {
+        $label = $hasEditor ? dolical_booking_name_text($name) : $name;
+        if ($hasEditor && (dol_strlen($label) > DOLICAL_BOOKING_TYPE_LABEL_MAX || dol_strlen($name) > DOLICAL_BOOKING_TYPE_HTML_MAX)) {
+            setEventMessages($langs->trans('DoliCalBookingTypeLabelTooLong', dol_trunc($label, DOLICAL_BOOKING_TYPE_LABEL_MAX), DOLICAL_BOOKING_TYPE_LABEL_MAX), null, 'warnings');
+        }
+        $detail = dolical_clean_html($details[$index] ?? '');
         if (dol_strlen($detail) > DOLICAL_BOOKING_TYPE_DETAIL_MAX) {
             // Cut, its HTML would be broken : said, and the one before is kept
             setEventMessages($langs->trans('DoliCalBookingTypeDetailTooLong', $label, DOLICAL_BOOKING_TYPE_DETAIL_MAX), null, 'errors');
@@ -102,6 +109,7 @@ if ($action === 'update' && dolical_valid_post()) {
         $typed[] = [
             'key'    => $keys[$index] ?? '',
             'label'  => $label,
+            'html'   => $hasEditor ? $name : '',
             'detail' => $detail,
             'length' => 60 * (int) ($hours[$index] ?? 0) + (int) ($minutes[$index] ?? 0),
             'visio'  => (int) ($visios[$index] ?? 1),

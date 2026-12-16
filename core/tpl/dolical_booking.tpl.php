@@ -162,7 +162,7 @@ $backToSetup = $fromSetup || !$isSelf;
                             <?php endforeach; ?>
                         </div>
                         <template class="dolical-booking-types__model">
-                            <?php $line = ['key' => '', 'label' => '', 'detail' => '', 'length' => dolical_booking_duration($personId), 'visio' => true]; ?>
+                            <?php $line = ['key' => '', 'label' => '', 'html' => '', 'detail' => '', 'length' => dolical_booking_duration($personId), 'visio' => true]; ?>
                             <?php require __DIR__ . '/dolical_booking_type.tpl.php'; ?>
                         </template>
                         <?php if (in_array(true, array_column($types, 'visio'), true) && dolical_visio_available() && !dolical_booking_has_visio($personId)) : ?>
@@ -188,7 +188,7 @@ $backToSetup = $fromSetup || !$isSelf;
                 </div>
                 <?php echo $setting('DoliCalBookingPhoto', $langs->trans('DoliCalBookingPhotoHelp'), $switch('DOLICAL_BOOKING_PHOTO')); ?>
                 <?php // Not a label : a click in the toolbar of the editor would go to its hidden field ?>
-                <?php echo $setting('DoliCalBookingIntro', $langs->trans('DoliCalBookingIntroHelp'), dolical_booking_editor('DOLICAL_BOOKING_INTRO', dolical_booking_text('DOLICAL_BOOKING_INTRO', $personId)), 'stacked'); ?>
+                <?php echo $setting('DoliCalBookingIntro', $langs->trans('DoliCalBookingIntroHelp'), dolical_editor('DOLICAL_BOOKING_INTRO', dolical_booking_text('DOLICAL_BOOKING_INTRO', $personId)), 'stacked'); ?>
             </section>
 
             <section class="dolical-sync__card dolical-setup__card" id="dolical-setup-mails">

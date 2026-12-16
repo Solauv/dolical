@@ -40,7 +40,7 @@
             <?php foreach ($types as $choice) : ?>
                 <a class="dolical-booking-person" href="<?php echo dol_escape_htmltag(dolical_booking_public_url($userId, 1, $choice['key'])); ?>">
                     <div class="dolical-booking-person__text">
-                        <strong><?php echo dol_escape_htmltag($choice['label']); ?></strong>
+                        <strong class="dolical-booking-person__type"><?php echo dolical_booking_type_name($choice); ?></strong>
                         <span><i class="far fa-clock pictofixedwidth"></i><?php echo dol_escape_htmltag(dolical_format_duration($choice['length'] * 60)); ?></span>
                         <?php if ($choice['detail'] !== '') : ?>
                             <?php // The whole button is a link, that cannot hold another : the text of the ones of the detail only ?>

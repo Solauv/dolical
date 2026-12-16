@@ -33,12 +33,12 @@ $phone     = dolical_booking_text('DOLICAL_BOOKING_PHONE', $userId);
 $zoneLabel = $langs->transnoentities('DoliCalBookingTimezone', dolical_timezone_label(dolical_booking_timezone(), isset($weekStart) ? $weekStart->getTimestamp() : 0));
 
 // How long it lasts : the type, else the slots of the template when they all have the same length
-$lengthLabel = '';
+$lengthHtml = '';
 if ($type !== null) {
-    $lengthLabel = (count($types) === 1 ? $type['label'] . ' · ' : '') . dolical_format_duration($type['length'] * 60);
+    $lengthHtml = (count($types) === 1 ? dolical_booking_type_name($type) . ' · ' : '') . dol_escape_htmltag(dolical_format_duration($type['length'] * 60));
 } elseif (empty($types)) {
-    $lengths     = dolical_booking_template_lengths($userId);
-    $lengthLabel = count($lengths) === 1 ? dolical_format_duration($lengths[0] * 60) : '';
+    $lengths    = dolical_booking_template_lengths($userId);
+    $lengthHtml = count($lengths) === 1 ? dol_escape_htmltag(dolical_format_duration($lengths[0] * 60)) : '';
 }
 ?>
 <?php if ($type !== null && count($types) > 1) : ?>
@@ -46,10 +46,10 @@ if ($type !== null) {
         <div class="dolical-booking-who">
             <div>
                 <div class="dolical-public-card__kicker"><?php echo dol_escape_htmltag($langs->transnoentities('DoliCalBookingWithName', $person['name'])); ?></div>
-                <h1><?php echo dol_escape_htmltag($type['label']); ?></h1>
+                <h1><?php echo dolical_booking_type_name($type); ?></h1>
                 <div class="dolical-booking-who__meta">
-                    <?php if ($lengthLabel !== '') : ?>
-                        <span><i class="far fa-clock pictofixedwidth"></i><?php echo dol_escape_htmltag($lengthLabel); ?></span>
+                    <?php if ($lengthHtml !== '') : ?>
+                        <span><i class="far fa-clock pictofixedwidth"></i><?php echo $lengthHtml; ?></span>
                     <?php endif; ?>
                     <?php if ($location !== '') : ?>
                         <span><i class="fas fa-map-marker-alt pictofixedwidth"></i><?php echo dol_escape_htmltag($location); ?></span>
@@ -83,8 +83,8 @@ if ($type !== null) {
                     <h1><?php echo dol_escape_htmltag($person['name']); ?></h1>
                 <?php endif; ?>
                 <div class="dolical-booking-who__meta">
-                    <?php if ($lengthLabel !== '') : ?>
-                        <span><i class="far fa-clock pictofixedwidth"></i><?php echo dol_escape_htmltag($lengthLabel); ?></span>
+                    <?php if ($lengthHtml !== '') : ?>
+                        <span><i class="far fa-clock pictofixedwidth"></i><?php echo $lengthHtml; ?></span>
                     <?php endif; ?>
                     <?php if ($location !== '') : ?>
                         <span><i class="fas fa-map-marker-alt pictofixedwidth"></i><?php echo dol_escape_htmltag($location); ?></span>

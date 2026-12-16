@@ -584,7 +584,8 @@ function dolical_caldav_set_name(User $user, int $agendaId, int $eventId, string
  */
 function dolical_caldav_description(string $note, string $report): string
 {
-    $text = trim(dol_html_entity_decode(dol_string_nohtmltag($note, 0), ENT_QUOTES | ENT_HTML5));
+    // The editor writes a line feed after each <br> : one line, not two (2)
+    $text = trim(dol_html_entity_decode(dol_string_nohtmltag($note, 2), ENT_QUOTES | ENT_HTML5));
     if ($report !== '') {
         $text .= ($text !== '' ? "\n\n" : '') . dolical_caldav_report_mark() . "\n" . $report;
     }

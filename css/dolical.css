@@ -1021,6 +1021,10 @@ button.dolical-card__invite-all {
 .dolical-field textarea {
   resize: vertical;
 }
+/* The WYSIWYG editor, as wide as the other fields, its border included */
+.dolical-field .cke {
+  box-sizing: border-box;
+}
 .dolical-field.dolical-field--wide {
   grid-column: 1/-1;
 }
@@ -3283,6 +3287,23 @@ a.dolical-booking-mine__back {
 .dolical-booking-types__detail {
   grid-column: 1/-1;
   min-width: 0;
+}
+/* The name in its editor of one line. Its few buttons stay on a phone, where Dolibarr hides the ones of the editors */
+.dolical-booking-types__name {
+  min-width: 0;
+}
+.dolical-booking-types__name .cke.cke_reset {
+  box-sizing: border-box;
+  margin: 0;
+}
+@media (max-width: 768px) {
+  .dolical-booking-types__name {
+    grid-column: 1/-1;
+  }
+  .dolical-booking-types__name .cke_inner:not(.cke_maximized) .cke_combo,
+  .dolical-booking-types__name .cke_inner:not(.cke_maximized) .cke_button:not(.cke_button__maximize) {
+    display: inline-block;
+  }
 }
 .dolical-booking-types__detail .dolical-setting__help {
   display: block;

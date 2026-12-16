@@ -138,6 +138,41 @@ function dolical_setting_card_title(string $icon, string $title): string
 }
 
 /**
+ * A text of the editor, nothing when it has nothing to show : an editor emptied still sends an empty paragraph
+ *
+ * @param  string $html HTML or plain text
+ * @return string
+ */
+function dolical_clean_html(string $html): string
+{
+    $html    = trim(str_replace("\r", '', $html));
+    $visible = preg_replace('/[\s\x{00A0}]+/u', '', dol_html_entity_decode(dol_string_nohtmltag($html, 0), ENT_QUOTES | ENT_HTML5));
+
+    return $visible === '' && stripos($html, '<img') === false ? '' : $html;
+}
+
+/**
+ * Editor of a formatted text, the description of an event or the texts of the online booking : the WYSIWYG editor of
+ * Dolibarr when its module is on, a plain field else. A text written before as plain text keeps its lines in it
+ *
+ * @param  string $htmlName Name of the field
+ * @param  string $text     HTML or plain text
+ * @param  string $toolbar  Toolbar of the editor of Dolibarr
+ * @param  int    $height   Height of the text in pixels
+ * @return string           HTML of the editor
+ */
+function dolical_editor(string $htmlName, string $text, string $toolbar = 'dolibarr_notes', int $height = 220): string
+{
+    require_once DOL_DOCUMENT_ROOT . '/core/class/doleditor.class.php';
+
+    $content = dol_textishtml($text) ? $text : dol_nl2br(dol_escape_htmltag($text, 0, 1));
+    // No file browser : a picture of the server would not show outside of Dolibarr
+    $editor  = new DolEditor($htmlName, $content, '100%', $height, $toolbar, '', false, 0, true, ROWS_6, '90%');
+
+    return (string) $editor->Create(1);
+}
+
+/**
  * URL of a file of the module, versioned by its date : the browsers fetch it again once it changed
  *
  * @param  string $path Path from the module directory, e.g. css/dolical.css

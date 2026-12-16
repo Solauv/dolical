@@ -326,6 +326,7 @@ DoliCalBookingTypesHelp           = The customer chooses a type, then a slot of 
 DoliCalBookingType                = Appointment type
 DoliCalBookingTypeLabel           = Name of the type
 DoliCalBookingTypeExample         = E.g.: On-site audit
+DoliCalBookingTypeLabelTooLong    = The name "%s" is too long (%s characters at most, with few different formats): it is saved without formatting.
 DoliCalBookingTypeDetail          = Detail text
 DoliCalBookingTypeDetailTooLong   = Detail text of "%s" too long (%s characters at most, formatting included): it is not saved.
 DoliCalBookingTypeAdd             = Add a type
