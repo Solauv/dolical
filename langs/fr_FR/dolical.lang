@@ -729,7 +729,7 @@ DoliCalImportUndoFailed          = %s dates n'ont pas pu être effacées.
 DoliCalImportNothing             = Ce fichier ne contient aucun rendez-vous.
 DoliCalImportBadFile             = Ce fichier n'est pas un agenda au format iCalendar (.ics).
 DoliCalImportFileTooLarge        = Ce fichier dépasse la taille maximale acceptée par le serveur (%s).
-DoliCalImportTruncated           = Le fichier contient plus de %s rendez-vous : les suivants n'ont pas été lus. Découpez le fichier pour importer le reste.
+DoliCalImportTruncated           = Le fichier contient plus de %s nouveaux rendez-vous : les suivants n'ont pas été importés. Importez à nouveau le même fichier pour les ajouter, ceux déjà présents ne sont pas recréés.
 DoliCalImportSeeCalendar         = Voir l'agenda
 
 #
