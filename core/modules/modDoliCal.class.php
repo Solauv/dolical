@@ -127,7 +127,13 @@ class modDoliCal extends DolibarrModules
                 // The setup of the email templates lists the types of the module
                 'emailtemplates',
                 // A mail application that offers its agenda panel to an agenda module (hook inboxAgendaProvider)
-                'inbox'
+                'inbox',
+                // The private events of the others stay out of the agenda of Dolibarr : its card and tabs, its list, its
+                // calendars and the tab « Events » of the third parties, contacts and projects
+                'actioncard',
+                'agendalist',
+                'agenda',
+                'agendadao'
             ],
             // Set this to 1 if features of module are opened to external users
             'moduleforexternal' => 0,

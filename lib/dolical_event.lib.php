@@ -241,11 +241,13 @@ function dolical_longest_event(): int
  *
  * An event belongs to a person when he owns it or is one of the users assigned to it, as in the native
  * agenda, and to a team agenda when it was put in it. The events of the other people and of the team agendas are
- * only given to a user allowed to read them.
+ * only given to a user allowed to read them. A private event he neither owns, wrote nor takes part in comes as a busy
+ * slot only (dolical_masked_event()).
  *
  * The other modules, by the context 'dolicalcalendar' : printFieldListFrom and printFieldListWhere add to the query
  * (table actioncomm as a), as in the agenda of Dolibarr ; completeDolicalEvents gets the events by reference, keyed by
- * their id, to complete them (cssClass : CSS classes of the event in the calendar).
+ * their id, to complete them (cssClass : CSS classes of the event in the calendar). What they add to a private event
+ * of someone else is left out after them.
  *
  * @param  User  $user    Current user
  * @param  int   $start   Start of the period, timestamp included
@@ -273,7 +275,7 @@ function dolical_fetch_events(User $user, int $start, int $end, array $userIds, 
     $hookParameters = ['start' => $start, 'end' => $end, 'userIds' => $userIds, 'agendaIds' => $agendaIds, 'filters' => $filters];
 
     $sql  = 'SELECT a.id, a.label, a.datep, a.datep2, a.fulldayevent, a.percent, a.location, a.code, a.transparency,';
-    $sql .= ' a.fk_user_action, a.fk_user_author, a.fk_soc, a.fk_project, a.recurid,';
+    $sql .= ' a.fk_user_action, a.fk_user_author, a.fk_soc, a.fk_project, a.recurid, a.visibility,';
     $sql .= ' ca.code as type_code, ca.libelle as type_label, ca.color as type_color, ca.type as type_type, ca.picto as type_picto,';
     $sql .= ' s.nom as socname, p.ref as project_ref';
     $sql .= ' FROM ' . MAIN_DB_PREFIX . 'actioncomm as a';
@@ -333,6 +335,11 @@ function dolical_fetch_events(User $user, int $start, int $end, array $userIds, 
         $search = $db->escape($db->escapeforlike($filters['search']));
         $sql   .= " AND (a.label LIKE '%" . $search . "%' OR a.location LIKE '%" . $search . "%' OR s.nom LIKE '%" . $search . "%' OR p.ref LIKE '%" . $search . "%' OR p.title LIKE '%" . $search . "%')";
     }
+    // Filtered on what a private event hides from the others (title, place, type, third party, project) : the slots
+    // found would tell them what it is about
+    if (!empty($filters['search']) || !empty($filters['types']) || !empty($filters['socid']) || !empty($filters['projectid'])) {
+        $sql .= ' AND ' . dolical_private_visible_sql($user);
+    }
     // The conditions of the other modules, that start with ' AND '
     $hookmanager->executeHooks('printFieldListWhere', $hookParameters);
     $sql .= $hookmanager->resPrint;
@@ -374,6 +381,7 @@ function dolical_fetch_events(User $user, int $start, int $end, array $userIds, 
             'toConfirm' => false,
             'intervention' => false,
             'interventionKept' => false,
+            'private'   => in_array((string) $obj->visibility, DOLICAL_PRIVATE_VALUES, true),
         ];
     }
     $db->free($resql);
@@ -441,6 +449,7 @@ function dolical_fetch_events(User $user, int $start, int $end, array $userIds, 
 
     $canEditAll = $user->hasRight('agenda', 'allactions', 'create');
     $canEditMy  = $user->hasRight('agenda', 'myactions', 'create');
+    $hidden     = [];
     foreach ($events as $id => $event) {
         $owned                       = $event['ownerId'] == $user->id || $event['authorId'] == $user->id;
         $events[$id]['editable']     = $canEditAll || ($canEditMy && $owned);
@@ -448,12 +457,22 @@ function dolical_fetch_events(User $user, int $start, int $end, array $userIds, 
         $events[$id]['tally']        = $event['tally'] ?? ['yes' => 0, 'maybe' => 0, 'no' => 0, 'pending' => 0];
         // An object even when empty : the browser reads it as a map of the answers by user
         $events[$id]['answers']      = (object) ($event['answers'] ?? []);
+        // Private, and the user neither owns, wrote nor takes part in it (its native owner stays among its people,
+        // even in a team agenda)
+        if ($event['private'] && $event['authorId'] != $user->id && !in_array((int) $user->id, $event['userIds'], true)) {
+            $hidden[$id] = true;
+        }
         unset($events[$id]['authorId']);
     }
 
     // The other modules complete the events, by reference
     $hookParameters['events'] = &$events;
     $hookmanager->executeHooks('completeDolicalEvents', $hookParameters);
+
+    // The private events of the others : their slot only, whatever was added to them
+    foreach (array_keys($hidden) as $id) {
+        $events[$id] = dolical_masked_event($events[$id], $keys);
+    }
 
     return array_values($events);
 }
@@ -503,20 +522,26 @@ function dolical_find_conflicts(User $user, int $start, int $end, array $userIds
 
     $names     = array_column(dolical_get_calendar_users($user), 'name', 'id');
     $conflicts = [];
+    $rows      = [];
     $resql     = $db->query($sql);
     if ($resql) {
         while ($obj = $db->fetch_object($resql)) {
-            $datep       = (int) $db->jdate($obj->datep);
-            $conflicts[] = [
-                'userId' => (int) $obj->user_id,
-                'name'   => $names[(int) $obj->user_id] ?? ('#' . $obj->user_id),
-                'label'  => dol_html_entity_decode((string) $obj->label, ENT_QUOTES | ENT_HTML5),
-                'start'  => $datep,
-                'end'    => $obj->datep2 ? (int) $db->jdate($obj->datep2) : $datep,
-                'allDay' => !empty($obj->fulldayevent),
-            ];
+            $rows[] = $obj;
         }
         $db->free($resql);
+    }
+    // A private event of someone else takes the slot without its title : the form says « busy »
+    $hidden = array_flip(dolical_hidden_events($user, array_column($rows, 'id')));
+    foreach ($rows as $obj) {
+        $datep       = (int) $db->jdate($obj->datep);
+        $conflicts[] = [
+            'userId' => (int) $obj->user_id,
+            'name'   => $names[(int) $obj->user_id] ?? ('#' . $obj->user_id),
+            'label'  => isset($hidden[(int) $obj->id]) ? '' : dol_html_entity_decode((string) $obj->label, ENT_QUOTES | ENT_HTML5),
+            'start'  => $datep,
+            'end'    => $obj->datep2 ? (int) $db->jdate($obj->datep2) : $datep,
+            'allDay' => !empty($obj->fulldayevent),
+        ];
     }
 
     return $conflicts;
@@ -1031,6 +1056,7 @@ function dolical_get_event_card(ActionComm $event, User $user): array
         'location'  => (string) $event->location,
         'visio'     => dolical_get_visio($event),
         'note'      => trim((string) $event->note_private) !== '' ? dolPrintHTML($event->note_private) : '',
+        'private'   => dolical_event_private((int) $event->id),
         'canEdit'   => dolical_can_edit_event($user, $event),
         'canDelete' => dolical_can_delete_event($user, $event),
         'isMine'    => isset($event->userassigned[$user->id]) || $event->userownerid == $user->id,
@@ -1651,6 +1677,10 @@ function dolical_save_event(ActionComm $event, array $data, User $user): int
     if (array_key_exists('tentative', $data) && dolical_tentative_available()) {
         $error += dolical_set_tentative($event, (string) $data['tentative'], $user) > 0 ? 0 : 1;
     }
+    // Private : the others see a busy slot only ; untouched when the form has no box for it
+    if (array_key_exists('private', $data)) {
+        $error += dolical_set_private((int) $event->id, !empty($data['private'])) ? 0 : 1;
+    }
 
     if ($error) {
         // The database tells the log, not the browser
@@ -1853,6 +1883,8 @@ function dolical_calendar_config(User $user, array $calendarUsers, array $calend
             'deleteFileTitle' => $langs->transnoentities('DoliCalDeleteFileTitle'),
             'deleteFile'     => $langs->transnoentities('Delete'),
             'toConfirm'      => $langs->transnoentities('DoliCalToConfirm'),
+            'private'        => $langs->transnoentities('DoliCalPrivate'),
+            'privateOther'   => $langs->transnoentities('DoliCalPrivateOther'),
             // The menu of a right click on the calendar
             'menuOpen'       => $langs->transnoentities('DoliCalMenuOpen'),
             'menuEdit'       => $langs->transnoentities('Modify'),

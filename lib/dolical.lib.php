@@ -400,7 +400,8 @@ function dolical_is_event_mine(User $user, ActionComm $event): bool
 }
 
 /**
- * Same rule as comm/action/card.php : the events of everyone, or mine when I take part in them
+ * Same rule as comm/action/card.php : the events of everyone, or mine when I take part in them. A private event of
+ * someone else is never read, even by whoever reads everything
  *
  * @param  User       $user  Current user
  * @param  ActionComm $event Event, resources loaded
@@ -411,34 +412,44 @@ function dolical_can_read_event(User $user, ActionComm $event): bool
     if ($user->socid > 0 && $event->socid != $user->socid) {
         return false;
     }
+    if (dolical_is_hidden_from($user, $event)) {
+        return false;
+    }
 
     return dolical_can_read_all($user) || ($user->hasRight('agenda', 'myactions', 'read') && dolical_is_event_mine($user, $event));
 }
 
 /**
  * Whether the user may modify the event : same rule as comm/action/card.php, the events of everyone, or the
- * ones I created or own. Being only invited lets me answer, not rewrite the event
+ * ones I created or own. Being only invited lets me answer, not rewrite the event. A private event of someone else
+ * is never changed
  *
  * @param  User       $user  Current user
- * @param  ActionComm $event Event
+ * @param  ActionComm $event Event, resources loaded
  * @return bool
  */
 function dolical_can_edit_event(User $user, ActionComm $event): bool
 {
+    if (dolical_is_hidden_from($user, $event)) {
+        return false;
+    }
     $owned = empty($event->id) || $event->authorid == $user->id || $event->userownerid == $user->id;
 
     return $user->hasRight('agenda', 'allactions', 'create') || ($owned && $user->hasRight('agenda', 'myactions', 'create'));
 }
 
 /**
- * Whether the user may delete the event, same rule as comm/action/card.php
+ * Whether the user may delete the event, same rule as comm/action/card.php, never a private event of someone else
  *
  * @param  User       $user  Current user
- * @param  ActionComm $event Event
+ * @param  ActionComm $event Event, resources loaded
  * @return bool
  */
 function dolical_can_delete_event(User $user, ActionComm $event): bool
 {
+    if (dolical_is_hidden_from($user, $event)) {
+        return false;
+    }
     $owned = $event->authorid == $user->id || $event->userownerid == $user->id;
 
     return $user->hasRight('agenda', 'allactions', 'delete') || ($owned && $user->hasRight('agenda', 'myactions', 'delete'));
@@ -707,3 +718,5 @@ function dolical_get_event_types(): array
 
 // The team agendas sit beside the people everywhere the people of the calendar are
 require_once __DIR__ . '/dolical_agenda.lib.php';
+// The rights on an event depend on whether it is private
+require_once __DIR__ . '/dolical_private.lib.php';

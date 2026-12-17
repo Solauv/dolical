@@ -99,6 +99,10 @@ window.dolical.shortcuts.eventMenu = function(event) {
   }
   event.preventDefault();
   event.stopPropagation();
+  // A private event of someone else : nothing to open, copy nor change
+  if (ev.masked) {
+    return;
+  }
   S.target = {id: id, element: this};
   const items = [{action: 'open', icon: 'far fa-eye', label: U.t('menuOpen')}];
   if (ev.editable) {
