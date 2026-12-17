@@ -102,6 +102,9 @@ $billingIcons  = ['paid' => 'fas fa-check-circle', 'unpaid' => 'fas fa-hourglass
             <?php if ($card['toConfirm']) : ?>
                 <span class="dolical-chip dolical-chip--confirm"><i class="far fa-question-circle"></i><?php echo $langs->trans('DoliCalToConfirm'); ?></span>
             <?php endif; ?>
+            <?php if ($card['private']) : ?>
+                <span class="dolical-chip dolical-chip--private" title="<?php echo dol_escape_htmltag($langs->trans('DoliCalPrivateHelp')); ?>"><i class="fas fa-lock"></i><?php echo $langs->trans('DoliCalPrivate'); ?></span>
+            <?php endif; ?>
             <?php foreach ($card['tags'] as $tag) : ?>
                 <span class="dolical-chip dolical-chip--tag" data-color="<?php echo dol_escape_htmltag($tag['color']); ?>"><i class="fas fa-tag"></i><?php echo dol_escape_htmltag($tag['label']); ?></span>
             <?php endforeach; ?>

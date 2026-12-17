@@ -2,6 +2,15 @@
 
 ## Non publié
 
+- Événement privé : une case « Privé » dans le formulaire, à côté de « Occupé ». Les collègues qui lisent l'agenda voient
+  le créneau à sa place, marqué « Occupé » et hachuré, sans titre, lieu, type, tiers, projet ni participants, et il ne
+  s'ouvre pas. Seuls l'organisateur, l'auteur et les participants voient le détail ; un administrateur aussi ne voit que
+  le créneau. Vaut dans toutes les vues, la recherche et les filtres, l'alerte de collègue déjà pris, les dates d'une
+  série et les téléphones synchronisés (`CLASS:PRIVATE`). Un agenda importé (Google, Outlook) garde ses rendez-vous
+  privés. Dans l'agenda de Dolibarr, la fiche, ses onglets, la liste, les calendriers et l'onglet « Événements » des
+  tiers, contacts et projets écartent ces événements : **réactiver le module** après la mise à jour. Restent lisibles
+  hors de DoliCal : les widgets de l'accueil, l'onglet « Messagerie », la vue par type, l'API et l'export iCal de
+  Dolibarr, sans point d'accroche pour un module.
 - Importer un agenda : un fichier de plus de 5 000 nouveaux rendez-vous s'importe en plusieurs fois. Les rendez-vous
   déjà dans l'agenda ne comptent plus dans la limite : importer à nouveau le même fichier ajoute la suite, au lieu de
   relire les mêmes et de s'arrêter au même endroit. Le message ne demande plus de découper le fichier.

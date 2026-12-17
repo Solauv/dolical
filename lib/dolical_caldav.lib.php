@@ -620,7 +620,7 @@ function dolical_caldav_objects(User $user, int $calendarUserId): array
     $langs->loadLangs(['agenda', 'dolical@dolical']);
 
     $sql  = 'SELECT a.id, a.ref_ext, a.label, a.note, a.location, a.datep, a.datep2, a.fulldayevent, a.transparency, a.percent,';
-    $sql .= ' a.fk_user_action, a.datec, a.tms, a.entity, a.recurid';
+    $sql .= ' a.fk_user_action, a.datec, a.tms, a.entity, a.recurid, a.visibility';
     $sql .= ' FROM ' . MAIN_DB_PREFIX . 'actioncomm as a';
     $sql .= ' LEFT JOIN ' . MAIN_DB_PREFIX . 'c_actioncomm as ca ON ca.id = a.fk_action';
     $sql .= ' WHERE a.entity IN (' . getEntity('agenda') . ')';
@@ -709,16 +709,28 @@ function dolical_caldav_objects(User $user, int $calendarUserId): array
         }
     }
 
+    // The private events of the others, in the agenda of a colleague or of a team : a busy slot, without its title,
+    // place, description, people, alarms, report nor video call link
+    $hidden = array_flip(dolical_hidden_events($user, array_keys($rows)));
+
     $owners  = [];
     $objects = [];
     $names   = dolical_caldav_names($user);
     foreach ($rows as $id => $row) {
-        $ownerId = (int) $row->fk_user_action;
-        if ($ownerId > 0 && !isset($owners[$ownerId])) {
-            $owner = new User($db);
-            $owners[$ownerId] = $owner->fetch($ownerId) > 0 ? ['name' => $owner->getFullName($langs), 'email' => (string) $owner->email] : ['name' => '', 'email' => ''];
+        if (isset($hidden[$id])) {
+            $row           = clone $row;
+            $row->label    = $langs->transnoentities('DoliCalBusyOther');
+            $row->location = '';
+            $row->note     = '';
+            $data          = dolical_caldav_vcalendar($row, [], ['name' => '', 'email' => ''], [], '', '');
+        } else {
+            $ownerId = (int) $row->fk_user_action;
+            if ($ownerId > 0 && !isset($owners[$ownerId])) {
+                $owner = new User($db);
+                $owners[$ownerId] = $owner->fetch($ownerId) > 0 ? ['name' => $owner->getFullName($langs), 'email' => (string) $owner->email] : ['name' => '', 'email' => ''];
+            }
+            $data = dolical_caldav_vcalendar($row, $people[$id] ?? [], $owners[$ownerId] ?? ['name' => '', 'email' => ''], array_keys($alarms[$id] ?? []), $texts[$id] ?? '', $visios[$id] ?? '');
         }
-        $data = dolical_caldav_vcalendar($row, $people[$id] ?? [], $owners[$ownerId] ?? ['name' => '', 'email' => ''], array_keys($alarms[$id] ?? []), $texts[$id] ?? '', $visios[$id] ?? '');
         // Under the name the phone of the person gave it in this agenda, if it gave one
         $uri  = $names[$calendarUserId . ':' . $id] ?? dolical_caldav_uri($id, (string) $row->ref_ext);
 
@@ -797,6 +809,10 @@ function dolical_caldav_vcalendar($row, array $people, array $owner, array $alar
         $vevent->add('DESCRIPTION', $description);
     }
     $vevent->add('TRANSP', !empty($row->transparency) ? 'OPAQUE' : 'TRANSPARENT');
+    // Private : the phones that know it say so. Only on the private ones, the others keep their tag
+    if (in_array((string) ($row->visibility ?? ''), DOLICAL_PRIVATE_VALUES, true)) {
+        $vevent->add('CLASS', 'PRIVATE');
+    }
     $vevent->add('STATUS', 'CONFIRMED');
     $vevent->add('URL', dol_buildpath('/dolical/dolicalindex.php', 3) . '?event=' . ((int) $row->id));
 
@@ -859,7 +875,7 @@ function dolical_caldav_duration(int $seconds): string
  *
  * @param  string $calendarData iCalendar object
  * @param  string $email        Email of the person synchronizing, to find his answer
- * @return array                ['vcalendar', 'vevent', 'uid', 'label', 'start', 'end', 'fullday', 'location', 'note', 'busy', 'rrule', 'answer' => int|null, 'alarm' => seconds|null, 'emails' => [email => partstat], 'names' => [email => name shown], 'organizer' => email]
+ * @return array                ['vcalendar', 'vevent', 'uid', 'label', 'start', 'end', 'fullday', 'location', 'note', 'busy', 'private' => bool|null, 'rrule', 'answer' => int|null, 'alarm' => seconds|null, 'emails' => [email => partstat], 'names' => [email => name shown], 'organizer' => email]
  * @throws \Sabre\DAV\Exception\BadRequest
  */
 function dolical_caldav_read(string $calendarData, string $email): array
@@ -936,6 +952,8 @@ function dolical_caldav_read(string $calendarData, string $email): array
         'location'  => isset($vevent->LOCATION) ? trim((string) $vevent->LOCATION) : '',
         'note'      => isset($vevent->DESCRIPTION) ? (string) $vevent->DESCRIPTION : '',
         'busy'      => !isset($vevent->TRANSP) || strtoupper((string) $vevent->TRANSP) !== 'TRANSPARENT',
+        // Unknown when the phone does not say : many leave the property out, and must not make an event public
+        'private'   => isset($vevent->CLASS) ? in_array(strtolower(trim((string) $vevent->CLASS)), DOLICAL_PRIVATE_VALUES, true) : null,
         'rrule'     => isset($vevent->RRULE) ? (string) $vevent->RRULE : '',
         'answer'    => $answer,
         'alarm'     => $alarm,
@@ -1430,6 +1448,10 @@ function dolical_caldav_create(User $user, string $uri, array $read, ?User $owne
         'note'         => $note($read['note']),
         'note_changed' => 1,
     ];
+    // Private on the phone, or in the file imported (CLASS:PRIVATE of Google, Outlook...)
+    if (!empty($read['private'])) {
+        $data['private'] = 1;
+    }
     $id = dolical_save_event($event, $data, $user);
     if ($id <= 0) {
         return -1;
@@ -1513,6 +1535,11 @@ function dolical_caldav_changed_values(array $before, array $read, array $data):
         $data['busy'] = $read['busy'] ? 1 : 0;
         $changed      = true;
     }
+    // Only a phone that says it : one that leaves the property out keeps the event as it was
+    if (isset($read['private']) && $read['private'] !== !empty($before['private'])) {
+        $data['private'] = $read['private'] ? 1 : 0;
+        $changed         = true;
+    }
     if (trim($read['note']) !== trim($before['note'])) {
         // The report travels under the description : what the phone changed is the description above it
         $note = "\n" . $read['note'];
@@ -1579,6 +1606,10 @@ function dolical_caldav_update(User $user, ActionComm $event, string $served, ar
     $data = dolical_caldav_changed_values($before, $read, dolical_event_values($event));
     if ($data === null) {
         return 1;
+    }
+    // Made private by the people of the event only, as in the form : someone else would hide it from himself
+    if (array_key_exists('private', $data) && !dolical_is_event_mine($user, $event)) {
+        unset($data['private']);
     }
 
     $result = dolical_save_event($event, $data, $user);

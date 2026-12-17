@@ -24,7 +24,8 @@
  * $calendarUsers, $teamAgendas, $eventTypes, $canAssignAll, $selectedContacts, $selectedThirdparty, $selectedProject,
  * $selectedElements, $eventFiles, $recurrenceChoices, $seriesSize, $reminderTypes, $reminder, $mailDates (dates of the
  * mail the event is planned from, see dolical_find_dates()), $formExtra (data of the module whose element was dropped),
- * $alreadyInvited (keys u<id> / c<id> of the people already invited by email), $langs, $db, $hookmanager.
+ * $alreadyInvited (keys u<id> / c<id> of the people already invited by email), $canPrivate (whether the box « Private »
+ * is offered), $langs, $db, $hookmanager.
  * Dates are written in the format of the HTML date inputs, the JavaScript sends them back as timestamps.
  */
 
@@ -201,6 +202,14 @@ $title = $isNew ? $langs->trans('DoliCalNewEvent') : $langs->trans('DoliCalEditE
                     <input type="checkbox" name="busy" value="1"<?php echo $formValues['busy'] ? ' checked' : ''; ?>>
                     <span><?php echo $langs->trans('DoliCalBusy'); ?></span>
                 </label>
+                <?php // Offered to the people of the event only : someone else would hide it from himself ?>
+                <?php if ($canPrivate) : ?>
+                    <input type="hidden" name="private_field" value="1">
+                    <label class="dolical-check dolical-form__private" title="<?php echo dol_escape_htmltag($langs->trans('DoliCalPrivateHelp')); ?>">
+                        <input type="checkbox" name="private" value="1"<?php echo $formValues['private'] ? ' checked' : ''; ?>>
+                        <span><i class="fas fa-lock"></i> <?php echo $langs->trans('DoliCalPrivate'); ?></span>
+                    </label>
+                <?php endif; ?>
             </div>
 
             <div class="dolical-field dolical-field--wide">

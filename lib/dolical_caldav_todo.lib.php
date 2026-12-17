@@ -91,6 +91,8 @@ function dolical_caldav_todo_objects(User $user, int $calendarUserId): array
     if ($user->socid > 0) {
         $sql .= ' AND a.fk_soc = ' . ((int) $user->socid);
     }
+    // A private reminder of someone else stays out of the list of the person synchronizing
+    $sql .= ' AND ' . dolical_private_visible_sql($user);
     $sql .= ' ORDER BY a.id ASC';
     $sql .= $db->plimit(3000);
 

@@ -272,6 +272,9 @@ if ($view === 'form') {
 
     // To confirm : the event as it is ; a copy of a slot offered is a new event, confirmed
     $formValues['tentative'] = $event !== null && dolical_get_tentative($event) !== '';
+    // Private : the event as it is, its copy too. The box is for a new event and for the people of the event
+    $formValues['private'] = $source !== null && dolical_event_private((int) $source->id);
+    $canPrivate            = $event === null || dolical_is_event_mine($user, $event);
 
     // Labels of what is already chosen, the selects only search the rest
     $selectedContacts = [];
@@ -528,6 +531,10 @@ if ($action === 'save') {
     // Untouched when the form had no field for it ; kept raw, dolical_save_event() keeps an address of the web only
     if (GETPOSTISSET('visio')) {
         $data['visio'] = GETPOST('visio', 'nohtml');
+    }
+    // Private, when the form has the box (dolical_event_form.tpl.php) : for the dates of its series and its other dates too
+    if (GETPOSTISSET('private_field') && ($isNew || dolical_is_event_mine($user, $event))) {
+        $data['private'] = GETPOSTINT('private') ? 1 : 0;
     }
     // To confirm, when the form has the box : a slot keeps the key of the slots offered with it, a new one gets a key.
     // Never a series : confirming one date would remove the others

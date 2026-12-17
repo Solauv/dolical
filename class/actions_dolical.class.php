@@ -18,7 +18,8 @@
 /**
  * \file    class/actions_dolical.class.php
  * \ingroup dolical
- * \brief   Hooks of DoliCal : a button on the cards of Dolibarr to plan an event already linked to them
+ * \brief   Hooks of DoliCal : a button on the cards of Dolibarr to plan an event already linked to them, and the
+ *          private events of the others kept out of the agenda of Dolibarr
  */
 
 /**
@@ -486,6 +487,133 @@ class ActionsDoliCal
             'partstat' => $statuses[(int) ($event->userassigned[$user->id]['answer_status'] ?? 0)] ?? '',
             'url'      => dol_buildpath('/dolical/view/dolical_event.php', 1) . '?id=' . ((int) $event->id) . '&dol_hide_topmenu=1&dol_hide_leftmenu=1',
         ];
+
+        return 0;
+    }
+
+    /**
+     * A private event of someone else does not open in the agenda of Dolibarr either : its card, its documents and its
+     * information tabs refuse it when they check the rights, before any action
+     *
+     * @param  array $parameters Hook metadatas (features, object or objectid, tableandshare, etc...)
+     * @return int               0 ; the access is refused by results['result'] = 0
+     */
+    public function restrictedArea(array $parameters): int
+    {
+        global $user;
+
+        $features = (string) ($parameters['originalfeatures'] ?? $parameters['features'] ?? '');
+        if ($features !== 'agenda' || strpos((string) ($parameters['tableandshare'] ?? ''), 'actioncomm') !== 0 || !isModEnabled('dolical')) {
+            return 0;
+        }
+        // The card gives the event, loaded with its people ; its tabs give its id
+        $event = $parameters['object'] ?? null;
+        if (!($event instanceof ActionComm)) {
+            $id = (int) ($parameters['objectid'] ?? 0);
+            if ($id <= 0) {
+                return 0;
+            }
+            require_once DOL_DOCUMENT_ROOT . '/comm/action/class/actioncomm.class.php';
+            $event = new ActionComm($this->db);
+            if ($event->fetch($id) <= 0) {
+                return 0;
+            }
+        }
+
+        require_once __DIR__ . '/../lib/dolical.lib.php';
+        if (dolical_is_hidden_from($user, $event)) {
+            $this->results = ['result' => 0];
+        }
+
+        return 0;
+    }
+
+    /**
+     * The list of the events of Dolibarr leaves out the private events of the others : it shows their title
+     *
+     * @param  array        $parameters Hook metadatas (context, etc...)
+     * @param  CommonObject $object     Current object
+     * @param  string|null  $action     Current action
+     * @return int                      0
+     */
+    public function printFieldListWhere(array $parameters, $object, ?string $action): int
+    {
+        global $user;
+
+        if (!in_array('agendalist', explode(':', $parameters['context']), true) || !isModEnabled('dolical')) {
+            return 0;
+        }
+        require_once __DIR__ . '/../lib/dolical.lib.php';
+        $this->resprints = ' AND ' . dolical_private_visible_sql($user);
+
+        return 0;
+    }
+
+    /**
+     * The tab « Events » of the third parties, contacts, projects and documents leaves out the private events of the
+     * others (core/lib/company.lib.php, show_actions_done())
+     *
+     * @param  array $parameters Hook metadatas (context, sql, etc...)
+     * @return int               0
+     */
+    public function showActionsDoneListWhere(array $parameters): int
+    {
+        global $user;
+
+        if (!in_array('agendadao', explode(':', $parameters['context']), true) || !isModEnabled('dolical')) {
+            return 0;
+        }
+        require_once __DIR__ . '/../lib/dolical.lib.php';
+        $this->resprints = ' AND ' . dolical_private_visible_sql($user);
+
+        return 0;
+    }
+
+    /**
+     * The calendars of Dolibarr (month, week, day, per user) leave out the private events of the others. Their query has
+     * no hook for its conditions : the events are taken out of the ones the page read ($eventarray), the birthdays,
+     * holidays and events of external calendars staying as they are
+     *
+     * @param  array        $parameters Hook metadatas (context, etc...)
+     * @param  CommonObject $object     Current object
+     * @param  string|null  $action     Current action
+     * @return int                      0
+     */
+    public function getCalendarEvents(array $parameters, $object, ?string $action): int
+    {
+        global $eventarray, $user;
+
+        if (!in_array('agenda', explode(':', $parameters['context']), true) || !isModEnabled('dolical') || empty($eventarray) || !is_array($eventarray)) {
+            return 0;
+        }
+
+        $isNative = function ($event): bool {
+            return $event instanceof ActionComm && is_numeric($event->id) && !in_array((string) $event->type, ['birthdate', 'holiday', 'icalevent'], true);
+        };
+        $ids = [];
+        foreach ($eventarray as $events) {
+            foreach ((array) $events as $event) {
+                if ($isNative($event)) {
+                    $ids[(int) $event->id] = true;
+                }
+            }
+        }
+        require_once __DIR__ . '/../lib/dolical.lib.php';
+        $hidden = array_flip(dolical_hidden_events($user, array_keys($ids)));
+        if (empty($hidden)) {
+            return 0;
+        }
+
+        foreach ($eventarray as $day => $events) {
+            $kept = array_values(array_filter((array) $events, function ($event) use ($isNative, $hidden): bool {
+                return !$isNative($event) || !isset($hidden[(int) $event->id]);
+            }));
+            if (empty($kept)) {
+                unset($eventarray[$day]);
+            } else {
+                $eventarray[$day] = $kept;
+            }
+        }
 
         return 0;
     }

@@ -941,6 +941,10 @@ window.dolical.calendar.stateClasses = function(event, userId) {
   if (event.toConfirm) {
     classes += ' is-to-confirm';
   }
+  // A private event of someone else : its slot only, it does not open
+  if (event.masked) {
+    classes += ' is-masked';
+  }
   // The classes given by the other modules (hook completeDolicalEvents), the plain names only
   String(event.cssClass || '').split(/\s+/).forEach(function(name) {
     if (/^[A-Za-z0-9_-]+$/.test(name)) {
@@ -973,7 +977,7 @@ window.dolical.calendar.blockHtml = function(item, userId) {
 
   let html = '<div class="dolical-event ra-block' + C.stateClasses(event, userId) + (short ? ' is-short' : '') + (tiny ? ' is-tiny' : '') + '" data-id="' + event.id + '" data-user="' + userId + '" data-kind="timed"'
     + ' style="--ra-top:' + top + 'px;--ra-height:' + height + 'px;--ra-left:' + (item.lane * width) + '%;--ra-width:' + width + '%;--ra-color:' + color + '"'
-    + ' title="' + U.esc(U.time(event.s) + ' – ' + U.time(event.e) + ' ' + event.label) + '">';
+    + ' title="' + U.esc(U.time(event.s) + ' – ' + U.time(event.e) + ' ' + event.label + (event.masked ? ' · ' + U.t('privateOther') : '')) + '">';
   // The answers by the hours, always seen : at the foot, a title on two lines hid them on a meeting of an hour
   const signs = C.tallyHtml(event) + C.flagsHtml(event);
   html += '<div class="ra-block__head"><i class="' + U.esc(event.typeIcon) + '"></i><span class="ra-block__time">' + U.esc(U.time(event.s) + (tiny ? '' : ' – ' + U.time(event.e))) + '</span>'
@@ -1021,7 +1025,7 @@ window.dolical.calendar.chipHtml = function(event, userId, withTime) {
   const C = window.dolical.calendar;
   const U = window.dolical.util;
   let html = '<div class="dolical-event ra-chip' + (event.band ? ' is-band' : '') + C.stateClasses(event, userId) + '" data-id="' + event.id + '" data-user="' + userId + '" data-kind="chip"'
-    + ' style="--ra-color:' + C.colorOf(event, userId) + '" title="' + U.esc(event.label) + '">';
+    + ' style="--ra-color:' + C.colorOf(event, userId) + '" title="' + U.esc(event.label + (event.masked ? ' · ' + U.t('privateOther') : '')) + '">';
   if (withTime && !event.allDay) {
     html += '<span class="ra-chip__time">' + U.esc(U.time(event.s)) + '</span>';
   }
@@ -1040,6 +1044,10 @@ window.dolical.calendar.flagsHtml = function(event) {
   let html = '';
   if (event.toConfirm) {
     html += '<i class="far fa-question-circle ra-flag ra-flag--confirm" title="' + U.esc(U.t('toConfirm')) + '"></i>';
+  }
+  // Private : a lock on the ones of the user ; the ones of the others already wear it as their type
+  if (event.private && !event.masked) {
+    html += '<i class="fas fa-lock ra-flag" title="' + U.esc(U.t('private')) + '"></i>';
   }
   if (event.recurring) {
     html += '<i class="fas fa-redo-alt ra-flag" title="' + U.esc(U.t('repeating')) + '"></i>';
@@ -1526,6 +1534,14 @@ window.dolical.calendar.keyboard = function(event) {
 window.dolical.calendar.clickEvent = function(event) {
   event.stopPropagation();
   if (window.dolical.calendar.justDragged) {
+    return;
+  }
+  // A private event of someone else has no card : the click closes the one open, if any
+  const calendarEvent = window.dolical.calendar.findEvent(parseInt($(this).attr('data-id'), 10));
+  if (calendarEvent && calendarEvent.masked) {
+    if (window.dolical.eventcard.isOpen()) {
+      window.dolical.eventcard.close();
+    }
     return;
   }
   window.dolical.eventcard.open(parseInt($(this).attr('data-id'), 10), this);

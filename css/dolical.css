@@ -5013,6 +5013,32 @@ button.dolical-form__add-date {
   color: #b7791f;
 }
 
+/* Private events : the chip of the card and the box of the form ; the ones of the others, hatched in grey, do not
+   open */
+.dolical-chip.dolical-chip--private {
+  background: #edf0f4;
+  color: #4a5568;
+}
+
+.dolical-form__private .fa-lock {
+  color: #718096;
+  font-size: 11px;
+}
+
+.dolical-event.is-masked {
+  cursor: default;
+}
+.ra-block.is-masked,
+.ra-chip.is-masked {
+  background-image: repeating-linear-gradient(45deg, transparent 0, transparent 5px, rgba(74, 85, 104, 0.08) 5px, rgba(74, 85, 104, 0.08) 10px);
+}
+.dolical-event.is-masked .ra-block__label,
+.dolical-event.is-masked .ra-chip__label,
+.dolical-event.is-masked .ra-list__label {
+  color: #4a5568;
+  font-style: italic;
+}
+
 /* The window that asks before an action of the calendar : the round icon of the undoing of an import, blue when
    nothing is deleted */
 .dolical-confirm__icon.is-safe {

@@ -374,6 +374,8 @@ function dolical_create_occurrences(ActionComm $model, array $occurrences, User 
     });
     // Every date of a series of a team agenda is in it, without owner
     $agendaId = dolical_event_agenda((int) $model->id);
+    // Every date of a private series is private : create() does not write the field
+    $private  = dolical_event_private((int) $model->id);
 
     $ids = [];
     foreach ($occurrences as $occurrence) {
@@ -412,6 +414,9 @@ function dolical_create_occurrences(ActionComm $model, array $occurrences, User 
         }
         if ($agendaId > 0) {
             dolical_set_event_agenda((int) $id, $agendaId);
+        }
+        if ($private) {
+            dolical_set_private((int) $id, true);
         }
         // create() writes the contacts without their answer : an answer given to the series holds for each date
         foreach ($model->socpeopleassigned as $contactId => $contact) {
