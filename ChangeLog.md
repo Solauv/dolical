@@ -2,6 +2,9 @@
 
 ## Non publié
 
+- Importer un agenda : un fichier de plus de 5 000 nouveaux rendez-vous s'importe en plusieurs fois. Les rendez-vous
+  déjà dans l'agenda ne comptent plus dans la limite : importer à nouveau le même fichier ajoute la suite, au lieu de
+  relire les mêmes et de s'arrêter au même endroit. Le message ne demande plus de découper le fichier.
 - Planifier l'intervention : une intervention se cale sur un événement déjà présent dans l'agenda. Un clic dessus (ou le
   bloc déposé dessus) propose de l'utiliser : il garde son titre, ses horaires et ses participants, il est relié au devis,
   et aucun deuxième événement n'est créé. S'il est plus court que l'intervention, on choisit de garder ses horaires (le

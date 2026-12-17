@@ -244,7 +244,7 @@ function dolical_import_join(string $uid, User $owner, array $read, array $peopl
  * @return array            ['key' => import key of the events created, 'events', 'series', 'dates', 'duplicates', 'linked',
  *                          'joined' (meetings of a colleague the person joined), 'ignored' => int, 'failed' => string[],
  *                          'unknown' => [address => number of meetings],
- *                          'truncated' => the most appointments read when the file held more, else 0], or
+ *                          'truncated' => the most new appointments taken when the file held more, else 0], or
  *                          ['error' => message] when the file is not an agenda
  */
 function dolical_import_ics(string $file, User $owner, User $user, int $agendaId = 0): array
@@ -270,7 +270,9 @@ function dolical_import_ics(string $file, User $owner, User $user, int $agendaId
     $owned  = $agendaId > 0 ? [] : array_fill_keys(array_filter([dol_strtolower((string) $owner->email), dol_strtolower((string) $owner->personal_email)]), true);
     $known  = dolical_import_known_uids($owner, $agendaId);
     $ahead  = (new DateTimeImmutable('@' . dol_now()))->modify('+1 year')->getTimestamp();
-    // At most so many appointments read from one file (DOLICAL_IMPORT_MAX_EVENTS) : the rest is left, and told
+    // At most so many new appointments created from one file (DOLICAL_IMPORT_MAX_EVENTS) : the rest is left, and told.
+    // The ones already in the agenda do not count, so that importing the same file again takes up the rest. What is
+    // read stays bounded by the size of the file (DOLICAL_IMPORT_MAX_SIZE)
     $max    = getDolGlobalInt('DOLICAL_IMPORT_MAX_EVENTS', 5000);
     $taken  = 0;
 
@@ -278,10 +280,6 @@ function dolical_import_ics(string $file, User $owner, User $user, int $agendaId
         // Tasks and notes are not events
         if (!isset($vcalendar->VEVENT)) {
             continue;
-        }
-        if ($max > 0 && ++$taken > $max) {
-            $result['truncated'] = $max;
-            break;
         }
         try {
             $read = dolical_caldav_read($vcalendar->serialize(), $agendaId > 0 ? '' : (string) $owner->email);
@@ -298,6 +296,13 @@ function dolical_import_ics(string $file, User $owner, User $user, int $agendaId
         $uri       = 'import-' . ($agendaId > 0 ? 't' . $agendaId : (int) $owner->id) . '-' . md5($read['uid']) . '.ics';
         $reference = explode('|', dol_trunc('dav:' . $uri . '|' . $read['uid'], 255, 'right', 'UTF-8', 1), 2);
         $uid       = (string) ($reference[1] ?? '');
+        $isKnown   = $uid !== '' && isset($known[$uid]);
+
+        // The limit reached, the first appointment not in the agenda yet stops the reading
+        if (!$isKnown && $max > 0 && $taken >= $max) {
+            $result['truncated'] = $max;
+            break;
+        }
 
         $people = dolical_caldav_people($read['emails'], $user, $agendaId > 0 ? 0 : (int) $owner->id, $read['names']);
         foreach ($people['unknown'] as $email) {
@@ -306,7 +311,7 @@ function dolical_import_ics(string $file, User $owner, User $user, int $agendaId
             }
         }
 
-        if ($uid !== '' && isset($known[$uid])) {
+        if ($isKnown) {
             $result['duplicates']++;
             if (dolical_import_complete($known[$uid], $people, $user)) {
                 $result['linked']++;
@@ -320,6 +325,7 @@ function dolical_import_ics(string $file, User $owner, User $user, int $agendaId
             continue;
         }
 
+        $taken++;
         // A series of the past is taken up to a year ahead, one to come over its first year
         $until = max($ahead, (new DateTimeImmutable('@' . $read['start']))->modify('+1 year')->getTimestamp());
         // A meeting of another agenda is no task : neither to do nor late once past
