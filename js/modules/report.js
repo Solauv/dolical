@@ -197,7 +197,8 @@ window.dolical.report.proposeDue = function() {
   const me    = U.config().currentUser;
   const now   = new Date();
   const since = new Date(now.getTime() - 12 * 3600000);
-  if (!C.state || !C.state.events || $('.dolical-modal.modal-active').length || R.nudgeId) {
+  // No nudge in the page when the setup turned the proposal off
+  if (!C.state || !C.state.events || $('.dolical-modal.modal-active').length || R.nudgeId || !$('.dolical-nudge').length) {
     return;
   }
 

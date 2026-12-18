@@ -150,7 +150,8 @@ Un agenda qui n'appartient à personne : réunions d'équipe, salons, congés de
 ## Compte-rendu après le rendez-vous
 
 - Une fois le rendez-vous terminé, sa carte demande « comment s'est-il passé ? », et le calendrier le propose dans un
-  encart le jour même : **Écrire le compte-rendu**.
+  encart le jour même : **Écrire le compte-rendu**. L'encart se coupe dans la configuration (« Proposer le
+  compte-rendu à la fin d'un rendez-vous ») ; la carte le propose toujours.
 - Le texte est le champ complémentaire « Compte-rendu » de l'événement natif (visible aussi dans l'agenda de
   Dolibarr) ; l'événement peut être marqué réalisé au passage. Les photos et documents du rendez-vous sont ses
   pièces jointes, ajoutées depuis le formulaire ou la carte. L'écrivent ceux qui peuvent modifier l'événement, et les
