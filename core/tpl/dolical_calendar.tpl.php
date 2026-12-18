@@ -200,17 +200,20 @@
 <div class="dolical-popover"></div>
 <div class="dolical-toast"></div>
 
-<div class="dolical-nudge" role="status">
-    <i class="far fa-comment-dots dolical-nudge__icon"></i>
-    <div class="dolical-nudge__body">
-        <strong class="dolical-nudge__title"><?php echo $langs->trans('DoliCalReportNudgeTitle'); ?></strong>
-        <span class="dolical-nudge__text"></span>
-        <div class="dolical-nudge__actions">
-            <button type="button" class="dolical-btn dolical-btn--small dolical-btn--primary" data-nudge="write"><i class="fas fa-pen"></i><?php echo $langs->trans('DoliCalReportWrite'); ?></button>
-            <button type="button" class="dolical-link" data-nudge="later"><?php echo $langs->trans('DoliCalLater'); ?></button>
+<?php // The report proposed at the end of a meeting, unless the setup turned it off : the calendar then proposes nothing ?>
+<?php if (getDolGlobalInt('DOLICAL_REPORT_NUDGE', 1)) : ?>
+    <div class="dolical-nudge" role="status">
+        <i class="far fa-comment-dots dolical-nudge__icon"></i>
+        <div class="dolical-nudge__body">
+            <strong class="dolical-nudge__title"><?php echo $langs->trans('DoliCalReportNudgeTitle'); ?></strong>
+            <span class="dolical-nudge__text"></span>
+            <div class="dolical-nudge__actions">
+                <button type="button" class="dolical-btn dolical-btn--small dolical-btn--primary" data-nudge="write"><i class="fas fa-pen"></i><?php echo $langs->trans('DoliCalReportWrite'); ?></button>
+                <button type="button" class="dolical-link" data-nudge="later"><?php echo $langs->trans('DoliCalLater'); ?></button>
+            </div>
         </div>
     </div>
-</div>
+<?php endif; ?>
 
 <div class="dolical-modal" id="dolical-event-modal">
     <div class="modal-container"></div>

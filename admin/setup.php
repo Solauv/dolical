@@ -83,6 +83,7 @@ if ($action == 'update' && $permissionToWrite && dolical_valid_post()) {
     dolibarr_set_const($db, 'DOLICAL_MONTH_MAX_EVENTS', min(20, max(1, GETPOSTINT('DOLICAL_MONTH_MAX_EVENTS'))), 'integer', 0, '', $conf->entity);
     dolibarr_set_const($db, 'DOLICAL_DRAG_PAGE_DELAY', min(5000, max(500, GETPOSTINT('DOLICAL_DRAG_PAGE_DELAY'))), 'integer', 0, '', $conf->entity);
     dolibarr_set_const($db, 'DOLICAL_HIDE_AUTO_EVENTS', GETPOSTINT('DOLICAL_HIDE_AUTO_EVENTS') ? 1 : 0, 'integer', 0, '', $conf->entity);
+    dolibarr_set_const($db, 'DOLICAL_REPORT_NUDGE', GETPOSTINT('DOLICAL_REPORT_NUDGE') ? 1 : 0, 'integer', 0, '', $conf->entity);
     dolibarr_set_const($db, 'DOLICAL_NOTIFY_ORGANIZER', GETPOSTINT('DOLICAL_NOTIFY_ORGANIZER') ? 1 : 0, 'integer', 0, '', $conf->entity);
     dolibarr_set_const($db, 'DOLICAL_AUTO_REMIND', GETPOSTINT('DOLICAL_AUTO_REMIND') ? 1 : 0, 'integer', 0, '', $conf->entity);
     dolibarr_set_const($db, 'DOLICAL_AUTO_REMIND_DAYS', min(30, max(1, GETPOSTINT('DOLICAL_AUTO_REMIND_DAYS'))), 'integer', 0, '', $conf->entity);

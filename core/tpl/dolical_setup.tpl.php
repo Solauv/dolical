@@ -79,6 +79,7 @@ $answerTokens = '<code>__DOLICAL_ANSWER__</code>, <code>__DOLICAL_EVENT_LINK__</
             <?php echo dolical_setting($langs->trans('DoliCalMonthMaxEvents'), $langs->trans('DoliCalMonthMaxEventsHelp'), dolical_setting_number('DOLICAL_MONTH_MAX_EVENTS', getDolGlobalInt('DOLICAL_MONTH_MAX_EVENTS', 3), 1, 20)); ?>
             <?php echo dolical_setting($langs->trans('DoliCalDragPageDelay'), $langs->trans('DoliCalDragPageDelayHelp'), dolical_setting_number('DOLICAL_DRAG_PAGE_DELAY', getDolGlobalInt('DOLICAL_DRAG_PAGE_DELAY', 1500), 500, 5000, $langs->trans('DoliCalMilliseconds'), 100)); ?>
             <?php echo dolical_setting($langs->trans('DoliCalHideAutoEvents'), $langs->trans('DoliCalHideAutoEventsHelp'), $switch('DOLICAL_HIDE_AUTO_EVENTS', 1)); ?>
+            <?php echo dolical_setting($langs->trans('DoliCalReportNudgeSetting'), $langs->trans('DoliCalReportNudgeSettingHelp'), $switch('DOLICAL_REPORT_NUDGE', 1)); ?>
         </section>
 
         <?php if (isset($sections['interventions'])) : ?>
