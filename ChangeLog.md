@@ -2,6 +2,8 @@
 
 ## Non publié
 
+- Compte-rendu : réglage « Proposer le compte-rendu à la fin d'un rendez-vous » (oui par défaut). Décoché, le calendrier
+  n'affiche plus l'encart « Rendez-vous terminé » ; le compte-rendu s'écrit toujours depuis la carte du rendez-vous.
 - Événement privé : une case « Privé » dans le formulaire, à côté de « Occupé ». Les collègues qui lisent l'agenda voient
   le créneau à sa place, marqué « Occupé » et hachuré, sans titre, lieu, type, tiers, projet ni participants, et il ne
   s'ouvre pas. Seuls l'organisateur, l'auteur et les participants voient le détail ; un administrateur aussi ne voit que
