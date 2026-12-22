@@ -18,7 +18,6 @@
  * \file    js/modules/intervention.js
  * \ingroup dolical
  * \brief   Interventions placed in the calendar : cut or taken out of it, from the card of the event or from a right click.
- *          How many are left to plan, on the button that opens their window (plan.js).
  */
 
 'use strict';
@@ -33,7 +32,7 @@ window.dolical.intervention = {
 };
 
 /**
- * Init : the actions of the card of an event, the count of the button.
+ * Init : the actions of the card of an event.
  *
  * @returns {void}
  */
@@ -47,26 +46,6 @@ window.dolical.intervention.init = function() {
   $(document).on('click', '.dolical-card [data-action="unplace"]', function() {
     $(this).closest('.dolical-card__menu-wrap').removeClass('is-open');
     I.unplace(window.dolical.eventcard.currentId, this.getAttribute('data-kept') === '1');
-  });
-
-  if ($('.dolical-plan-open').length) {
-    I.count();
-    // An event moved, deleted, cut : what is left to plan may have changed
-    $(document).on('dolical:changed', I.count);
-  }
-};
-
-/**
- * Show how many blocks are left to plan. Quiet when the server does not answer : the calendar tells it.
- *
- * @returns {void}
- */
-window.dolical.intervention.count = function() {
-  $.getJSON(window.dolical.util.config().urls.interventions).done(function(response) {
-    const left = (response && response.lines || []).reduce(function(total, line) {
-      return total + line.blocks.length;
-    }, 0);
-    $('.dolical-plan-open__count').text(left || '');
   });
 };
 

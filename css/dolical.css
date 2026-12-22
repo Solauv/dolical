@@ -1573,8 +1573,7 @@ body.dolical-is-dragging {
     position: static;
     min-height: 0;
   }
-  .dolical-sidebar button.dolical-btn--create,
-  .dolical-sidebar button.dolical-plan-open {
+  .dolical-sidebar button.dolical-btn--create {
     flex: none;
   }
   .dolical-sidebar__scroll {
@@ -1934,8 +1933,7 @@ input.dolical-picker__check:focus-visible + .dolical-picker__swatch {
 
 @media (min-width: 993px) {
   .dolical-sidebar-toggle.dolical-btn,
-  a.dolical-btn.dolical-toolbar__sync,
-  button.dolical-btn.dolical-toolbar__plan {
+  a.dolical-btn.dolical-toolbar__sync {
     display: none;
   }
 }
@@ -5432,15 +5430,6 @@ a.dolical-picker__new-team {
  * Window that plans the interventions (plan.js) : the blocks to place on the side, the week beside them. The week is the
  * one of the calendar (ra-dayhead, ra-block) : the agenda pale, in the color of its person, the blocks over it
  */
-.dolical-sidebar button.dolical-plan-open {
-  width: 100%;
-  height: 36px;
-  border-radius: 18px;
-}
-.dolical-plan-open__count:empty {
-  display: none;
-}
-
 body.dolical-plan-opened {
   overflow: hidden;
 }
