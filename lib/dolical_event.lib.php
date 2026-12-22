@@ -1861,7 +1861,6 @@ function dolical_calendar_config(User $user, array $calendarUsers, array $calend
         ],
         'embedded'        => !$fromRequest,
         'embed'           => $embed,
-        'interventions'   => $interventions,
         // The line of a proposal whose block is to place, and whether it goes in the agenda of someone else
         'planLine'        => $interventions ? GETPOSTINT('plan') : 0,
         'planForOthers'   => $interventions && dolical_can_read_all($user) && $user->hasRight('agenda', 'allactions', 'create'),

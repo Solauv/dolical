@@ -17,7 +17,7 @@
 /**
  * \file    js/modules/plan.js
  * \ingroup dolical
- * \brief   Window that plans the interventions, opened on the card of a proposal or over the calendar : the blocks to
+ * \brief   Window that plans the interventions, opened on the card of a proposal : the blocks to
  *          place on the side, the week beside them. A click on a slot places the block chosen, or it is dragged there ;
  *          placed, it is dragged elsewhere, or clicked : its card changes its date and its person, cuts it or takes it
  *          back. On an event already there, the block takes its date : no other event is made. Every gesture is saved at
@@ -116,9 +116,6 @@ window.dolical.plan.init = function() {
     }
     event.preventDefault();
     P.open(parseInt(this.getAttribute('data-line'), 10) || 0, this.getAttribute('data-url'), this.href);
-  });
-  $(document).on('click', '.dolical-plan-open', function() {
-    P.open(0);
   });
   P.event();
 
@@ -308,7 +305,7 @@ window.dolical.plan.isOpen = function() {
 /**
  * Open the window, read once by the page.
  *
- * @param   {Number} line     Line of a proposal : its blocks first, only the ones of its proposal. 0 for all of them
+ * @param   {Number} line     Line of a proposal : its blocks first, only the ones of its proposal
  * @param   {String} url      Endpoint, the one of the calendar by default
  * @param   {String} fallback Page opened when the window cannot be
  * @returns {void}
@@ -678,11 +675,9 @@ window.dolical.plan.span = function(item) {
 window.dolical.plan.syncButtons = function() {
   const P = window.dolical.plan;
   const U = window.dolical.util;
-  let left = 0;
   P.lines.forEach(function(line) {
     const $button = $('.dolical-plan-line a[data-line="' + line.id + '"]');
     const done    = line.placed >= line.total;
-    left += line.blocks.length;
     $button.toggleClass('is-done', done);
     $button.children('i').attr('class', 'fas fa-' + (done ? 'calendar-check' : 'calendar-plus'));
     $button.find('.dolical-plan-line__label').text(U.t(done ? 'planPlanned' : 'planPlan'));
@@ -697,7 +692,6 @@ window.dolical.plan.syncButtons = function() {
     });
     $button.find('.dolical-plan-line__dates').text(dates.slice(0, 3).join(', ') + (dates.length > 3 ? '…' : ''));
   });
-  $('.dolical-plan-open__count').text(left || '');
 };
 
 /*

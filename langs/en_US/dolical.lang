@@ -846,7 +846,6 @@ DoliCalInterventionPlanned      = Intervention planned
 DoliCalInterventionGone         = This block is not to plan any more: someone has just placed it or cut it.
 DoliCalInterventionTooShort     = This block is too short to be cut.
 DoliCalPlanToPlan               = To plan
-DoliCalPlanHelp                 = The interventions of the proposals, to drop into the calendar
 DoliCalPlanFor                  = Assigned to
 DoliCalPlanAddPerson            = Add someone
 DoliCalPlanDrag                 = Click on a free slot or on an existing event.

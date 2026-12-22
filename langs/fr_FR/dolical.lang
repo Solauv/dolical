@@ -846,7 +846,6 @@ DoliCalInterventionPlanned      = Intervention planifiée
 DoliCalInterventionGone         = Ce bloc n'est plus à planifier : quelqu'un vient de le poser ou de le couper.
 DoliCalInterventionTooShort     = Ce bloc est trop court pour être coupé.
 DoliCalPlanToPlan               = À planifier
-DoliCalPlanHelp                 = Les interventions des devis, à poser dans l'agenda
 DoliCalPlanFor                  = Intervenants
 DoliCalPlanAddPerson            = Ajouter un intervenant
 DoliCalPlanDrag                 = Cliquez sur un créneau libre ou sur un événement existant.

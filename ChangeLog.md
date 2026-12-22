@@ -2,6 +2,8 @@
 
 ## Non publié
 
+- Calendrier : le bouton « À planifier » disparaît. Les interventions se planifient uniquement depuis le devis, avec le
+  bouton « Planifier l'intervention » de chaque ligne de service.
 - Calendrier : avec ReedCRM, une case « Masquer les relances ReedCRM » dans les filtres retire les relances de devis et
   de factures que la todo place dans l'agenda. Le choix vaut pour la personne seule, sur tous ses navigateurs, et son
   téléphone synchronisé le suit : il retire les relances qu'il avait à la synchronisation suivante.

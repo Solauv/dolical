@@ -63,8 +63,8 @@ Les prestations des devis, posées dans l'agenda.
 - **Couper** : un bloc posé se coupe à l'heure où l'on clique, en deux événements indépendants. Les ciseaux d'un bloc à
   poser le partagent en parts égales, que l'on peut recoller. Un bloc plus long que la journée du calendrier doit
   être coupé avant d'être posé.
-- Le bouton **« À planifier »** du calendrier ouvre la même fenêtre avec les blocs de tous les devis validés, signés ou
-  facturés. Dans le calendrier, le clic droit sur une intervention la coupe ou la remet à planifier.
+- **Tout part du devis** : le calendrier n'a pas de bouton pour planifier. Le clic droit sur une intervention déjà posée
+  la coupe ou la remet à planifier.
 - Un événement supprimé, depuis n'importe où, redevient à planifier.
 - Une ligne de devis supprimée, ou dont la quantité baisse, retire du calendrier ses interventions à venir. Un événement
   qui existait avant son intervention y reste.
