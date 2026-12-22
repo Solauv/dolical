@@ -288,6 +288,25 @@ Ouverte dans la fenêtre d'une autre page du même site (iframe), elle la prévi
 de DoliCal les adresses de cette page pour créer un rendez-vous (tiers, contacts, projet et documents reconnus sur le
 mail ouvert) et ouvrir un rendez-vous, et celle du calendrier pour tout voir. Rien n'est appelé sans cette application.
 
+**Un rendez-vous en un clic depuis un mail** : quand le mail ouvert propose un rendez-vous, `js/dolical_inbox.js` ajoute une
+ligne au-dessus de son texte (`module_parts['inboxcss']` pour ses styles). `ajax/mailline.php` lit les dates à venir du
+mail avec le jeton à usage unique donné par la messagerie, et dit pour chacune si l'utilisateur est libre. La ligne
+s'affiche si une date a une heure, ou si le mail parle d'un rendez-vous ; jamais pour une invitation, une lettre
+d'information, ni dans les envoyés, brouillons, indésirables et la corbeille. Un clic sur une date (`action=plan`) crée
+l'événement dans l'agenda de l'utilisateur ; une date sans heure ouvre le calendrier ce jour-là. Aucun contact n'est créé
+et personne n'est prévenu : « Confirmer par mail » ouvre une réponse à relire. Un mail déjà lié à un événement à venir
+l'affiche à la place des dates. « Annuler » n'est proposé que pour un rendez-vous calé depuis la page ouverte.
+
+**Tout l'agenda depuis un mail** : DoliCal donne aussi à la messagerie un script (`module_parts['inboxjs']`,
+`js/dolical_inbox.js`, sans jQuery). Quand DoliCal est l'agenda de son volet, le bouton « Ouvrir tout l'agenda » ouvre
+le calendrier dans une fenêtre de la messagerie, avec le jeton du mail ouvert (`inboxctx`) et ce qu'elle y a reconnu
+(`socid`, `contactids`, `projectid`, `elements`). Le calendrier s'ouvre sur la date à venir la plus proche écrite dans
+le mail (vue Semaine, ou Jour sur un téléphone). Ses dates sont rappelées dans un bandeau au-dessus du calendrier et
+hachurées dans la grille, derrière les événements : un créneau déjà pris se voit. Un clic sur une date, ou sur un autre
+créneau, ouvre un nouvel événement rempli depuis le mail : titre, correspondants, Message-ID, tiers et documents. Sans
+mail ouvert, le calendrier s'ouvre sur aujourd'hui. Quand DoliCal n'est pas l'agenda de la messagerie pour cet
+utilisateur, le bouton garde son comportement.
+
 **Ce que la messagerie sait faire** : ses hooks reçoivent `capabilities`, la liste de ce qu'elle sait faire. DoliCal
 s'y adapte, jamais à son numéro de version ; une messagerie plus ancienne n'en donne aucun et garde le fonctionnement
 d'avant :

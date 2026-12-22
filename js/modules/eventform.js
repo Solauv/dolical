@@ -397,6 +397,11 @@ window.dolical.eventform.open = function(params) {
     window.dolical.eventcard.close();
   }
 
+  // Opened from a mail (dolical_print_calendar()) : every new event of this calendar is for that mail
+  if (config.mail && !(params && (params.id || params.clone))) {
+    params = $.extend(F.mailParams(), params || {});
+  }
+
   F.closeEditor();
   $box.html('<div class="dolical-form__loading"><i class="fas fa-circle-notch fa-spin"></i></div>');
   $modal.addClass('modal-active');
@@ -420,6 +425,35 @@ window.dolical.eventform.open = function(params) {
     U.toast(U.xhrError(xhr), 'error');
     F.dropDone('dropcancelled', 0);
   });
+};
+
+/**
+ * Values of a new event planned from the mail the calendar is opened from : its subject as title (without « Re: »...),
+ * its correspondents as contacts, its Message-ID kept on the event, and the third party, contacts, project and
+ * documents the mail application recognized on it (in the address of the page, as for « action=create »).
+ *
+ * @returns {Object} Parameters of eventform.open()
+ */
+window.dolical.eventform.mailParams = function() {
+  const config = window.dolical.util.config();
+  const mail   = config.mail || {};
+  const params = {};
+  const label  = window.dolical.single.cleanSubject(mail.subject || '');
+  if (label !== '') {
+    params.label = label;
+  }
+  if (mail.emails) {
+    params.emails = mail.emails;
+  }
+  if (mail.messageid) {
+    params.email_msgid = mail.messageid;
+  }
+  $.each(config.createParams || {}, function(name, value) {
+    if (value && value !== '0') {
+      params[name] = value;
+    }
+  });
+  return params;
 };
 
 /**
@@ -1118,6 +1152,11 @@ window.dolical.eventform.send = function(data, id) {
     // The message goes with the change : the page of one event gives it to the window that embeds it
     $(document).trigger('dolical:changed', [response.id, message]);
     F.dropDone('dropsaved', response.id);
+    // The calendar opened from a mail in a window of the mail application : the meeting is planned, back to the mail
+    if (!id && U.config().mail && window.dolical.single.embedded()) {
+      window.dolical.single.tell('done', {message: message});
+      return;
+    }
     // A new event shows its card at once : the people and documents can be checked there
     if (!id && window.dolical.calendar.state) {
       window.dolical.eventcard.open(response.id, null);

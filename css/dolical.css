@@ -2224,6 +2224,138 @@ button.ra-dayhead {
 }
 
 /*
+ * Dates of the mail the calendar is opened from (dolical_print_calendar(), calendar.mailDatesHtml()) : a band above
+ * the calendar, and each date in the grid, behind the events so that a slot already taken shows over it
+ */
+.dolical-maildates {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-bottom: 1px solid #e7edf2;
+  background: #f7fbfd;
+  color: #4a5568;
+  font-size: 12.5px;
+}
+.dolical-maildates__icon {
+  color: #63acc9;
+  font-size: 14px;
+}
+.dolical-maildates__subject {
+  max-width: 40%;
+  margin-right: 8px;
+  overflow: hidden;
+  color: #2d3748;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* A phone : the subject on its own line, whole */
+@media (max-width: 768px) {
+  .dolical-maildates__subject {
+    flex-basis: 100%;
+    max-width: none;
+    white-space: normal;
+  }
+}
+.dolical-maildates__label {
+  color: #718096;
+}
+button.dolical-maildates__date {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  margin: 0;
+  padding: 0 12px;
+  border: 1px solid #d5dde5;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: none;
+  color: #4a5568;
+  font-family: inherit;
+  font-size: 12.5px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+button.dolical-maildates__date:hover,
+button.dolical-maildates__date:focus-visible {
+  border-color: #63acc9;
+  background: #f2f9fc;
+  outline: none;
+}
+button.dolical-maildates__date.is-shown {
+  border-color: #63acc9;
+  background: #eaf4f9;
+  color: #014751;
+  font-weight: 600;
+}
+.dolical-maildates__date i {
+  color: #63acc9;
+}
+.dolical-maildates__none {
+  color: #718096;
+}
+
+button.dolical-maildate {
+  position: absolute;
+  top: var(--ra-top);
+  right: 2px;
+  left: 2px;
+  z-index: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  box-sizing: border-box;
+  height: var(--ra-height);
+  margin: 0;
+  padding: 3px 6px;
+  overflow: hidden;
+  border: 1px dashed #63acc9;
+  border-radius: 6px;
+  background: repeating-linear-gradient(135deg, rgba(99, 172, 201, 0.2) 0 6px, rgba(99, 172, 201, 0.07) 6px 12px);
+  box-shadow: none;
+  color: #014751;
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: left;
+  cursor: pointer;
+}
+button.dolical-maildate:hover,
+button.dolical-maildate:focus-visible {
+  border-style: solid;
+  background: repeating-linear-gradient(135deg, rgba(99, 172, 201, 0.32) 0 6px, rgba(99, 172, 201, 0.14) 6px 12px);
+  outline: none;
+}
+.dolical-maildate__label,
+button.dolical-maildate--day {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+.dolical-maildate__time {
+  font-weight: 400;
+  white-space: nowrap;
+}
+/* A day written without hours : a chip in the band of the whole days */
+button.dolical-maildate.dolical-maildate--day {
+  position: static;
+  flex-direction: row;
+  width: 100%;
+  height: auto;
+  margin-bottom: 2px;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+/*
  * Events
  */
 .dolical-event {

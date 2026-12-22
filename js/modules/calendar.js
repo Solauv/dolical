@@ -108,10 +108,27 @@ window.dolical.calendar.init = function() {
     view = asked.view;
   }
 
+  // Opened from a mail (dolical_print_calendar()) : on the nearest date written in it, or the one asked, in a view of
+  // hours where its dates show, its hour in sight
+  const mailDates = C.mailDates();
+  let anchor      = U.startOfDay(new Date());
+  let scrollTop   = null;
+  if (mailDates.length) {
+    const target  = mailDates[config.mail.asked] || mailDates[0];
+    const nearest = new Date(target.start * 1000);
+    anchor = U.startOfDay(nearest);
+    if (view !== 'day' && view !== 'week') {
+      view = window.innerWidth < 768 ? 'day' : 'week';
+    }
+    if (target.hasTime) {
+      scrollTop = Math.max(0, (nearest.getHours() - 2) * C.HOUR_HEIGHT - 12);
+    }
+  }
+
   const savedFilters = saved.filters || {};
   C.state = {
     view: view,
-    anchor: U.startOfDay(new Date()),
+    anchor: anchor,
     minicalMonth: null,
     users: users,
     filters: {
@@ -124,7 +141,7 @@ window.dolical.calendar.init = function() {
     },
     events: [],
     xhr: null,
-    scrollTop: null
+    scrollTop: scrollTop
   };
   C.usersById = {};
   config.users.forEach(function(person) {
@@ -206,6 +223,8 @@ window.dolical.calendar.event = function() {
 
   $(document).on('click', '.dolical-calendar [data-goto]', C.gotoDay);
   $(document).on('click', '.dolical-calendar .dolical-event', C.clickEvent);
+  // A date of the mail the calendar is opened from, above the calendar or in its grid
+  $(document).on('click', '.dolical-maildates [data-maildate], .dolical-calendar [data-maildate]', C.planMailDate);
   $(document).on('click', '.dolical-calendar .ra-tg__col, .dolical-calendar .ra-tg__allday-col, .dolical-calendar .ra-month__cell, .dolical-calendar .ra-team__cell', C.clickEmpty);
   $(document).on('pointerdown', '.dolical-calendar .dolical-event.is-editable', C.dragStart);
   $(document).on('pointerdown', '.dolical-calendar .ra-tg__col, .dolical-calendar .ra-tg__allday-col, .dolical-calendar .ra-month__cell', C.selectStart);
@@ -499,6 +518,7 @@ window.dolical.calendar.render = function() {
 
   C.renderToolbar();
   C.renderMinical();
+  C.markMailDates();
 
   if (!C.state.users.length) {
     $calendar.html('<div class="ra-empty"><i class="far fa-user-circle"></i><span>' + window.dolical.util.esc(window.dolical.util.t('noPeople')) + '</span></div>');
@@ -703,7 +723,7 @@ window.dolical.calendar.renderGrid = function($calendar, columns, mode) {
     }), userId).forEach(function(drawing) {
       allday += C.chipHtml(drawing.event, drawing.user, false);
     });
-    allday += '</div>';
+    allday += C.mailDatesHtml(column, mode, true) + '</div>';
 
     body += '<div class="ra-tg__col' + (column.today ? ' is-today' : '') + (weekend ? ' is-weekend' : '') + '" data-date="' + key + '" data-user="' + userId + '">';
     body += '<div class="ra-tg__off" style="--ra-top:0px;--ra-height:' + (config.dayStart * H) + 'px"></div>';
@@ -713,6 +733,7 @@ window.dolical.calendar.renderGrid = function($calendar, columns, mode) {
     }), userId), column.day).forEach(function(item) {
       body += C.blockHtml(item, item.user);
     });
+    body += C.mailDatesHtml(column, mode, false);
     if (column.today) {
       body += '<div class="ra-tg__now" style="--ra-top:' + ((now.getHours() * 60 + now.getMinutes()) * H / 60) + 'px"></div>';
     }
@@ -1594,7 +1615,7 @@ window.dolical.calendar.clickEmpty = function(event) {
   const config = U.config();
   const $cell  = $(this);
 
-  if (!config.canCreate || C.justDragged || $(event.target).closest('.dolical-event, [data-goto]').length) {
+  if (!config.canCreate || C.justDragged || $(event.target).closest('.dolical-event, [data-goto], [data-maildate]').length) {
     return;
   }
   // An open card is closed by this click, not replaced by a form ; the press of the click may have closed it already
@@ -1967,6 +1988,121 @@ window.dolical.calendar.createFromButton = function() {
   const today = window.dolical.util.startOfDay(new Date());
   if (C.state.view === 'day' && C.state.anchor.getTime() !== today.getTime()) {
     params.start = Math.floor(C.state.anchor.getTime() / 1000) + 9 * 3600;
+  }
+  window.dolical.eventform.open(params);
+};
+
+/*
+ * Dates of the mail the calendar is opened from (dolical_print_calendar(), its token inboxctx)
+ */
+
+/**
+ * Dates written in the mail, the nearest first : none without a mail.
+ *
+ * @returns {Object[]} [{start, end, hasTime, excerpt}], timestamps in seconds
+ */
+window.dolical.calendar.mailDates = function() {
+  const mail = window.dolical.util.config().mail;
+  return mail && Array.isArray(mail.dates) ? mail.dates : [];
+};
+
+/**
+ * The dates of the mail in the band above the calendar : those of the days shown are framed, so that the band says
+ * where the calendar is (a click on one of them, the arrows, the small calendar).
+ *
+ * @returns {void}
+ */
+window.dolical.calendar.markMailDates = function() {
+  const C     = window.dolical.calendar;
+  const dates = C.mailDates();
+  if (!dates.length) {
+    return;
+  }
+  const range = C.range();
+  $('.dolical-maildates [data-maildate]').each(function() {
+    const date  = dates[parseInt($(this).attr('data-maildate'), 10)];
+    const shown = !!date && new Date(date.start * 1000) >= range.start && new Date(date.start * 1000) < range.end;
+    $(this).toggleClass('is-shown', shown).attr('aria-current', shown ? 'date' : null);
+  });
+};
+
+/**
+ * The dates of the mail on a column of the grid : a band behind the events for a date with its hours (what is already
+ * there stays readable over it), a chip in the band of the whole days for a day alone. In the day view of several
+ * people, in the column of the user only : the meeting is his.
+ *
+ * @param   {Object}  column {day, user}
+ * @param   {String}  mode   'week' or 'day'
+ * @param   {Boolean} allday The band of the whole days, else the column of hours
+ * @returns {String}
+ */
+window.dolical.calendar.mailDatesHtml = function(column, mode, allday) {
+  const C      = window.dolical.calendar;
+  const U      = window.dolical.util;
+  const config = U.config();
+  const dates  = C.mailDates();
+  if (!dates.length || !config.canCreate || (mode === 'day' && C.state.users.length > 1 && column.user !== config.currentUser)) {
+    return '';
+  }
+
+  let html = '';
+  dates.forEach(function(date, index) {
+    const start = new Date(date.start * 1000);
+    if (!U.sameDay(start, column.day) || !!date.hasTime === allday) {
+      return;
+    }
+    const title = U.esc(U.t('mailDatePlan'));
+    if (allday) {
+      html += '<button type="button" class="dolical-maildate dolical-maildate--day" data-maildate="' + index + '" title="' + title + '">'
+        + '<i class="far fa-envelope-open"></i>' + U.esc(U.t('mailDate')) + '</button>';
+      return;
+    }
+    const from = C.minuteOf(start, column.day);
+    const to   = Math.max(from + 15, C.minuteOf(new Date(date.end * 1000), column.day));
+    html += '<button type="button" class="dolical-maildate" data-maildate="' + index + '" title="' + title + '"'
+      + ' style="--ra-top:' + (from * C.HOUR_HEIGHT / 60) + 'px;--ra-height:' + ((to - from) * C.HOUR_HEIGHT / 60) + 'px">'
+      + '<span class="dolical-maildate__label"><i class="far fa-envelope-open"></i>' + U.esc(U.t('mailDate')) + '</span>'
+      + '<span class="dolical-maildate__time">' + U.esc(U.time(start) + ' – ' + U.time(new Date(date.end * 1000))) + '</span></button>';
+  });
+  return html;
+};
+
+/**
+ * A date of the mail clicked : the calendar goes to its day and the form of a new event opens on it, for the user,
+ * filled from the mail (eventform.open()). A day written without hours starts at 9:00.
+ *
+ * @param   {Event} event Click
+ * @returns {void}
+ */
+window.dolical.calendar.planMailDate = function(event) {
+  const C      = window.dolical.calendar;
+  const U      = window.dolical.util;
+  const config = U.config();
+  const date   = C.mailDates()[parseInt($(this).attr('data-maildate'), 10)];
+
+  event.stopPropagation();
+  if (!date || !config.canCreate || C.justDragged) {
+    return;
+  }
+
+  const day   = U.startOfDay(new Date(date.start * 1000));
+  const range = C.range();
+  if (day < range.start || day >= range.end) {
+    C.state.anchor       = day;
+    C.state.minicalMonth = null;
+    C.render();
+    C.load();
+  }
+  // Its hour in sight, behind the form (render() keeps the place of the page before)
+  if (date.hasTime) {
+    C.state.scrollTop = Math.max(0, (new Date(date.start * 1000).getHours() - 2) * C.HOUR_HEIGHT - 12);
+    $('.dolical-calendar .ra-tg__scroll').scrollTop(C.state.scrollTop);
+  }
+
+  const params = {user: config.currentUser, start: date.start, end: date.end};
+  if (!date.hasTime) {
+    params.start = Math.floor(day.getTime() / 1000) + 9 * 3600;
+    params.end   = params.start + 60 * config.defaultDuration;
   }
   window.dolical.eventform.open(params);
 };

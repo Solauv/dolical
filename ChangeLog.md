@@ -2,6 +2,17 @@
 
 ## Non publié
 
+- Messagerie : un mail qui propose un rendez-vous affiche ses dates au-dessus de son texte, avec « libre » ou « occupé ».
+  Un clic sur une date cale le rendez-vous (sujet du mail, tiers, contact et documents reconnus, rappel par défaut),
+  sans formulaire et sans écrire à personne. La ligne propose ensuite « Confirmer par mail » (réponse déjà rédigée, à
+  relire et envoyer), « Modifier » et « Annuler ». « Autre… » ouvre le calendrier ; il se referme une fois le
+  rendez-vous enregistré. Rien ne s'affiche sur une invitation, une lettre d'information, un mail envoyé ou un mail
+  sans date à venir.
+- Messagerie : « Ouvrir tout l'agenda », dans le volet agenda, ouvre le calendrier dans une fenêtre, sur la date à venir
+  la plus proche écrite dans le mail ouvert (vue Semaine, vue Jour sur un téléphone). Les dates du mail sont rappelées
+  au-dessus du calendrier et hachurées dans la grille : un clic sur l'une d'elles ouvre le rendez-vous déjà rempli
+  (date et heures, sujet du mail, correspondants, tiers). Un clic sur un autre créneau aussi. Sans mail ouvert, le
+  calendrier s'ouvre sur aujourd'hui. Nouveaux script et styles pour la messagerie : **réactiver le module** après la mise à jour.
 - Calendrier : le bouton « À planifier » disparaît. Les interventions se planifient uniquement depuis le devis, avec le
   bouton « Planifier l'intervention » de chaque ligne de service.
 - Calendrier : avec ReedCRM, une case « Masquer les relances ReedCRM » dans les filtres retire les relances de devis et

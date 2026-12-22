@@ -191,6 +191,36 @@
                 <a class="dolical-btn dolical-toolbar__sync" href="<?php echo dol_buildpath('/dolical/view/dolical_sync.php', 1); ?>"><i class="fas fa-mobile-alt"></i><?php echo $langs->trans('DoliCalSyncPhone'); ?></a>
             <?php endif; ?>
         </header>
+        <?php if (!empty($calendarConfig['mail'])) : ?>
+            <?php // Opened from a mail (dolical_print_calendar()) : its dates, the nearest first ; a click plans the meeting on one ?>
+            <div class="dolical-maildates">
+                <i class="far fa-envelope-open dolical-maildates__icon"></i>
+                <?php if ($calendarConfig['mail']['subject'] !== '') : ?>
+                    <span class="dolical-maildates__subject" title="<?php echo dol_escape_htmltag($calendarConfig['mail']['subject']); ?>"><?php echo dol_escape_htmltag($calendarConfig['mail']['subject']); ?></span>
+                <?php endif; ?>
+                <?php if (!empty($calendarConfig['mail']['dates'])) : ?>
+                    <span class="dolical-maildates__label"><?php echo $langs->trans('DoliCalMailDates'); ?></span>
+                    <?php $zone = dolical_reference_timezone(); ?>
+                    <?php foreach ($calendarConfig['mail']['dates'] as $index => $mailDate) : ?>
+                        <?php
+                        $dateLabel = dolical_print_date($mailDate['start'], '%a %d %b', $zone);
+                        // French writes the day and the month in small letters
+                        if (strpos((string) $langs->defaultlang, 'fr') === 0) {
+                            $dateLabel = dol_strtolower($dateLabel);
+                        }
+                        if ($mailDate['hasTime']) {
+                            $dateLabel .= ' · ' . dolical_print_date($mailDate['start'], '%H:%M', $zone) . ' – ' . dolical_print_date($mailDate['end'], '%H:%M', $zone);
+                        }
+                        ?>
+                        <button type="button" class="dolical-maildates__date<?php echo $index === $calendarConfig['mail']['asked'] ? ' is-shown' : ''; ?>" data-maildate="<?php echo (int) $index; ?>" title="<?php echo dol_escape_htmltag($langs->transnoentities('DoliCalMailDatePlan') . "\n" . $mailDate['excerpt'], 0, 1); ?>">
+                            <i class="far fa-calendar-plus"></i><?php echo dol_escape_htmltag($dateLabel); ?>
+                        </button>
+                    <?php endforeach; ?>
+                <?php else : ?>
+                    <span class="dolical-maildates__none"><?php echo $langs->trans('DoliCalMailNoDate'); ?></span>
+                <?php endif; ?>
+            </div>
+        <?php endif; ?>
         <div class="dolical-calendar"></div>
         <div class="dolical-loader"><i class="fas fa-circle-notch fa-spin"></i></div>
     </section>

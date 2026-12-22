@@ -77,7 +77,19 @@ function dolical_mail_dates(string $messageId, User $user): array
 
     $inbox   = new Inbox($db);
     $message = $inbox->getMessage((string) $obj->email, $messageId, $user, 'dolical');
-    if (!is_object($message) || (string) $message->bodyText === '') {
+
+    return is_object($message) ? dolical_message_dates($message) : [];
+}
+
+/**
+ * Dates to come of a mail already read
+ *
+ * @param  object $message Mail (InboxMessage)
+ * @return array           Dates found, see dolical_find_dates()
+ */
+function dolical_message_dates(object $message): array
+{
+    if ((string) $message->bodyText === '') {
         return [];
     }
 
@@ -88,6 +100,41 @@ function dolical_mail_dates(string $messageId, User $user): array
     return array_values(array_filter($dates, function ($date) use ($now) {
         return $date['end'] >= $now;
     }));
+}
+
+/**
+ * The mail a calendar is opened from in a mail application (dolicalindex.php?inboxctx=) : its token, read once, gives
+ * its subject, its correspondents and its Message-ID with the rights of the user, and its dates the nearest first
+ *
+ * @param  string $token Token of the mail (inboxctx)
+ * @param  User   $user  User
+ * @param  int    $start Date of the mail to open the calendar on (its start), 0 for the nearest one
+ * @return array|null    ['subject' => string, 'emails' => string, 'messageid' => string, 'dates' => see dolical_find_dates(),
+ *                       'asked' => index of the date to open on], null without a mail
+ */
+function dolical_calendar_mail(string $token, User $user, int $start = 0): ?array
+{
+    if ($token === '' || !isModEnabled('inbox') || !dol_include_once('/inbox/class/inboxmailcontext.class.php') || !class_exists('InboxMailContext')) {
+        return null;
+    }
+    $mail = InboxMailContext::take($token, $user);
+    if (!is_array($mail)) {
+        return null;
+    }
+
+    $messageId = trim((string) ($mail['messageid'] ?? ''), " \t<>");
+    $dates     = $messageId !== '' ? dolical_mail_dates($messageId, $user) : [];
+    usort($dates, function ($a, $b) {
+        return $a['start'] - $b['start'];
+    });
+
+    return [
+        'subject'   => (string) ($mail['subject'] ?? ''),
+        'emails'    => implode(',', array_slice(array_map('strval', (array) ($mail['emails'] ?? [])), 0, 20)),
+        'messageid' => $messageId,
+        'dates'     => $dates,
+        'asked'     => (int) array_search($start, array_column($dates, 'start'), true),
+    ];
 }
 
 /**
