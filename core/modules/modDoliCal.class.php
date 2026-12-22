@@ -108,6 +108,10 @@ class modDoliCal extends DolibarrModules
             'css' => ['/dolical/css/dolical_menu.css'],
             // Set this to relative path of js file if module must load a js on all pages
             'js' => [],
+            // Script and styles of a mail application that offers its agenda panel (hook inboxAgendaProvider) : the line
+            // that plans a meeting above a mail, the calendar opened on the nearest date of the mail
+            'inboxjs' => ['/dolical/js/dolical_inbox.js'],
+            'inboxcss' => ['/dolical/css/dolical_inbox.css'],
             // Set here all hooks context managed by module : the cards that get the button "Plan in DoliCal"
             'hooks' => [
                 'propalcard',

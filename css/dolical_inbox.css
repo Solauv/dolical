@@ -1,0 +1,54 @@
+/* Copyright (C) 2026 EVARISK
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+/**
+ * \file    css/dolical_inbox.css
+ * \ingroup dolical
+ * \brief   Loaded in a mail application only (module_parts 'inboxcss') : the line of DoliCal above the text of a mail
+ *          (js/dolical_inbox.js). Its banner and its buttons are the ones of the application, with its variables.
+ */
+
+.dolical-mailline__title,
+.dolical-mailline__date {
+  white-space: nowrap;
+}
+.dolical-mailline__state {
+  font-size: var(--ibx-fs-sm);
+  color: var(--ibx-success);
+}
+.dolical-mailline__state.is-busy {
+  color: var(--ibx-warning);
+}
+.dolical-mailline.is-working {
+  cursor: progress;
+}
+.dolical-mailline.is-working button {
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+/* The meeting is planned */
+.dolical-mailline__done {
+  background: var(--ibx-success-soft);
+}
+.dolical-mailline__done > .ibx-icon {
+  color: var(--ibx-success);
+}
+.dolical-mailline__when {
+  display: grid;
+  flex: 1 1 11rem;
+  min-width: 0;
+}

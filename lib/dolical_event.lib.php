@@ -1891,6 +1891,9 @@ function dolical_calendar_config(User $user, array $calendarUsers, array $calend
             'toConfirm'      => $langs->transnoentities('DoliCalToConfirm'),
             'private'        => $langs->transnoentities('DoliCalPrivate'),
             'privateOther'   => $langs->transnoentities('DoliCalPrivateOther'),
+            // A date written in the mail the calendar is opened from
+            'mailDate'       => $langs->transnoentities('DoliCalMailDateProposed'),
+            'mailDatePlan'   => $langs->transnoentities('DoliCalMailDatePlan'),
             // The menu of a right click on the calendar
             'menuOpen'       => $langs->transnoentities('DoliCalMenuOpen'),
             'menuEdit'       => $langs->transnoentities('Modify'),
@@ -2061,6 +2064,15 @@ function dolical_print_calendar(User $user, ?array $options = null): bool
     $teamAgendas    = dolical_team_agendas($user);
     $eventTypes     = dolical_get_event_types();
     $calendarConfig = dolical_calendar_config($user, $calendarUsers, $calendarGroups, $embed);
+
+    // Opened from a mail of a mail application (its token inboxctx, js/dolical_inbox.js) : the events created here are
+    // for this mail, and the calendar opens on the nearest date written in it
+    $calendarConfig['mail'] = null;
+    $mailToken = $options === null ? GETPOST('inboxctx', 'alpha') : '';
+    if ($mailToken !== '' && dolical_can_create($user)) {
+        require_once __DIR__ . '/dolical_maildates.lib.php';
+        $calendarConfig['mail'] = dolical_calendar_mail($mailToken, $user, GETPOSTINT('maildate'));
+    }
 
     require __DIR__ . '/../core/tpl/dolical_calendar.tpl.php';
 
