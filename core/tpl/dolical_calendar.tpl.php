@@ -120,6 +120,13 @@
                     <input type="checkbox" class="dolical-filter" data-filter="hideauto" value="1"<?php echo $calendarConfig['hideAuto'] ? ' checked' : ''; ?>>
                     <span><?php echo $langs->trans('DoliCalHideAutoEvents'); ?></span>
                 </label>
+                <?php // Kept by the server, not by the browser : the synchronized phone follows the same choice ?>
+                <?php if ($calendarConfig['relaunches']) : ?>
+                    <label class="dolical-check" title="<?php echo dol_escape_htmltag($langs->trans('DoliCalHideRelaunchesHelp')); ?>">
+                        <input type="checkbox" class="dolical-filter" data-filter="hiderelaunches" value="1"<?php echo $calendarConfig['hideRelaunches'] ? ' checked' : ''; ?>>
+                        <span><?php echo $langs->trans('DoliCalHideRelaunches'); ?></span>
+                    </label>
+                <?php endif; ?>
                 <select class="dolical-filter dolical-select" data-filter="status">
                     <option value="all"><?php echo $langs->trans('DoliCalAllStatuses'); ?></option>
                     <option value="todo"><?php echo $langs->trans('DoliCalOnlyTodo'); ?></option>

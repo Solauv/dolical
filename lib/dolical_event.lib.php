@@ -253,7 +253,7 @@ function dolical_longest_event(): int
  * @param  int   $start   Start of the period, timestamp included
  * @param  int   $end     End of the period, timestamp excluded
  * @param  int[] $userIds Agendas displayed : people, and team agendas by their key (negative)
- * @param  array $filters ['hideauto' => bool, 'status' => 'all'|'todo'|'done', 'types' => codes, 'socid' => int, 'projectid' => int, 'search' => string]
+ * @param  array $filters ['hideauto' => bool, 'hiderelaunches' => bool, 'status' => 'all'|'todo'|'done', 'types' => codes, 'socid' => int, 'projectid' => int, 'search' => string]
  * @return array          List of events ; 'userIds' holds the people and the keys of the team agendas of each one
  */
 function dolical_fetch_events(User $user, int $start, int $end, array $userIds, array $filters = []): array
@@ -309,6 +309,10 @@ function dolical_fetch_events(User $user, int $start, int $end, array $userIds, 
         // An event without duration is a trace too (note or e-mail recorded on a document, signature, relaunch), even
         // of a manual type : it takes no time in the agenda. The reminders and the all-day events stay.
         $sql .= " AND (a.fulldayevent = 1 OR ca.code = 'AC_DOLICAL_TODO' OR a.datep2 > a.datep)";
+    }
+    // The relaunches the todo board of ReedCRM puts in the free slots, hidden by the person (dolical_hides_relaunches())
+    if (!empty($filters['hiderelaunches']) && dolical_relaunches_hideable()) {
+        $sql .= ' AND ' . dolical_not_relaunch_sql();
     }
     if (($filters['status'] ?? 'all') === 'todo') {
         $sql .= ' AND a.percent >= 0 AND a.percent < 100';
@@ -1839,6 +1843,9 @@ function dolical_calendar_config(User $user, array $calendarUsers, array $calend
         'monthMaxEvents'  => min(20, max(1, getDolGlobalInt('DOLICAL_MONTH_MAX_EVENTS', 3))),
         'dragPageDelay'   => min(5000, max(500, getDolGlobalInt('DOLICAL_DRAG_PAGE_DELAY', 1500))),
         'hideAuto'        => getDolGlobalInt('DOLICAL_HIDE_AUTO_EVENTS', 1),
+        // The relaunches of ReedCRM : the choice of the person, kept by the server since his phone follows it
+        'relaunches'      => dolical_relaunches_hideable(),
+        'hideRelaunches'  => dolical_hides_relaunches($user),
         'defaultDuration' => max(5, getDolGlobalInt('DOLICAL_DEFAULT_DURATION', 60)),
         'locale'          => str_replace('_', '-', $langs->defaultlang),
         // The people, then the team agendas under their negative key
