@@ -30,6 +30,9 @@ dépend d'aucun module externe, pour pouvoir rejoindre le cœur de Dolibarr.
   s'ouvre déjà rempli.
 - **Formulaire complet** : organisateur, collègues invités, contacts externes, tiers, projet, plusieurs documents liés
   (devis, commandes, factures, contrats, tickets…), description mise en forme et pièces jointes (glisser-déposer).
+- **Filtres** dans la colonne de gauche : événements automatiques, état, type. Avec ReedCRM, « Masquer les relances
+  ReedCRM » retire les relances de devis et de factures que sa todo place dans l'agenda : le choix est celui de la
+  personne, gardé par le serveur, et son téléphone synchronisé le suit.
 - **Carte au clic** sur un événement : organisateur, dates et durée, lieu (copie, carte), participants avec leur réponse
   (acceptée, peut-être, refusée, en attente), copie des e-mails et e-mail groupé, tiers, projet, **facturation** (devis
   et factures, montant, reste à payer, retard de paiement), autres éléments liés, pièces jointes (dépôt direct sur la
@@ -232,6 +235,9 @@ Un agenda qui n'appartient à personne : réunions d'équipe, salons, congés de
 - Les rendez-vous des 180 derniers jours et tous ceux à venir, sans les événements automatiques ni les événements sans
   durée (note, e-mail consigné, signature, relance). Un événement sans durée créé sur le téléphone, importé ou qui fait
   partie d'une série reste. HTTPS indispensable en production (l'iPhone refuse un compte en http).
+- Les relances de devis et de factures que la todo de ReedCRM place dans l'agenda quittent le téléphone d'une personne
+  qui a coché « Masquer les relances ReedCRM » dans le calendrier, dans tous les agendas qu'elle synchronise ; le
+  téléphone retire celles qu'il avait à la synchronisation suivante.
 
 ## Import d'un agenda (.ics)
 
@@ -441,6 +447,7 @@ enregistrés en entités numériques.
 | Agendas de collègues synchronisés | paramètre utilisateur `DOLICAL_CALDAV_SHARED` (un agenda d'équipe par l'opposé de son id) |
 | Rappels du téléphone (`VTODO`) | événements natifs du type `AC_DOLICAL_TODO` (`llx_c_actioncomm`) |
 | Couleurs choisies pour les autres | paramètre utilisateur `DOLICAL_COLORS` (`{"id": "rrggbb"}`, un agenda d'équipe par l'opposé de son id) |
+| Relances ReedCRM masquées | paramètre utilisateur `DOLICAL_HIDE_RELAUNCHES` (`1`) ; les relances sont les événements de code `AC_REEDCRM_PROPAL_RELAUNCH` et `AC_REEDCRM_INVOICE_RELAUNCH` |
 
 ## Droits
 

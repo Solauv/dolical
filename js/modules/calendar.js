@@ -116,6 +116,8 @@ window.dolical.calendar.init = function() {
     users: users,
     filters: {
       hideauto: savedFilters.hideauto !== undefined ? savedFilters.hideauto : config.hideAuto,
+      // Kept by the server, not by the browser : the phone of the person follows the same choice
+      hiderelaunches: config.hideRelaunches ? 1 : 0,
       status: savedFilters.status || 'all',
       types: savedFilters.types || '',
       search: ''
@@ -372,6 +374,7 @@ window.dolical.calendar.load = function(quiet) {
     end: Math.floor(range.end.getTime() / 1000),
     users: state.users.join(','),
     hideauto: state.filters.hideauto ? 1 : 0,
+    hiderelaunches: state.filters.hiderelaunches ? 1 : 0,
     status: state.filters.status,
     types: state.filters.types,
     search: state.filters.search
@@ -1315,6 +1318,7 @@ window.dolical.calendar.syncSidebar = function() {
     this.checked = state.users.indexOf(parseInt(this.value, 10)) !== -1;
   });
   $('.dolical-filter[data-filter="hideauto"]').prop('checked', !!state.filters.hideauto);
+  $('.dolical-filter[data-filter="hiderelaunches"]').prop('checked', !!state.filters.hiderelaunches);
   $('.dolical-filter[data-filter="status"]').val(state.filters.status);
   $('.dolical-filter[data-filter="types"]').val(state.filters.types);
 };
@@ -1484,9 +1488,40 @@ window.dolical.calendar.changeFilter = function() {
   if (filter === 'search') {
     return;
   }
+  if (filter === 'hiderelaunches') {
+    C.saveRelaunches(this.checked ? 1 : 0);
+    return;
+  }
   C.state.filters[filter] = filter === 'hideauto' ? (this.checked ? 1 : 0) : $(this).val();
   C.persist();
   C.load();
+};
+
+/**
+ * Hide or show again the relaunches of ReedCRM : the calendar at once, the server keeps the choice for the current user
+ * and his synchronized phone. A choice the server did not keep is undone.
+ *
+ * @param   {Number} hide 1 to hide them, 0 to show them
+ * @returns {void}
+ */
+window.dolical.calendar.saveRelaunches = function(hide) {
+  const C    = window.dolical.calendar;
+  const U    = window.dolical.util;
+  const undo = function(message) {
+    U.toast(message, 'error');
+    C.state.filters.hiderelaunches = hide ? 0 : 1;
+    C.syncSidebar();
+    C.load();
+  };
+  C.state.filters.hiderelaunches = hide;
+  C.load();
+  U.post({action: 'hiderelaunches', hide: hide}).done(function(response) {
+    if (!response.success) {
+      undo(response.error || U.t('error'));
+    }
+  }).fail(function(xhr) {
+    undo(U.xhrError(xhr));
+  });
 };
 
 /**

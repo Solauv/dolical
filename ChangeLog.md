@@ -2,6 +2,9 @@
 
 ## Non publié
 
+- Calendrier : avec ReedCRM, une case « Masquer les relances ReedCRM » dans les filtres retire les relances de devis et
+  de factures que la todo place dans l'agenda. Le choix vaut pour la personne seule, sur tous ses navigateurs, et son
+  téléphone synchronisé le suit : il retire les relances qu'il avait à la synchronisation suivante.
 - Événement privé : une case « Privé » dans le formulaire, à côté de « Occupé ». Les collègues qui lisent l'agenda voient
   le créneau à sa place, marqué « Occupé » et hachuré, sans titre, lieu, type, tiers, projet ni participants, et il ne
   s'ouvre pas. Seuls l'organisateur, l'auteur et les participants voient le détail ; un administrateur aussi ne voit que
