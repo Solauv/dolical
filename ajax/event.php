@@ -442,6 +442,19 @@ if ($action === 'color') {
     dolical_json_exit(['success' => true, 'color' => isset($colors[$personId]) ? '#' . $colors[$personId] : $people[$personId]['baseColor']]);
 }
 
+if ($action === 'hiderelaunches') {
+    // The relaunches of ReedCRM hidden or shown again by the current user : a preference of his, that his synchronized
+    // phone follows too (dolical_hides_relaunches())
+    $hide = GETPOSTINT('hide') ? 1 : 0;
+    if (!dolical_relaunches_hideable()) {
+        dolical_json_exit(['success' => false, 'error' => $langs->trans('ErrorBadValueForParameter', 'hiderelaunches', 'action')], 400);
+    }
+    if (dol_set_user_param($db, $conf, $user, ['DOLICAL_HIDE_RELAUNCHES' => $hide ? '1' : '']) < 0) {
+        dolical_json_exit(['success' => false, 'error' => $langs->trans('Error')], 500);
+    }
+    dolical_json_exit(['success' => true, 'hide' => $hide]);
+}
+
 if ($action === 'save') {
     if ($event !== null ? !dolical_can_edit_event($user, $event) : !dolical_can_create($user)) {
         dolical_json_exit(['success' => false, 'error' => $langs->trans('NotEnoughPermissions')], 403);

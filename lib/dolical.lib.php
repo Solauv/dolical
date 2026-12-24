@@ -520,6 +520,47 @@ function dolical_my_colors(): array
 }
 
 /**
+ * Codes of the relaunches the todo board of ReedCRM puts in the agendas : a proposal or an invoice to chase, a quarter
+ * of an hour in a free slot each
+ */
+const DOLICAL_RELAUNCH_CODES = ['AC_REEDCRM_PROPAL_RELAUNCH', 'AC_REEDCRM_INVOICE_RELAUNCH'];
+
+/**
+ * Whether the relaunches of ReedCRM may be hidden : only where ReedCRM puts them in the agendas
+ *
+ * @return bool
+ */
+function dolical_relaunches_hideable(): bool
+{
+    return isModEnabled('reedcrm');
+}
+
+/**
+ * Whether a person hid the relaunches of ReedCRM : from his calendar and from his synchronized phone, a preference of
+ * his (user parameter DOLICAL_HIDE_RELAUNCHES), the others keep theirs
+ *
+ * @param  User $user Person
+ * @return bool
+ */
+function dolical_hides_relaunches(User $user): bool
+{
+    return dolical_relaunches_hideable() && !empty($user->conf->DOLICAL_HIDE_RELAUNCHES);
+}
+
+/**
+ * Condition of a query on the events (table actioncomm) : the ones that are not a relaunch of ReedCRM
+ *
+ * @param  string $alias Alias of the table actioncomm in the query
+ * @return string        Condition between brackets
+ */
+function dolical_not_relaunch_sql(string $alias = 'a'): string
+{
+    $alias = preg_replace('/[^A-Za-z0-9_]/', '', $alias);
+
+    return '(' . $alias . '.code IS NULL OR ' . $alias . ".code NOT IN ('" . implode("', '", DOLICAL_RELAUNCH_CODES) . "'))";
+}
+
+/**
  * Duration of an event within a day, the way people say it : 45 min, 1 h, 1 h 30
  *
  * @param  int    $seconds Duration

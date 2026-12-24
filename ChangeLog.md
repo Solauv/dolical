@@ -4,6 +4,22 @@
 
 - Calendrier : réglage « Afficher le tiers dans la vue Mois » (désactivé par défaut). Le nom du tiers de chaque
   événement s'affiche sous son libellé, comme dans les vues Jour, Semaine et Liste ; l'infobulle le reprend en entier.
+- Messagerie : un mail qui propose un rendez-vous affiche ses dates au-dessus de son texte, avec « libre » ou « occupé ».
+  Un clic sur une date cale le rendez-vous (sujet du mail, tiers, contact et documents reconnus, rappel par défaut),
+  sans formulaire et sans écrire à personne. La ligne propose ensuite « Confirmer par mail » (réponse déjà rédigée, à
+  relire et envoyer), « Modifier » et « Annuler ». « Autre… » ouvre le calendrier ; il se referme une fois le
+  rendez-vous enregistré. Rien ne s'affiche sur une invitation, une lettre d'information, un mail envoyé ou un mail
+  sans date à venir.
+- Messagerie : « Ouvrir tout l'agenda », dans le volet agenda, ouvre le calendrier dans une fenêtre, sur la date à venir
+  la plus proche écrite dans le mail ouvert (vue Semaine, vue Jour sur un téléphone). Les dates du mail sont rappelées
+  au-dessus du calendrier et hachurées dans la grille : un clic sur l'une d'elles ouvre le rendez-vous déjà rempli
+  (date et heures, sujet du mail, correspondants, tiers). Un clic sur un autre créneau aussi. Sans mail ouvert, le
+  calendrier s'ouvre sur aujourd'hui. Nouveaux script et styles pour la messagerie : **réactiver le module** après la mise à jour.
+- Calendrier : le bouton « À planifier » disparaît. Les interventions se planifient uniquement depuis le devis, avec le
+  bouton « Planifier l'intervention » de chaque ligne de service.
+- Calendrier : avec ReedCRM, une case « Masquer les relances ReedCRM » dans les filtres retire les relances de devis et
+  de factures que la todo place dans l'agenda. Le choix vaut pour la personne seule, sur tous ses navigateurs, et son
+  téléphone synchronisé le suit : il retire les relances qu'il avait à la synchronisation suivante.
 - Événement privé : une case « Privé » dans le formulaire, à côté de « Occupé ». Les collègues qui lisent l'agenda voient
   le créneau à sa place, marqué « Occupé » et hachuré, sans titre, lieu, type, tiers, projet ni participants, et il ne
   s'ouvre pas. Seuls l'organisateur, l'auteur et les participants voient le détail ; un administrateur aussi ne voit que

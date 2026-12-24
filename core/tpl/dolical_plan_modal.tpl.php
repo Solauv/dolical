@@ -19,7 +19,7 @@
  * \file    core/tpl/dolical_plan_modal.tpl.php
  * \ingroup dolical
  * \brief   Window that plans the interventions : the blocks to place on the side, the week beside them. Opened from a
- *          service line of a proposal, or from the calendar. Filled by js/modules/plan.js.
+ *          service line of a proposal. Filled by js/modules/plan.js.
  *
  * Rendered by ajax/interventions.php (inherits its scope). Expects: $calendarConfig, $langs.
  */

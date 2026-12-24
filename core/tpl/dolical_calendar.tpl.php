@@ -32,10 +32,6 @@
             <button type="button" class="dolical-btn dolical-btn--primary dolical-btn--create" data-action="create" title="<?php echo dol_escape_htmltag($langs->trans('DoliCalNewEvent') . ' (N)'); ?>"><i class="fas fa-plus"></i><?php echo $langs->trans('DoliCalNewEvent'); ?></button>
         <?php endif; ?>
 
-        <?php if ($calendarConfig['interventions']) : ?>
-            <button type="button" class="dolical-btn dolical-plan-open" title="<?php echo dol_escape_htmltag($langs->trans('DoliCalPlanHelp')); ?>"><i class="fas fa-tools"></i><?php echo $langs->trans('DoliCalPlanToPlan'); ?><span class="dolical-badge dolical-plan-open__count"></span></button>
-        <?php endif; ?>
-
         <?php // Everything under the new event button scrolls on its own : the page keeps the height of the screen ?>
         <div class="dolical-sidebar__scroll">
             <div class="dolical-minical"></div>
@@ -120,6 +116,13 @@
                     <input type="checkbox" class="dolical-filter" data-filter="hideauto" value="1"<?php echo $calendarConfig['hideAuto'] ? ' checked' : ''; ?>>
                     <span><?php echo $langs->trans('DoliCalHideAutoEvents'); ?></span>
                 </label>
+                <?php // Kept by the server, not by the browser : the synchronized phone follows the same choice ?>
+                <?php if ($calendarConfig['relaunches']) : ?>
+                    <label class="dolical-check" title="<?php echo dol_escape_htmltag($langs->trans('DoliCalHideRelaunchesHelp')); ?>">
+                        <input type="checkbox" class="dolical-filter" data-filter="hiderelaunches" value="1"<?php echo $calendarConfig['hideRelaunches'] ? ' checked' : ''; ?>>
+                        <span><?php echo $langs->trans('DoliCalHideRelaunches'); ?></span>
+                    </label>
+                <?php endif; ?>
                 <select class="dolical-filter dolical-select" data-filter="status">
                     <option value="all"><?php echo $langs->trans('DoliCalAllStatuses'); ?></option>
                     <option value="todo"><?php echo $langs->trans('DoliCalOnlyTodo'); ?></option>
@@ -171,10 +174,6 @@
             </div>
             <h2 class="dolical-toolbar__period"></h2>
             <div class="dolical-toolbar__spacer"></div>
-            <?php if ($calendarConfig['interventions']) : ?>
-                <?php // The side bar is folded on a phone, its button with it ?>
-                <button type="button" class="dolical-btn dolical-plan-open dolical-toolbar__plan" title="<?php echo dol_escape_htmltag($langs->trans('DoliCalPlanHelp')); ?>"><i class="fas fa-tools"></i><?php echo $langs->trans('DoliCalPlanToPlan'); ?><span class="dolical-badge dolical-plan-open__count"></span></button>
-            <?php endif; ?>
             <div class="dolical-toolbar__search">
                 <i class="fas fa-search"></i>
                 <input type="search" class="dolical-filter" data-filter="search" placeholder="<?php echo dol_escape_htmltag($langs->trans('DoliCalSearchEvents')); ?>">
@@ -192,6 +191,36 @@
                 <a class="dolical-btn dolical-toolbar__sync" href="<?php echo dol_buildpath('/dolical/view/dolical_sync.php', 1); ?>"><i class="fas fa-mobile-alt"></i><?php echo $langs->trans('DoliCalSyncPhone'); ?></a>
             <?php endif; ?>
         </header>
+        <?php if (!empty($calendarConfig['mail'])) : ?>
+            <?php // Opened from a mail (dolical_print_calendar()) : its dates, the nearest first ; a click plans the meeting on one ?>
+            <div class="dolical-maildates">
+                <i class="far fa-envelope-open dolical-maildates__icon"></i>
+                <?php if ($calendarConfig['mail']['subject'] !== '') : ?>
+                    <span class="dolical-maildates__subject" title="<?php echo dol_escape_htmltag($calendarConfig['mail']['subject']); ?>"><?php echo dol_escape_htmltag($calendarConfig['mail']['subject']); ?></span>
+                <?php endif; ?>
+                <?php if (!empty($calendarConfig['mail']['dates'])) : ?>
+                    <span class="dolical-maildates__label"><?php echo $langs->trans('DoliCalMailDates'); ?></span>
+                    <?php $zone = dolical_reference_timezone(); ?>
+                    <?php foreach ($calendarConfig['mail']['dates'] as $index => $mailDate) : ?>
+                        <?php
+                        $dateLabel = dolical_print_date($mailDate['start'], '%a %d %b', $zone);
+                        // French writes the day and the month in small letters
+                        if (strpos((string) $langs->defaultlang, 'fr') === 0) {
+                            $dateLabel = dol_strtolower($dateLabel);
+                        }
+                        if ($mailDate['hasTime']) {
+                            $dateLabel .= ' · ' . dolical_print_date($mailDate['start'], '%H:%M', $zone) . ' – ' . dolical_print_date($mailDate['end'], '%H:%M', $zone);
+                        }
+                        ?>
+                        <button type="button" class="dolical-maildates__date<?php echo $index === $calendarConfig['mail']['asked'] ? ' is-shown' : ''; ?>" data-maildate="<?php echo (int) $index; ?>" title="<?php echo dol_escape_htmltag($langs->transnoentities('DoliCalMailDatePlan') . "\n" . $mailDate['excerpt'], 0, 1); ?>">
+                            <i class="far fa-calendar-plus"></i><?php echo dol_escape_htmltag($dateLabel); ?>
+                        </button>
+                    <?php endforeach; ?>
+                <?php else : ?>
+                    <span class="dolical-maildates__none"><?php echo $langs->trans('DoliCalMailNoDate'); ?></span>
+                <?php endif; ?>
+            </div>
+        <?php endif; ?>
         <div class="dolical-calendar"></div>
         <div class="dolical-loader"><i class="fas fa-circle-notch fa-spin"></i></div>
     </section>
