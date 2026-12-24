@@ -30,6 +30,9 @@ dépend d'aucun module externe, pour pouvoir rejoindre le cœur de Dolibarr.
   s'ouvre déjà rempli.
 - **Formulaire complet** : organisateur, collègues invités, contacts externes, tiers, projet, plusieurs documents liés
   (devis, commandes, factures, contrats, tickets…), description mise en forme et pièces jointes (glisser-déposer).
+- **Filtres** dans la colonne de gauche : événements automatiques, état, type. Avec ReedCRM, « Masquer les relances
+  ReedCRM » retire les relances de devis et de factures que sa todo place dans l'agenda : le choix est celui de la
+  personne, gardé par le serveur, et son téléphone synchronisé le suit.
 - **Carte au clic** sur un événement : organisateur, dates et durée, lieu (copie, carte), participants avec leur réponse
   (acceptée, peut-être, refusée, en attente), copie des e-mails et e-mail groupé, tiers, projet, **facturation** (devis
   et factures, montant, reste à payer, retard de paiement), autres éléments liés, pièces jointes (dépôt direct sur la
@@ -60,8 +63,8 @@ Les prestations des devis, posées dans l'agenda.
 - **Couper** : un bloc posé se coupe à l'heure où l'on clique, en deux événements indépendants. Les ciseaux d'un bloc à
   poser le partagent en parts égales, que l'on peut recoller. Un bloc plus long que la journée du calendrier doit
   être coupé avant d'être posé.
-- Le bouton **« À planifier »** du calendrier ouvre la même fenêtre avec les blocs de tous les devis validés, signés ou
-  facturés. Dans le calendrier, le clic droit sur une intervention la coupe ou la remet à planifier.
+- **Tout part du devis** : le calendrier n'a pas de bouton pour planifier. Le clic droit sur une intervention déjà posée
+  la coupe ou la remet à planifier.
 - Un événement supprimé, depuis n'importe où, redevient à planifier.
 - Une ligne de devis supprimée, ou dont la quantité baisse, retire du calendrier ses interventions à venir. Un événement
   qui existait avant son intervention y reste.
@@ -233,6 +236,9 @@ Un agenda qui n'appartient à personne : réunions d'équipe, salons, congés de
 - Les rendez-vous des 180 derniers jours et tous ceux à venir, sans les événements automatiques ni les événements sans
   durée (note, e-mail consigné, signature, relance). Un événement sans durée créé sur le téléphone, importé ou qui fait
   partie d'une série reste. HTTPS indispensable en production (l'iPhone refuse un compte en http).
+- Les relances de devis et de factures que la todo de ReedCRM place dans l'agenda quittent le téléphone d'une personne
+  qui a coché « Masquer les relances ReedCRM » dans le calendrier, dans tous les agendas qu'elle synchronise ; le
+  téléphone retire celles qu'il avait à la synchronisation suivante.
 
 ## Import d'un agenda (.ics)
 
@@ -282,6 +288,25 @@ Ouverte dans la fenêtre d'une autre page du même site (iframe), elle la prévi
 **Volet agenda d'une messagerie** : une application qui offre le hook `inboxAgendaProvider` (contexte `inbox`) reçoit
 de DoliCal les adresses de cette page pour créer un rendez-vous (tiers, contacts, projet et documents reconnus sur le
 mail ouvert) et ouvrir un rendez-vous, et celle du calendrier pour tout voir. Rien n'est appelé sans cette application.
+
+**Un rendez-vous en un clic depuis un mail** : quand le mail ouvert propose un rendez-vous, `js/dolical_inbox.js` ajoute une
+ligne au-dessus de son texte (`module_parts['inboxcss']` pour ses styles). `ajax/mailline.php` lit les dates à venir du
+mail avec le jeton à usage unique donné par la messagerie, et dit pour chacune si l'utilisateur est libre. La ligne
+s'affiche si une date a une heure, ou si le mail parle d'un rendez-vous ; jamais pour une invitation, une lettre
+d'information, ni dans les envoyés, brouillons, indésirables et la corbeille. Un clic sur une date (`action=plan`) crée
+l'événement dans l'agenda de l'utilisateur ; une date sans heure ouvre le calendrier ce jour-là. Aucun contact n'est créé
+et personne n'est prévenu : « Confirmer par mail » ouvre une réponse à relire. Un mail déjà lié à un événement à venir
+l'affiche à la place des dates. « Annuler » n'est proposé que pour un rendez-vous calé depuis la page ouverte.
+
+**Tout l'agenda depuis un mail** : DoliCal donne aussi à la messagerie un script (`module_parts['inboxjs']`,
+`js/dolical_inbox.js`, sans jQuery). Quand DoliCal est l'agenda de son volet, le bouton « Ouvrir tout l'agenda » ouvre
+le calendrier dans une fenêtre de la messagerie, avec le jeton du mail ouvert (`inboxctx`) et ce qu'elle y a reconnu
+(`socid`, `contactids`, `projectid`, `elements`). Le calendrier s'ouvre sur la date à venir la plus proche écrite dans
+le mail (vue Semaine, ou Jour sur un téléphone). Ses dates sont rappelées dans un bandeau au-dessus du calendrier et
+hachurées dans la grille, derrière les événements : un créneau déjà pris se voit. Un clic sur une date, ou sur un autre
+créneau, ouvre un nouvel événement rempli depuis le mail : titre, correspondants, Message-ID, tiers et documents. Sans
+mail ouvert, le calendrier s'ouvre sur aujourd'hui. Quand DoliCal n'est pas l'agenda de la messagerie pour cet
+utilisateur, le bouton garde son comportement.
 
 **Ce que la messagerie sait faire** : ses hooks reçoivent `capabilities`, la liste de ce qu'elle sait faire. DoliCal
 s'y adapte, jamais à son numéro de version ; une messagerie plus ancienne n'en donne aucun et garde le fonctionnement
@@ -442,6 +467,7 @@ enregistrés en entités numériques.
 | Agendas de collègues synchronisés | paramètre utilisateur `DOLICAL_CALDAV_SHARED` (un agenda d'équipe par l'opposé de son id) |
 | Rappels du téléphone (`VTODO`) | événements natifs du type `AC_DOLICAL_TODO` (`llx_c_actioncomm`) |
 | Couleurs choisies pour les autres | paramètre utilisateur `DOLICAL_COLORS` (`{"id": "rrggbb"}`, un agenda d'équipe par l'opposé de son id) |
+| Relances ReedCRM masquées | paramètre utilisateur `DOLICAL_HIDE_RELAUNCHES` (`1`) ; les relances sont les événements de code `AC_REEDCRM_PROPAL_RELAUNCH` et `AC_REEDCRM_INVOICE_RELAUNCH` |
 
 ## Droits
 

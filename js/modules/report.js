@@ -197,8 +197,9 @@ window.dolical.report.proposeDue = function() {
   const me    = U.config().currentUser;
   const now   = new Date();
   const since = new Date(now.getTime() - 12 * 3600000);
-  // No nudge in the page when the setup turned the proposal off
-  if (!C.state || !C.state.events || $('.dolical-modal.modal-active').length || R.nudgeId || !$('.dolical-nudge').length) {
+  // Opened from a mail to plan a meeting (dolical_print_calendar()) : nothing else over the calendar. No nudge in the
+  // page either when the setup turned the proposal off
+  if (!C.state || !C.state.events || $('.dolical-modal.modal-active').length || R.nudgeId || U.config().mail || !$('.dolical-nudge').length) {
     return;
   }
 

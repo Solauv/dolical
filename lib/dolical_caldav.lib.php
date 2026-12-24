@@ -642,6 +642,11 @@ function dolical_caldav_objects(User $user, int $calendarUserId): array
         // agenda has no owner)
         $sql .= ' AND NOT EXISTS (SELECT r.fk_actioncomm FROM ' . MAIN_DB_PREFIX . "actioncomm_resources as r WHERE r.fk_actioncomm = a.id AND r.element_type = 'user' AND r.fk_element = " . $calendarUserId . ' AND r.answer_status = -1 AND COALESCE(a.fk_user_action, 0) <> ' . $calendarUserId . ')';
     }
+    // The relaunches of ReedCRM the person hid in his calendar : off his phone too, in every agenda he synchronizes. The
+    // phone drops the ones it already has at its next synchronization, as for an event deleted
+    if (dolical_hides_relaunches($user)) {
+        $sql .= ' AND ' . dolical_not_relaunch_sql();
+    }
     if ($user->socid > 0) {
         $sql .= ' AND a.fk_soc = ' . ((int) $user->socid);
     }

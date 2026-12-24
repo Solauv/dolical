@@ -67,12 +67,13 @@ if ($start <= 0 || $end <= $start || $end - $start > 50 * 86400) {
 $hookmanager->initHooks(['dolicalcalendar']);
 
 $filters = [
-    'hideauto'  => GETPOSTINT('hideauto'),
-    'status'    => in_array(GETPOST('status', 'aZ09'), ['todo', 'done']) ? GETPOST('status', 'aZ09') : 'all',
-    'types'     => $types,
-    'socid'     => GETPOSTINT('socid'),
-    'projectid' => GETPOSTINT('projectid'),
-    'search'    => GETPOST('search', 'alphanohtml'),
+    'hideauto'       => GETPOSTINT('hideauto'),
+    'hiderelaunches' => GETPOSTINT('hiderelaunches'),
+    'status'         => in_array(GETPOST('status', 'aZ09'), ['todo', 'done']) ? GETPOST('status', 'aZ09') : 'all',
+    'types'          => $types,
+    'socid'          => GETPOSTINT('socid'),
+    'projectid'      => GETPOSTINT('projectid'),
+    'search'         => GETPOST('search', 'alphanohtml'),
 ];
 
 echo json_encode(['success' => true, 'events' => dolical_fetch_events($user, $start, $end, $userIds, $filters)]);
