@@ -43,6 +43,11 @@ const DOLICAL_LEVEL_AVAILABILITY = 1;
 const DOLICAL_LEVEL_DETAIL = 2;
 
 /**
+ * Level on an agenda : its events in full, and planning in it (create, change, move and delete the events organized there)
+ */
+const DOLICAL_LEVEL_PLAN = 3;
+
+/**
  * Rights of the module Agenda on the events of the others, by action
  */
 const DOLICAL_ACCESS_RIGHTS = ['read' => 'read', 'plan' => 'create', 'delete' => 'delete'];
@@ -56,14 +61,12 @@ const DOLICAL_ACCESS_RIGHTS = ['read' => 'read', 'plan' => 'create', 'delete' =>
  */
 function dolical_access_level(User $user, int $agendaKey): int
 {
-    if ($agendaKey === (int) $user->id && $user->hasRight('agenda', 'myactions', 'read')) {
-        return DOLICAL_LEVEL_DETAIL;
-    }
-    if (dolical_access_all($user, 'read')) {
-        return DOLICAL_LEVEL_DETAIL;
+    $level = dolical_access_received($user)[$agendaKey] ?? DOLICAL_LEVEL_NONE;
+    if (($agendaKey === (int) $user->id && $user->hasRight('agenda', 'myactions', 'read')) || dolical_access_all($user, 'read')) {
+        $level = max($level, DOLICAL_LEVEL_DETAIL);
     }
 
-    return dolical_access_received($user)[$agendaKey] ?? DOLICAL_LEVEL_NONE;
+    return $level;
 }
 
 /**
@@ -175,7 +178,8 @@ function dolical_access_cache(?array $replace = null): array
 }
 
 /**
- * Whether the user may plan in an agenda : create, change and move its events
+ * Whether the user may plan in an agenda : create, change and move its events. In the agenda of someone else, a share at
+ * the level of planning gives it too
  *
  * @param  User $user      Current user
  * @param  int  $agendaKey A person (his id), a team agenda (negative key), 0 for an event of nobody
@@ -183,15 +187,17 @@ function dolical_access_cache(?array $replace = null): array
  */
 function dolical_access_can_plan(User $user, int $agendaKey): bool
 {
-    if ($agendaKey === (int) $user->id && $user->hasRight('agenda', 'myactions', 'create')) {
-        return true;
+    if ($agendaKey === (int) $user->id) {
+        // His own agenda : the rights of the module Agenda alone, a share never gives them
+        return $user->hasRight('agenda', 'myactions', 'create') || dolical_access_all($user, 'plan');
     }
 
-    return dolical_access_all($user, 'plan');
+    return dolical_access_all($user, 'plan') || dolical_access_level($user, $agendaKey) >= DOLICAL_LEVEL_PLAN;
 }
 
 /**
- * Whether the user may delete the events of an agenda
+ * Whether the user may delete the events of an agenda : a share at the level of planning gives it in the agenda of
+ * someone else
  *
  * @param  User $user      Current user
  * @param  int  $agendaKey A person (his id), a team agenda (negative key), 0 for an event of nobody
@@ -199,11 +205,11 @@ function dolical_access_can_plan(User $user, int $agendaKey): bool
  */
 function dolical_access_can_delete(User $user, int $agendaKey): bool
 {
-    if ($agendaKey === (int) $user->id && $user->hasRight('agenda', 'myactions', 'delete')) {
-        return true;
+    if ($agendaKey === (int) $user->id) {
+        return $user->hasRight('agenda', 'myactions', 'delete') || dolical_access_all($user, 'delete');
     }
 
-    return dolical_access_all($user, 'delete');
+    return dolical_access_all($user, 'delete') || dolical_access_level($user, $agendaKey) >= DOLICAL_LEVEL_PLAN;
 }
 
 /**
@@ -227,7 +233,8 @@ function dolical_access_all(User $user, string $action): bool
 
 /**
  * Whether the user may read, plan or delete in at least one agenda of the others : the pages and the lists that do
- * not ask for one agenda in particular, each agenda then asked for itself. Reading only is given by a share
+ * not ask for one agenda in particular, each agenda then asked for itself. A share gives reading, and planning or
+ * deleting at the level of planning
  *
  * @param  User   $user   Current user
  * @param  string $action 'read', 'plan' or 'delete'
@@ -239,12 +246,13 @@ function dolical_access_others(User $user, string $action): bool
         return true;
     }
 
-    // A share gives the reading only : planning and deleting stay to the rights of the module Agenda
-    if ($action !== 'read') {
+    if (!array_key_exists($action, DOLICAL_ACCESS_RIGHTS)) {
         return false;
     }
+    // Planning and deleting need the level of planning, reading any level
+    $needed = $action === 'read' ? DOLICAL_LEVEL_AVAILABILITY : DOLICAL_LEVEL_PLAN;
     foreach (dolical_access_received($user) as $key => $level) {
-        if ($key !== (int) $user->id && $level >= DOLICAL_LEVEL_AVAILABILITY) {
+        if ($key !== (int) $user->id && $level >= $needed) {
             return true;
         }
     }
@@ -259,7 +267,7 @@ function dolical_access_others(User $user, string $action): bool
  *
  * @param  User       $user  Current user
  * @param  ActionComm $event Event, resources loaded
- * @return int               One of the DOLICAL_LEVEL_* constants
+ * @return int               One of the DOLICAL_LEVEL_* constants, which may stop at the detail once it is reached
  */
 function dolical_access_event_level(User $user, ActionComm $event): int
 {

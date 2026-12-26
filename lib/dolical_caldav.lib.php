@@ -352,7 +352,8 @@ function dolical_caldav_reminders_listed(User $user, int $ownerId): bool
  */
 function dolical_caldav_writable(User $user, int $ownerId): bool
 {
-    return $ownerId === (int) $user->id || dolical_access_can_plan($user, $ownerId);
+    // The rights of the module Agenda alone, as the agendas served : the shares do not reach the phones yet (#197)
+    return $ownerId === (int) $user->id || dolical_access_all($user, 'plan');
 }
 
 /**
