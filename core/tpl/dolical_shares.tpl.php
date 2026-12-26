@@ -139,11 +139,8 @@ $userSelect  = function (string $name) use ($form, $people): string {
             <p class="opacitymedium"><?php echo $langs->trans('DoliCalSharesTypeOff'); ?></p>
         <?php endif; ?>
     </div>
-    <?php if (!dolical_share_schema_ready()) : ?>
-</div>
-        <?php return; ?>
-    <?php endif; ?>
-
+    <?php // Nothing to show of the shares until the column of the type is there ?>
+    <?php if (dolical_share_schema_ready()) : ?>
     <div class="dolical-shares__card">
         <h2><i class="fas fa-users pictofixedwidth"></i><?php echo $langs->trans('DoliCalSharesTeams'); ?></h2>
         <p><?php echo $langs->trans('DoliCalSharesTeamsHelp'); ?></p>
@@ -283,4 +280,5 @@ $userSelect  = function (string $name) use ($form, $people): string {
             </table>
         <?php endif; ?>
     </div>
+    <?php endif; ?>
 </div>

@@ -177,7 +177,7 @@ function dolical_import_complete(int $id, array $people, User $user): bool
  * The type of event of each event
  *
  * @param  int[] $ids Events
- * @return array      [id => code of the type]
+ * @return array<int, string> [id => code of the type]
  */
 function dolical_import_types(array $ids): array
 {

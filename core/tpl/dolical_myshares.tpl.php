@@ -82,11 +82,8 @@ $named = function (string $type, int $id): string {
             <p class="opacitymedium"><?php echo $langs->trans('DoliCalSharesTypeOff'); ?></p>
         <?php endif; ?>
     </div>
-    <?php if (!dolical_share_schema_ready()) : ?>
-</div>
-        <?php return; ?>
-    <?php endif; ?>
-
+    <?php // Nothing to show of the shares until the column of the type is there ?>
+    <?php if (dolical_share_schema_ready()) : ?>
     <div class="dolical-shares__card">
         <h2><i class="fas fa-eye pictofixedwidth"></i><?php echo $langs->trans('DoliCalMySharesWho'); ?></h2>
         <p><?php echo $langs->trans('DoliCalMySharesAdminHelp'); ?></p>
@@ -160,4 +157,5 @@ $named = function (string $type, int $id): string {
             </form>
         <?php endif; ?>
     </div>
+    <?php endif; ?>
 </div>
