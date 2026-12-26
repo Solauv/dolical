@@ -601,7 +601,8 @@ function dolical_initials(string $name): string
  *
  * @param  User  $user Current user
  * @return array       [id => ['id', 'name', 'login', 'email', 'color' (the one the current user chose, else
- *                     'baseColor'), 'baseColor' (the one everybody sees), 'initials']], current user first
+ *                     'baseColor'), 'baseColor' (the one everybody sees), 'initials', 'substitute' (true when he replaces the
+ *                     person today, else absent)]], current user first
  */
 function dolical_get_calendar_users(User $user): array
 {
@@ -619,8 +620,10 @@ function dolical_get_calendar_users(User $user): array
     }
     $sql .= ' ORDER BY u.firstname, u.lastname';
 
-    $users = [];
-    $resql = $db->query($sql);
+    // The people he replaces today are marked in the list
+    $replaced = array_keys(dolical_access_substituted($user));
+    $users    = [];
+    $resql    = $db->query($sql);
     if ($resql) {
         while ($obj = $db->fetch_object($resql)) {
             if ((int) $obj->rowid !== (int) $user->id && dolical_access_level($user, (int) $obj->rowid) < DOLICAL_LEVEL_AVAILABILITY) {
@@ -639,6 +642,10 @@ function dolical_get_calendar_users(User $user): array
                 'baseColor' => dolical_base_color((int) $obj->rowid, (string) $obj->color),
                 'initials'  => dolical_initials($name),
             ];
+            // Only said where it is so : nothing changes for who replaces nobody
+            if (in_array((int) $obj->rowid, $replaced, true)) {
+                $users[(int) $obj->rowid]['substitute'] = true;
+            }
         }
         $db->free($resql);
     }
@@ -764,6 +771,8 @@ function dolical_get_event_types(): array
 require_once __DIR__ . '/dolical_access.lib.php';
 // The agendas shared by the administration
 require_once __DIR__ . '/dolical_share.lib.php';
+// The people who replace others in the agendas
+require_once __DIR__ . '/dolical_substitute.lib.php';
 // The team agendas sit beside the people everywhere the people of the calendar are
 require_once __DIR__ . '/dolical_agenda.lib.php';
 // The rights on an event depend on whether it is private
