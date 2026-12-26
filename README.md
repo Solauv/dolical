@@ -84,7 +84,8 @@ Un agenda qui n'appartient à personne : réunions d'équipe, salons, congés de
   voient dans leur propre agenda et reçoivent les invitations, envoyées au nom de celui qui les envoie.
 - **Import** d'un agenda `.ics` dans un agenda d'équipe (bouton « Importer un .ics » de sa ligne, ou choix « Dans
   l'agenda de ») : un rendez-vous déjà présent dans l'agenda d'un collègue y est rangé plutôt que copié.
-- **Téléphones** : à cocher avec les agendas des collègues sur la page de synchronisation, sans liste de rappels.
+- **Téléphones** : à cocher avec les agendas des collègues sur la page de synchronisation, sans liste de rappels (voir
+  *Les téléphones* dans *Partage des agendas*).
 - **Prise de rendez-vous en ligne** : un agenda d'équipe peut bloquer les créneaux d'une personne.
 - **Droits** : ceux des agendas des collègues. Le voient ceux qui ont « Lire les actions des autres », ou à qui un
   partage le donne (voir *Partage des agendas*) ; le créent, le
@@ -122,12 +123,34 @@ groupe ou d'un agenda d'équipe :
   Sans l'option « types d'événement » du module Agenda de Dolibarr (tout s'enregistre alors « Autre »), les écrans ne
   proposent que « Tous les types » et les lignes par type déjà posées restent listées (« sans effet »), retirables, mais
   ne donnent rien. Seuls les types dont le code est en lettres, chiffres, `_`, `-` et `.` se choisissent pour un partage.
-  Les téléphones ignorent toujours les partages. Sans partage limité à un type, rien ne change. **Réactiver le module** après la mise à jour : la table des partages reçoit une colonne
+  Les téléphones suivent les types comme le calendrier (voir *Les téléphones*). Sans partage limité à un type, rien ne change. **Réactiver le module** après la mise à jour : la table des partages reçoit une colonne
   (les partages déjà posés valent pour tous les types).
 - Le niveau retenu est le plus haut entre les droits Agenda et tous les partages reçus. Sans aucun partage, DoliCal
   répond comme avant.
-- Les téléphones (CalDAV) ignorent tous les partages, y compris « Planifier » : ils restent aux droits du module
-  Agenda.
+- **Les téléphones (CalDAV)** suivent les partages et les suppléances, avec les mêmes règles que le calendrier de DoliCal.
+  - *Les agendas proposés.* La page « Synchroniser mon téléphone » propose, en plus de ce que donne le droit Agenda « lire
+    les actions des autres », les agendas vus par un partage ou une suppléance, au moins en « disponibilités », quel que
+    soit le type : personnes et agendas d'équipe, chacun avec ce qu'il donne (créneaux occupés, en détail, modifiable,
+    « selon le type d'événement »). Les listes de rappels des collègues restent à qui lit tous les événements : un partage
+    donne des événements, pas des rappels.
+  - *Ce que le téléphone reçoit, événement par événement.* **En détail** : l'événement entier. **En disponibilités** : un
+    créneau « Occupé » marqué `CLASS:PRIVATE`, avec son identifiant (`UID`), ses dates, sa durée et « journée
+    entière » ; ni titre, ni lieu, ni description, ni participants, ni organisateur, ni tiers, ni pièce jointe, ni rappel,
+    ni compte rendu, ni lien de visio, ni lien vers l'événement. **Type non partagé** : l'événement n'est pas là, même
+    par son adresse. **Privé d'autrui** : toujours « Occupé ». Une recherche faite sur le serveur (`REPORT`) ne trouve donc
+    jamais ce qu'un créneau cache.
+  - *Retrait.* Un partage ou une suppléance qui disparaît (ou dont la période finit) retire l'agenda ou les événements au
+    passage suivant. L'ETag d'un événement est l'empreinte de ce que le téléphone en reçoit : un événement qui passe de
+    « détail » à « disponibilités » change donc d'ETag, un événement retiré sort de la liste, et l'agenda dont le niveau
+    ou le droit de planifier change (sans qu'aucun événement ne change) change de CTag, l'empreinte des niveaux reçus y
+    étant ajoutée. Sans partage ni suppléance, rien n'est ajouté : CTag et ETags sont ceux d'avant.
+  - *Écrire.* Seulement là où l'on planifie, par agenda et par type, avec en plus les droits Agenda de la personne sur ses
+    propres événements (créer, supprimer). Dans un agenda planifié pour certains types seulement, un événement créé
+    depuis le téléphone prend le type que le serveur écrit (le type par défaut de l'agenda) : il est refusé (403) si ce
+    type n'est pas planifié. Un créneau « Occupé » ne se modifie ni ne se supprime (403), un privé d'autrui non plus ;
+    un agenda en détail ou en disponibilités est en lecture seule. Supprimer depuis **son propre** agenda la réunion
+    d'un autre, où l'on n'est que participante, ne fait que refuser sa participation, même en planifiant l'agenda de
+    l'autre ; la supprimer dans l'agenda de l'autre, qu'on planifie, la supprime.
 - **Les écrans de l'agenda de Dolibarr** (en lecture seulement). Qui n'a pas le droit Agenda « lire les actions des
   autres » y voit en plus les événements qu'il voit **en détail** dans DoliCal : par un partage (de l'administration ou
   personnel, types compris), par un rôle d'équipe, ou par une suppléance du jour. Les écrans qui suivent les partages :
@@ -175,7 +198,7 @@ groupe ou d'un agenda d'équipe :
   propre agenda, et une personne ne se remplace pas elle-même. Le droit du cœur « tous » reste le sien : un suppléant ne
   reçoit que les niveaux équivalents, dans DoliCal. Les événements privés de la personne remplacée restent « Occupé » pour
   lui. L'agenda remplacé figure dans la liste des agendas, marqué « suppléance », et dans le formulaire s'il peut y
-  planifier. Les téléphones ignorent les suppléants comme les partages. Supprimer la personne ou le groupe retire ses
+  planifier. Les téléphones suivent les suppléants comme les partages. Supprimer la personne ou le groupe retire ses
   lignes. **Réactiver le module** après la mise à jour : nouvelle table, rien d'autre ne change sans ligne.
 - Supprimer un utilisateur, un groupe ou un agenda d'équipe retire les partages qui le concernent.
 
@@ -298,7 +321,9 @@ groupe ou d'un agenda d'équipe :
   n'apparaît pas.
 - Les agendas de collègues choisis sur la page s'ajoutent, chacun avec sa couleur, avec les mêmes droits que dans le
   calendrier : modifiables avec le droit natif « Créer/modifier les événements des autres »
-  (`agenda->allactions->create`), en lecture seule sinon. Un rendez-vous créé dans l'agenda d'un collègue lui
+  (`agenda->allactions->create`) ou là où un partage ou une suppléance fait planifier, en lecture seule sinon ; sans le
+  droit « lire les actions des autres », ce sont les agendas qu'un partage ou une suppléance donne (voir *Partage des
+  agendas*, *Les téléphones*). Un rendez-vous créé dans l'agenda d'un collègue lui
   appartient ; une suppression y demande le droit de supprimer ses événements (pas de refus à sa place) ; l'alarme du
   téléphone n'y devient pas un rappel (les rappels d'un collègue restent les siens).
 - Déplacer un rendez-vous d'un agenda à l'autre sur le téléphone (PUT dans le nouveau puis DELETE dans l'ancien, ou

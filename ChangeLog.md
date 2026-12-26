@@ -14,7 +14,7 @@
   les membres entre eux, les responsables et les planificateurs (personnes ou groupes, « Planifier » par défaut) ;
   « Autres partages » donne l'agenda d'une personne, d'un groupe ou d'un agenda d'équipe à une personne ou à un groupe.
   Un partage à un groupe suit ses membres du moment. La recherche et les filtres (type, tiers, projet) ne trouvent pas
-  ce qu'un créneau « Occupé » cache. Les téléphones et les écrans de l'agenda de Dolibarr ne changent pas. Qui a le
+  ce qu'un créneau « Occupé » cache. Les téléphones et les écrans de l'agenda de Dolibarr suivent plus bas. Qui a le
   droit « Régler les partages des agendas » peut se donner « Planifier » sur tous les agendas, donc créer, modifier et
   supprimer tout événement non privé dans DoliCal. Sans aucun partage, DoliCal répond comme avant. Nouvelle table,
   nouveau droit, nouveau menu : **réactiver le module** après la mise à jour (#197).
@@ -31,8 +31,8 @@
   les deux, d'y placer des interventions et d'y importer un fichier. Il faut en plus les droits Agenda sur ses propres
   événements (créer et modifier, supprimer) : un partage ne les donne pas. Le formulaire d'un rendez-vous ne propose
   alors comme agenda que le sien et ceux où l'on planifie. Un événement privé d'autrui reste intouchable ; l'auteur d'un
-  rendez-vous garde la main dessus ; sur son propre agenda, seuls les droits Agenda comptent. Les téléphones ignorent
-  tous les partages jusqu'à nouvel ordre (#197). Le libellé du droit « Régler les partages des agendas » change :
+  rendez-vous garde la main dessus ; sur son propre agenda, seuls les droits Agenda comptent. Les téléphones suivent plus bas
+  (#197). Le libellé du droit « Régler les partages des agendas » change :
   **réactiver le module** pour le voir.
 - Partage des agendas : un partage peut être limité à un type d'événement. Un choix « Type d'événement » (par défaut
   « Tous les types ») sur chaque écran qui pose un partage : les trois rôles d'une équipe (les membres peuvent avoir une
@@ -41,7 +41,7 @@
   Intervention » donne les créneaux « Occupé » et les interventions en entier, qui s'ouvrent. Une ligne limitée à un type
   ne donne rien des autres événements. « Planifier » par type : on crée, modifie, déplace et supprime seulement les
   événements de ce type, et changer le type d'un événement demande de planifier l'ancien et le nouveau. L'événement
-  privé reste « Occupé », les téléphones ignorent toujours les partages, et sans partage limité à un type rien ne
+  privé reste « Occupé », et sans partage limité à un type rien ne
   change. Chez quelqu'un où l'on ne planifie que certains types, un événement d'un autre type est refusé avec un message
   au lieu de tomber dans son propre agenda, et le formulaire part d'un type planifiable. Sans l'option « types
   d'événement » de l'agenda de Dolibarr, les écrans ne proposent que « Tous les types » (les lignes par type déjà posées
@@ -56,7 +56,7 @@
   ses événements » il lit seulement, sans « supprimer ses événements » il ne supprime pas ; ses propres droits Agenda
   restent nécessaires pour planifier. Pas de chaîne, rien sur son propre agenda, personne ne se remplace soi-même ; les
   événements privés restent « Occupé ». L'agenda remplacé est marqué « suppléance » dans la liste des agendas. Les
-  téléphones ignorent les suppléants. Supprimer une personne ou un groupe retire ses lignes. Sans ligne de suppléant,
+  téléphones les suivent aussi (voir plus bas). Supprimer une personne ou un groupe retire ses lignes. Sans ligne de suppléant,
   rien ne change. Nouvelle table : **réactiver le module** après la mise à jour (#197).
 - Partage des agendas : les écrans de l'agenda de Dolibarr suivent les partages, en lecture seulement. Qui n'a pas le
   droit Agenda « lire les actions des autres » y voit en plus les événements qu'il voit en détail dans DoliCal
@@ -67,9 +67,21 @@
   reste aux droits du cœur, le bloc des fichiers générés de la fiche est retiré pour un événement ouvert par un partage,
   et l'onglet « Ressources » reste refusé. DoliCal n'ouvre la fiche que s'il est le seul module à brancher la
   vérification d'accès de l'agenda (restrictedArea) : sinon la fiche reste aux droits du cœur, et le journal nomme les
-  modules. Les vues par utilisateur et par type, les widgets, l'API, les exports et les téléphones ne changent pas. «
+  modules. Les vues par utilisateur et par type, les widgets, l'API, les exports ne changent pas. «
   Disponibilités » ne donne rien dans ces écrans, un événement privé d'autrui n'y apparaît jamais, et Modifier, Cloner
   et Supprimer restent aux droits de la personne. Sans partage ni suppléance, ces écrans répondent comme avant (#197).
+- Partage des agendas : les téléphones synchronisés (CalDAV) suivent les partages et les suppléances, comme le calendrier.
+  La page « Synchroniser mon téléphone » propose les agendas vus par un partage ou une suppléance, au moins en
+  disponibilités, quel que soit le type (personnes et agendas d'équipe), chacun avec ce qu'il donne. Le téléphone reçoit
+  chaque événement comme le calendrier le montre : en entier en « détail », en créneau « Occupé » (`CLASS:PRIVATE`, sans
+  titre, lieu, description, participants, organisateur, rappel, visio ni lien) en « disponibilités » et pour un privé
+  d'autrui, pas du tout pour un type qu'aucun partage ne donne. Un partage ou une suppléance retirés (ou sa période
+  finie) retirent les événements au passage suivant, et le CTag change avec le niveau reçu. On écrit depuis le téléphone
+  seulement là où l'on planifie, par agenda et par type, avec ses propres droits Agenda : un créneau « Occupé » ne
+  s'écrit ni ne se supprime (403), un événement créé dans un agenda planifié pour d'autres types est refusé, et la
+  participante qui supprime la réunion d'un autre de son propre agenda ne fait que la refuser. Les listes de rappels des
+  collègues restent à qui lit tous les événements. Sans aucun partage ni suppléant, le serveur répond comme avant
+  (#197).
 - Messagerie : un mail qui propose un rendez-vous affiche ses dates au-dessus de son texte, avec « libre » ou « occupé ».
   Un clic sur une date cale le rendez-vous (sujet du mail, tiers, contact et documents reconnus, rappel par défaut),
   sans formulaire et sans écrire à personne. La ligne propose ensuite « Confirmer par mail » (réponse déjà rédigée, à
