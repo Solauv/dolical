@@ -222,6 +222,24 @@ function dolical_access_cache(?array $replace = null): array
 }
 
 /**
+ * Whether a share limits the user to some types of event in an agenda
+ *
+ * @param  User $user      Current user
+ * @param  int  $agendaKey A person (his id), a team agenda (negative key)
+ * @return bool
+ */
+function dolical_access_is_typed(User $user, int $agendaKey): bool
+{
+    foreach (array_keys(dolical_access_received($user)[$agendaKey] ?? []) as $code) {
+        if ((string) $code !== DOLICAL_ALL_TYPES) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+/**
  * Whether the user may plan in an agenda : create, change and move its events. In the agenda of someone else, a share at
  * the level of planning gives it too, to whoever may change his own events
  *

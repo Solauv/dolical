@@ -473,6 +473,10 @@ function dolical_fetch_events(User $user, int $start, int $end, array $userIds, 
             unset($events[$id]);
             continue;
         }
+        // The columns of an event : the agendas where the user has a level for its type, where a share limits him by type
+        if (!$allRead) {
+            $events[$id]['userIds'] = dolical_event_columns($user, $event);
+        }
         // The agendas shared to the user show him an event as a busy slot, unless it is in an agenda he sees in full
         if (!$allRead && dolical_event_seen_as_busy($user, $event)) {
             if ($filtered) {
@@ -539,6 +543,25 @@ function dolical_event_unseen(User $user, array $event): bool
     }
 
     return true;
+}
+
+/**
+ * The agendas an event shows in for the user : where a share limits him by type, only the ones he has a level in for the
+ * type of the event, else it would be a busy slot in the column of an agenda it tells nothing about. The others are kept as
+ * they are
+ *
+ * @param  User  $user  Current user
+ * @param  array<string, mixed> $event Event of dolical_fetch_events() : 'userIds', 'typeCode'
+ * @return int[]
+ */
+function dolical_event_columns(User $user, array $event): array
+{
+    return array_values(array_filter($event['userIds'], function ($key) use ($user, $event) {
+        $key = (int) $key;
+
+        return $key === 0 || $key === (int) $user->id || !dolical_access_is_typed($user, $key)
+            || dolical_access_level($user, $key, $event['typeCode']) >= DOLICAL_LEVEL_AVAILABILITY;
+    }));
 }
 
 /**
