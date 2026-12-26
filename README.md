@@ -100,10 +100,14 @@ groupe ou d'un agenda d'équipe :
 - **Équipes** : on choisit un groupe d'utilisateurs, puis on règle ses membres entre eux, ses responsables et ses
   planificateurs (des personnes ou des groupes, membres ou non). Le rôle ne donne rien de plus que son niveau.
 - **Autres partages** : la liste de tous les autres, avec ajout et retrait.
-- **Deux niveaux.** « Disponibilités » : les créneaux pris, affichés « Occupé » comme un événement privé (ni titre, ni
+- **Trois niveaux.** « Disponibilités » : les créneaux pris, affichés « Occupé » comme un événement privé (ni titre, ni
   lieu, ni type, ni tiers, ni participants), qui ne s'ouvrent pas ; la recherche et les filtres de type, de tiers et de
   projet les retirent. « Détail » : les événements en entier, les privés restant « Occupé » pour qui n'en fait pas
-  partie. Un partage ne donne que de la lecture, jamais le droit de planifier ni de supprimer.
+  partie. « Planifier » : le détail, et créer, modifier, déplacer et supprimer les événements organisés dans cet agenda
+  (organisateur ou agenda d'équipe), jamais un événement privé d'autrui ; le formulaire d'un rendez-vous propose alors
+  cet agenda, et le glisser d'une colonne à l'autre demande de planifier dans les deux. L'auteur d'un rendez-vous garde
+  la main dessus, et sur son propre agenda seuls les droits Agenda comptent (créer ses propres événements reste
+  nécessaire pour en créer).
 - Le niveau retenu est le plus haut entre les droits Agenda et tous les partages reçus. Sans aucun partage, DoliCal
   répond comme avant.
 - Les téléphones (CalDAV) et les écrans de l'agenda de Dolibarr ne suivent pas encore les partages : ils restent aux
@@ -113,10 +117,10 @@ groupe ou d'un agenda d'équipe :
   l'événement caché).
 - **Partager mon agenda** : la page *DoliCal > Partager mon agenda* (droits « Consulter DoliCal » et Agenda « lire ses
   événements », pas pour un utilisateur externe) permet à chacun d'ouvrir son propre agenda à une personne ou à un
-  groupe, en « Disponibilités » ou en « Détail ». Elle montre aussi, sans corbeille, les partages de l'administration qui
-  couvrent son agenda (le sien, ou celui d'un de ses groupes ou équipes). Le niveau retenu est le plus haut : un partage
-  personnel ne peut ni retirer ni abaisser un partage de l'administration, et ne donne jamais le droit de planifier,
-  modifier ou supprimer. Chacun ne lit et n'écrit que ses propres partages. La page des partages de l'administration
+  groupe, en « Disponibilités », en « Détail » ou en « Planifier » (pour laisser son assistant planifier son agenda). Elle
+  montre aussi, sans corbeille, les partages de l'administration qui couvrent son agenda (le sien, ou celui d'un de ses
+  groupes ou équipes). Le niveau retenu est le plus haut : un partage personnel ne peut ni retirer ni abaisser un partage
+  de l'administration. Chacun ne lit et n'écrit que ses propres partages. La page des partages de l'administration
   liste à part les agendas ouverts par chacun : elle peut les retirer, pas les modifier.
 - Supprimer un utilisateur, un groupe ou un agenda d'équipe retire les partages qui le concernent.
 

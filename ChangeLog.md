@@ -8,22 +8,29 @@
   partage des agendas (#197).
 - Partage des agendas : une page « Partage des agendas » (menu DoliCal, nouveau droit « Régler les partages des agendas »,
   donné d'office à l'administrateur) règle qui voit l'agenda de qui, sans le droit Agenda « lire les événements des
-  autres ». Deux niveaux : « Disponibilités » (les créneaux pris, affichés « Occupé » comme un événement privé : ni
-  titre, ni lieu, ni type, ni tiers, ni participants, et l'événement ne s'ouvre pas) et « Détail » (les événements en
-  entier). L'écran d'une équipe, choisie parmi les groupes, règle les membres entre eux, les responsables et les
+  autres ». Des niveaux : « Disponibilités » (les créneaux pris, affichés « Occupé » comme un événement privé : ni
+  titre, ni lieu, ni type, ni tiers, ni participants, et l'événement ne s'ouvre pas), « Détail » (les événements en
+  entier) et « Planifier » (voir plus bas). L'écran d'une équipe, choisie parmi les groupes, règle les membres entre eux, les responsables et les
   planificateurs (personnes ou groupes) ; « Autres partages » donne l'agenda d'une personne, d'un groupe ou d'un agenda
   d'équipe à une personne ou à un groupe. Un partage à un groupe suit ses membres du moment. La recherche et les filtres
-  (type, tiers, projet) ne trouvent pas ce qu'un créneau « Occupé » cache. Un partage donne de la lecture, jamais le
-  droit de planifier ni de supprimer ; les téléphones et les écrans de l'agenda de Dolibarr ne changent pas. Qui a le droit
-  « Régler les partages des agendas » peut se donner le détail de tous les agendas. Sans
-  aucun partage, DoliCal répond comme avant. Nouvelle table, nouveau droit, nouveau menu : **réactiver le module**
+  (type, tiers, projet) ne trouvent pas ce qu'un créneau « Occupé » cache. Les téléphones et les écrans de l'agenda de
+  Dolibarr ne changent pas. Qui a le droit
+  « Régler les partages des agendas » peut se donner le détail de tous les agendas. Sans aucun partage, DoliCal répond comme avant. Nouvelle table, nouveau droit, nouveau menu : **réactiver le module**
   après la mise à jour (#197).
 - Partage des agendas : chacun ouvre son propre agenda, par la page « Partager mon agenda » (menu DoliCal, droits
   « Consulter DoliCal » et Agenda « lire ses événements »). Il y ajoute des personnes ou des groupes, en « Disponibilités »
   ou en « Détail », et voit, sans pouvoir les retirer, les partages de l'administration qui couvrent son agenda. Le niveau
-  retenu est le plus haut ; un partage personnel ne donne jamais le droit de planifier, modifier ou supprimer. La page
+  retenu est le plus haut ; un partage personnel ne peut rien abaisser. La page
   « Partage des agendas » de l'administration liste à part les agendas ouverts par chacun, et peut les retirer. Nouveau
   menu : **réactiver le module** après la mise à jour (#197).
+- Partage des agendas : un troisième niveau, « Planifier », proposé dans l'écran des équipes, dans « Autres partages » et
+  dans « Partager mon agenda » (un assistant peut ainsi planifier l'agenda de son responsable). Planifier comprend le
+  détail, et permet de créer, modifier, déplacer et supprimer les événements organisés dans l'agenda partagé (celui de
+  la personne, ou un agenda d'équipe), de les glisser d'une colonne à l'autre quand on planifie dans les deux, d'y
+  placer des interventions et d'y importer un fichier. Le formulaire d'un rendez-vous ne propose alors comme agenda que
+  le sien et ceux où l'on planifie. Un événement privé d'autrui reste intouchable ; l'auteur d'un rendez-vous garde la
+  main dessus ; sur son propre agenda, seuls les droits Agenda comptent ; il faut toujours le droit de créer ses
+  propres événements pour en créer. Les téléphones ne suivent pas encore (#197).
 - Messagerie : un mail qui propose un rendez-vous affiche ses dates au-dessus de son texte, avec « libre » ou « occupé ».
   Un clic sur une date cale le rendez-vous (sujet du mail, tiers, contact et documents reconnus, rappel par défaut),
   sans formulaire et sans écrire à personne. La ligne propose ensuite « Confirmer par mail » (réponse déjà rédigée, à
