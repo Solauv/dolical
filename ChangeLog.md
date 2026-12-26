@@ -58,6 +58,13 @@
   événements privés restent « Occupé ». L'agenda remplacé est marqué « suppléance » dans la liste des agendas. Les
   téléphones ignorent les suppléants. Supprimer une personne ou un groupe retire ses lignes. Sans ligne de suppléant,
   rien ne change. Nouvelle table : **réactiver le module** après la mise à jour (#197).
+- Partage des agendas : les écrans de l'agenda de Dolibarr suivent les partages, en lecture seulement. Qui n'a pas le
+  droit Agenda « lire les actions des autres » y voit en plus les événements qu'il voit en détail dans DoliCal (partages,
+  rôles d'équipe, suppléances du jour, types compris) : la fiche d'un événement et ses onglets Documents et Information,
+  la liste, l'onglet « Événements » des tiers, contacts, projets et autres fiches, et les vues Mois, Semaine et Jour. Les
+  vues par utilisateur et par type, les widgets, l'API, les exports et les téléphones ne changent pas. « Disponibilités »
+  ne donne rien dans ces écrans, un événement privé d'autrui n'y apparaît jamais, et Modifier, Cloner et Supprimer restent
+  aux droits de la personne. Sans partage ni suppléance, ces écrans répondent comme avant (#197).
 - Messagerie : un mail qui propose un rendez-vous affiche ses dates au-dessus de son texte, avec « libre » ou « occupé ».
   Un clic sur une date cale le rendez-vous (sujet du mail, tiers, contact et documents reconnus, rappel par défaut),
   sans formulaire et sans écrire à personne. La ligne propose ensuite « Confirmer par mail » (réponse déjà rédigée, à
