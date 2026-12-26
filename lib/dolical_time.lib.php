@@ -605,7 +605,7 @@ function dolical_time_may_set(ActionComm $event, int $userId, User $user): bool
         return false;
     }
 
-    return dolical_access_all($user, 'plan') || $event->authorid == $user->id || $event->userownerid == $user->id || dolical_access_can_plan($user, $userId);
+    return dolical_access_all($user, 'plan') || $event->authorid == $user->id || $event->userownerid == $user->id || dolical_access_can_plan($user, $userId, (string) $event->type_code);
 }
 
 /**

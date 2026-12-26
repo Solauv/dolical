@@ -211,7 +211,7 @@ function dolical_import_join(string $uid, User $owner, array $read, array $peopl
         // Every date of its series goes in the team agenda, when the user plans in the agenda it leaves and in the one it
         // reaches : else it stays where it is
         $ids  = !empty($event->recurid) ? array_keys(dolical_series_occurrences($event)) : [(int) $event->id];
-        $move = $current === 0 && dolical_access_can_plan($user, (int) $event->userownerid) && dolical_access_can_plan($user, dolical_agenda_key($agendaId));
+        $move = $current === 0 && dolical_access_can_plan($user, (int) $event->userownerid, (string) $event->type_code) && dolical_access_can_plan($user, dolical_agenda_key($agendaId), (string) $event->type_code);
         foreach ($move ? $ids : [] as $id) {
             dolical_set_event_agenda((int) $id, $agendaId);
         }

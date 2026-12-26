@@ -321,7 +321,7 @@ function dolical_intervention_others(User $user, int $agendaKey, array $userIds)
     $shown = dolical_get_calendar_users($user);
 
     return array_values(array_unique(array_filter(array_map('intval', $userIds), function ($userId) use ($user, $agendaKey, $shown) {
-        return $userId > 0 && $userId !== $agendaKey && isset($shown[$userId]) && dolical_access_can_plan($user, $userId);
+        return $userId > 0 && $userId !== $agendaKey && isset($shown[$userId]) && dolical_access_can_plan($user, $userId, 'AC_INT');
     })));
 }
 
@@ -439,7 +439,7 @@ function dolical_intervention_to_plan(User $user, int $lineId = 0, array $keep =
                     'kept'     => $row['kept'],
                     'series'   => $row['series'],
                     'rich'     => $row['rich'],
-                    'editable' => dolical_access_can_plan($user, in_array((int) $user->id, [$row['ownerId'], $row['authorId']], true) ? (int) $user->id : (int) $agendaKey),
+                    'editable' => dolical_access_can_plan($user, in_array((int) $user->id, [$row['ownerId'], $row['authorId']], true) ? (int) $user->id : (int) $agendaKey, 'AC_INT'),
                 ];
             }, $state['placed']),
         ];
@@ -685,7 +685,7 @@ function dolical_intervention_place(User $user, int $lineId, array $block, array
     }
     // In the agenda of someone else : one the user shows, with the right to write in it
     $agendaKey = (int) $slot['user'];
-    if (!dolical_access_can_plan($user, $agendaKey) || !isset((dolical_get_calendar_users($user) + dolical_team_agendas($user))[$agendaKey])) {
+    if (!dolical_access_can_plan($user, $agendaKey, 'AC_INT') || !isset((dolical_get_calendar_users($user) + dolical_team_agendas($user))[$agendaKey])) {
         $agendaKey = (int) $user->id;
     }
     $others = dolical_intervention_others($user, $agendaKey, (array) ($slot['users'] ?? []));
@@ -885,7 +885,7 @@ function dolical_intervention_move(ActionComm $event, int $start, int $end, bool
     if (dolical_intervention_of_event((int) $event->id) === null || $start <= 0) {
         return $langs->trans('DoliCalInterventionGone');
     }
-    if (!dolical_access_others($user, 'plan') || !dolical_access_can_plan($user, $agendaKey)
+    if (!dolical_access_others($user, 'plan') || !dolical_access_can_plan($user, $agendaKey, (string) $event->type_code)
         || !isset((dolical_get_calendar_users($user) + dolical_team_agendas($user))[$agendaKey])) {
         return $langs->trans('NotEnoughPermissions');
     }
@@ -894,8 +894,8 @@ function dolical_intervention_move(ActionComm $event, int $start, int $end, bool
     $current  = $agendaId > 0 ? dolical_agenda_key($agendaId) : (int) $event->userownerid;
     $switch   = $agendaKey !== $current;
     // The people already there whom the user does not plan for stay : only the ones added are filtered
-    $staying  = array_values(array_filter(array_map('intval', array_keys($event->userassigned)), function ($userId) use ($user, $current, $agendaKey) {
-        return $userId > 0 && $userId !== $current && $userId !== $agendaKey && !dolical_access_can_plan($user, $userId);
+    $staying  = array_values(array_filter(array_map('intval', array_keys($event->userassigned)), function ($userId) use ($user, $current, $agendaKey, $event) {
+        return $userId > 0 && $userId !== $current && $userId !== $agendaKey && !dolical_access_can_plan($user, $userId, (string) $event->type_code);
     }));
     $others   = array_values(array_unique(array_merge($others, $staying)));
 

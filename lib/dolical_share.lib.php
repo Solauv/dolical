@@ -33,6 +33,11 @@
 const DOLICAL_SHARE_LEVELS = [DOLICAL_LEVEL_AVAILABILITY, DOLICAL_LEVEL_DETAIL, DOLICAL_LEVEL_PLAN];
 
 /**
+ * What a form posts to say every type of event
+ */
+const DOLICAL_SHARE_POST_ALL = 'all';
+
+/**
  * Roles of the shares written by the screen of a team : the members among themselves, the leads, the planners
  */
 const DOLICAL_SHARE_ROLES = ['member', 'lead', 'planner'];
@@ -107,7 +112,7 @@ function dolical_share_exists(string $type, int $id): bool
 }
 
 /**
- * Condition on the key of a share : the same agendas, the same target, the same role, the same owner
+ * Condition on the key of a share : the same agendas, the same target, the same role, the same owner, the same type
  *
  * @param  string      $sourceType 'user', 'group' or 'agenda'
  * @param  int         $source     Source
@@ -115,15 +120,18 @@ function dolical_share_exists(string $type, int $id): bool
  * @param  int         $target     Target
  * @param  string|null $role       Role in the screen of a team, null for a simple share
  * @param  int|null    $owner      The person who opened his own agenda, null for the administration
+ * @param  string      $eventType  Code of the type of event, DOLICAL_ALL_TYPES for every type
  * @return string                  SQL condition on the table llx_dolical_share
  */
-function dolical_share_key_sql(string $sourceType, int $source, string $targetType, int $target, ?string $role, ?int $owner = null): string
+function dolical_share_key_sql(string $sourceType, int $source, string $targetType, int $target, ?string $role, ?int $owner = null, string $eventType = DOLICAL_ALL_TYPES): string
 {
     global $db;
 
     $sql  = "source_type = '" . $db->escape($sourceType) . "' AND fk_source = " . $source;
     $sql .= " AND target_type = '" . $db->escape($targetType) . "' AND fk_target = " . $target;
     $sql .= ' AND role ' . ($role === null ? 'IS NULL' : "= '" . $db->escape($role) . "'");
+
+    $sql .= " AND event_type = '" . $db->escape($eventType) . "'";
 
     // The ones of this owner only : the administration when none
     return $sql . ' AND fk_user_owner ' . ($owner === null ? 'IS NULL' : '= ' . $owner) . ' AND entity IN (' . getEntity('dolical_share') . ')';
@@ -143,10 +151,11 @@ function dolical_share_key_sql(string $sourceType, int $source, string $targetTy
  * @param  User        $user       Current user
  * @param  int|null    $owner      The person who opens his own agenda : the source is then he, with no role. Null for the
  *                                 administration
+ * @param  string      $eventType  Code of the type of event the level is for (c_actioncomm), DOLICAL_ALL_TYPES for every type
  * @return int                     1 when written or removed ; -1 when the parameters are wrong ; -2 when a person, a
  *                                 group or a team agenda is not found or may not be shared ; -3 on a write error
  */
-function dolical_share_save(string $sourceType, int $source, string $targetType, int $target, int $level, ?string $role, User $user, ?int $owner = null): int
+function dolical_share_save(string $sourceType, int $source, string $targetType, int $target, int $level, ?string $role, User $user, ?int $owner = null, string $eventType = DOLICAL_ALL_TYPES): int
 {
     global $conf, $db;
 
@@ -158,7 +167,8 @@ function dolical_share_save(string $sourceType, int $source, string $targetType,
     if (!in_array($sourceType, ['user', 'group', 'agenda'], true) || !in_array($targetType, ['user', 'group'], true)
         || ($role !== null && !in_array($role, DOLICAL_SHARE_ROLES, true))
         || ($level !== DOLICAL_LEVEL_NONE && !in_array($level, DOLICAL_SHARE_LEVELS, true))
-        || ($sourceType === 'user' && $targetType === 'user' && $source === $target)) {
+        || ($sourceType === 'user' && $targetType === 'user' && $source === $target)
+        || ($eventType !== DOLICAL_ALL_TYPES && !isset(dolical_get_event_types()[$eventType]))) {
         return -1;
     }
     // A team agenda, a person or a group must exist
@@ -166,7 +176,7 @@ function dolical_share_save(string $sourceType, int $source, string $targetType,
         return -2;
     }
 
-    $where  = dolical_share_key_sql($sourceType, $source, $targetType, $target, $role, $owner);
+    $where  = dolical_share_key_sql($sourceType, $source, $targetType, $target, $role, $owner, $eventType);
     $result = 1;
     if ($level === DOLICAL_LEVEL_NONE) {
         $result = $db->query('DELETE FROM ' . MAIN_DB_PREFIX . 'dolical_share WHERE ' . $where) ? 1 : -3;
@@ -177,8 +187,8 @@ function dolical_share_save(string $sourceType, int $source, string $targetType,
             $sql    = 'UPDATE ' . MAIN_DB_PREFIX . 'dolical_share SET level = ' . $level . ', fk_user_modif = ' . ((int) $user->id) . ' WHERE rowid = ' . ((int) $obj->rowid);
             $result = $db->query($sql) ? 1 : -3;
         } else {
-            $sql  = 'INSERT INTO ' . MAIN_DB_PREFIX . 'dolical_share (entity, source_type, fk_source, target_type, fk_target, level, role, fk_user_owner, date_creation, fk_user_creat)';
-            $sql .= ' VALUES (' . ((int) $conf->entity) . ", '" . $db->escape($sourceType) . "', " . $source . ", '" . $db->escape($targetType) . "', " . $target . ', ' . $level;
+            $sql  = 'INSERT INTO ' . MAIN_DB_PREFIX . 'dolical_share (entity, source_type, fk_source, target_type, fk_target, level, event_type, role, fk_user_owner, date_creation, fk_user_creat)';
+            $sql .= ' VALUES (' . ((int) $conf->entity) . ", '" . $db->escape($sourceType) . "', " . $source . ", '" . $db->escape($targetType) . "', " . $target . ', ' . $level . ", '" . $db->escape($eventType) . "'";
             $sql .= ', ' . ($role === null ? 'NULL' : "'" . $db->escape($role) . "'") . ', ' . ($owner === null ? 'NULL' : $owner) . ", '" . $db->idate(dol_now()) . "', " . ((int) $user->id) . ')';
             $result = $db->query($sql) ? 1 : -3;
         }
@@ -189,6 +199,57 @@ function dolical_share_save(string $sourceType, int $source, string $targetType,
     dolical_access_reset();
 
     return $result;
+}
+
+/**
+ * The types of event a share may be limited to, as a selector offers them : every type first
+ *
+ * @return array<string, string> [value posted => label] ; DOLICAL_SHARE_POST_ALL for every type, else the code of a type
+ */
+function dolical_share_type_options(): array
+{
+    global $langs;
+
+    $options = [DOLICAL_SHARE_POST_ALL => $langs->trans('DoliCalShareAllTypes')];
+    foreach (dolical_get_event_types() as $code => $type) {
+        $options[$code] = $type['label'];
+    }
+
+    return $options;
+}
+
+/**
+ * The type of event a form posted for a share
+ *
+ * @param  string $name Name of the selector
+ * @return string|null  The code of a type, DOLICAL_ALL_TYPES for every type (or nothing posted) ; null for a code that
+ *                      is not a type
+ */
+function dolical_share_type_posted(string $name): ?string
+{
+    $posted = GETPOST($name, 'aZ09');
+    if ($posted === '' || $posted === DOLICAL_SHARE_POST_ALL) {
+        return DOLICAL_ALL_TYPES;
+    }
+
+    return isset(dolical_get_event_types()[$posted]) ? $posted : null;
+}
+
+/**
+ * Name of the type of a share, for the page
+ *
+ * @param  string $code Code of the type, DOLICAL_ALL_TYPES for every type
+ * @return string       Label ; the code for a type that is no longer in the dictionary
+ */
+function dolical_share_type_label(string $code): string
+{
+    global $langs;
+
+    if ($code === DOLICAL_ALL_TYPES) {
+        return $langs->trans('DoliCalShareAllTypes');
+    }
+
+    return dolical_get_event_types()[$code]['label'] ?? $code;
 }
 
 /**
@@ -296,13 +357,13 @@ function dolical_share_delete_agenda(int $agendaId): void
  *                      the person $userId)
  * @param  int    $groupId The group of the team for 'team'
  * @param  int    $userId  The person for 'mine'
- * @return array<int, array<string, mixed>> [['id', 'sourceType', 'source', 'targetType', 'target', 'level', 'role', 'owner']] in the order of writing
+ * @return array<int, array<string, mixed>> [['id', 'sourceType', 'source', 'targetType', 'target', 'level', 'eventType', 'role', 'owner']] in the order of writing
  */
 function dolical_share_list(string $kind, int $groupId = 0, int $userId = 0): array
 {
     global $db;
 
-    $sql  = 'SELECT rowid, source_type, fk_source, target_type, fk_target, level, role, fk_user_owner FROM ' . MAIN_DB_PREFIX . 'dolical_share';
+    $sql  = 'SELECT rowid, source_type, fk_source, target_type, fk_target, level, event_type, role, fk_user_owner FROM ' . MAIN_DB_PREFIX . 'dolical_share';
     $sql .= ' WHERE entity IN (' . getEntity('dolical_share') . ')';
     if ($kind === 'own' || $kind === 'mine') {
         // Only a person's own agenda, from its owner : any other line gives nothing (dolical_access_received())
@@ -325,6 +386,7 @@ function dolical_share_list(string $kind, int $groupId = 0, int $userId = 0): ar
             'target'     => (int) $obj->fk_target,
             // The share of a person is held to the detail, as dolical_access_received() reads it
             'level'      => $obj->fk_user_owner === null ? (int) $obj->level : min((int) $obj->level, DOLICAL_LEVEL_DETAIL),
+            'eventType'  => (string) $obj->event_type,
             'role'       => $obj->role === null ? null : (string) $obj->role,
             'owner'      => $obj->fk_user_owner === null ? null : (int) $obj->fk_user_owner,
         ];
@@ -350,7 +412,7 @@ function dolical_share_list_reaching(int $userId): array
         $groups[] = (int) $obj->fk_usergroup;
     }
 
-    $sql  = 'SELECT rowid, source_type, fk_source, target_type, fk_target, level, role, fk_user_owner FROM ' . MAIN_DB_PREFIX . 'dolical_share';
+    $sql  = 'SELECT rowid, source_type, fk_source, target_type, fk_target, level, event_type, role, fk_user_owner FROM ' . MAIN_DB_PREFIX . 'dolical_share';
     $sql .= ' WHERE fk_user_owner IS NULL AND level > 0 AND entity IN (' . getEntity('dolical_share') . ')';
     $sql .= " AND ((source_type = 'user' AND fk_source = " . $userId . ") OR (source_type = 'group' AND fk_source IN (" . $db->sanitize(implode(',', $groups)) . '))) ORDER BY rowid';
 
@@ -364,6 +426,7 @@ function dolical_share_list_reaching(int $userId): array
             'targetType' => (string) $obj->target_type,
             'target'     => (int) $obj->fk_target,
             'level'      => (int) $obj->level,
+            'eventType'  => (string) $obj->event_type,
             'role'       => $obj->role === null ? null : (string) $obj->role,
             'owner'      => null,
         ];

@@ -48,25 +48,49 @@ const DOLICAL_LEVEL_DETAIL = 2;
 const DOLICAL_LEVEL_PLAN = 3;
 
 /**
+ * The type of event of a share that is for every type
+ */
+const DOLICAL_ALL_TYPES = '';
+
+/**
  * Rights of the module Agenda on the events of the others, by action
  */
 const DOLICAL_ACCESS_RIGHTS = ['read' => 'read', 'plan' => 'create', 'delete' => 'delete'];
 
 /**
- * What the user sees of an agenda
+ * What the user sees of an agenda, for the events of one type or, without a type, for at least one type : the highest
+ * level of his shares. A share is for one type of event or for all of them (DOLICAL_ALL_TYPES) ; the rights of the module
+ * Agenda are for every type
  *
- * @param  User $user      Current user
- * @param  int  $agendaKey A person (his id), a team agenda (negative key), 0 for an event of nobody
- * @return int             One of the DOLICAL_LEVEL_* constants
+ * @param  User        $user      Current user
+ * @param  int         $agendaKey A person (his id), a team agenda (negative key), 0 for an event of nobody
+ * @param  string|null $type      Code of the type of the event (c_actioncomm), null for the highest level on any type
+ * @return int                    One of the DOLICAL_LEVEL_* constants
  */
-function dolical_access_level(User $user, int $agendaKey): int
+function dolical_access_level(User $user, int $agendaKey, ?string $type = null): int
 {
-    $level = dolical_access_received($user)[$agendaKey] ?? DOLICAL_LEVEL_NONE;
+    $level = dolical_access_pick(dolical_access_received($user)[$agendaKey] ?? [], $type);
     if (($agendaKey === (int) $user->id && $user->hasRight('agenda', 'myactions', 'read')) || dolical_access_all($user, 'read')) {
         $level = max($level, DOLICAL_LEVEL_DETAIL);
     }
 
     return $level;
+}
+
+/**
+ * The level among the ones of an agenda, by type
+ *
+ * @param  array<string, int> $byType [code of a type, DOLICAL_ALL_TYPES for every type => level]
+ * @param  string|null        $type   Code of the type of an event, null for the highest on any type
+ * @return int
+ */
+function dolical_access_pick(array $byType, ?string $type): int
+{
+    if ($type === null) {
+        return $byType ? max($byType) : DOLICAL_LEVEL_NONE;
+    }
+
+    return max($byType[DOLICAL_ALL_TYPES] ?? DOLICAL_LEVEL_NONE, $type !== DOLICAL_ALL_TYPES ? ($byType[$type] ?? DOLICAL_LEVEL_NONE) : DOLICAL_LEVEL_NONE);
 }
 
 /**
@@ -95,7 +119,7 @@ function dolical_access_ignore_shares(?bool $ignore = null): bool
  * and nothing fails
  *
  * @param  User $user Current user
- * @return array<int, int> [key of the agenda (a person, or a team agenda negative) => level], the highest of its shares
+ * @return array<int, array<string, int>> [key of the agenda (a person, or a team agenda negative) => [code of a type, or DOLICAL_ALL_TYPES => level]], the highest of its shares
  */
 function dolical_access_received(User $user): array
 {
@@ -122,7 +146,7 @@ function dolical_access_received(User $user): array
         $target .= " OR (s.target_type = 'group' AND s.fk_target IN (" . $db->sanitize(implode(',', $groups)) . '))';
     }
     // Only the administration gives the level of planning : the share of a person is held to the detail
-    $sql    = 'SELECT s.source_type, s.fk_source, CASE WHEN s.fk_user_owner IS NULL THEN s.level ELSE LEAST(s.level, ' . DOLICAL_LEVEL_DETAIL . ') END as level FROM ' . MAIN_DB_PREFIX . 'dolical_share as s';
+    $sql    = 'SELECT s.source_type, s.fk_source, s.event_type, CASE WHEN s.fk_user_owner IS NULL THEN s.level ELSE LEAST(s.level, ' . DOLICAL_LEVEL_DETAIL . ') END as level FROM ' . MAIN_DB_PREFIX . 'dolical_share as s';
     $sql   .= ' WHERE s.entity IN (' . getEntity('dolical_share') . ') AND s.level > 0 AND (' . $target . ')';
     // A share a person opened is his own agenda : any other line with an owner gives nothing
     $sql   .= " AND (s.fk_user_owner IS NULL OR (s.fk_user_owner > 0 AND s.source_type = 'user' AND s.fk_source = s.fk_user_owner AND s.role IS NULL))";
@@ -130,7 +154,7 @@ function dolical_access_received(User $user): array
     $shares  = [];
     $members = [];
     while ($resql && ($obj = $db->fetch_object($resql))) {
-        $shares[] = [(string) $obj->source_type, (int) $obj->fk_source, (int) $obj->level];
+        $shares[] = [(string) $obj->source_type, (int) $obj->fk_source, (int) $obj->level, (string) $obj->event_type];
         if ($obj->source_type === 'group') {
             $members[(int) $obj->fk_source] = [];
         }
@@ -146,7 +170,7 @@ function dolical_access_received(User $user): array
     }
 
     $received = [];
-    foreach ($shares as [$type, $source, $level]) {
+    foreach ($shares as [$type, $source, $level, $eventType]) {
         // Key 0 is an event of nobody : never the agenda of a share
         if ($source <= 0) {
             continue;
@@ -162,7 +186,7 @@ function dolical_access_received(User $user): array
             if ($key === 0) {
                 continue;
             }
-            $received[$key] = max($received[$key] ?? DOLICAL_LEVEL_NONE, $level);
+            $received[$key][$eventType] = max($received[$key][$eventType] ?? DOLICAL_LEVEL_NONE, $level);
         }
     }
     dolical_access_cache([(int) $user->id => $received] + $cache);
@@ -183,8 +207,8 @@ function dolical_access_reset(): void
 /**
  * The shares read, by user, kept for the request
  *
- * @param  array<int, array<int, int>>|null $replace What to keep instead, null to read
- * @return array<int, array<int, int>>              [user id => dolical_access_received()]
+ * @param  array<int, array<int, array<string, int>>>|null $replace What to keep instead, null to read
+ * @return array<int, array<int, array<string, int>>>              [user id => dolical_access_received()]
  */
 function dolical_access_cache(?array $replace = null): array
 {
@@ -201,11 +225,12 @@ function dolical_access_cache(?array $replace = null): array
  * Whether the user may plan in an agenda : create, change and move its events. In the agenda of someone else, a share at
  * the level of planning gives it too, to whoever may change his own events
  *
- * @param  User $user      Current user
- * @param  int  $agendaKey A person (his id), a team agenda (negative key), 0 for an event of nobody
+ * @param  User        $user      Current user
+ * @param  int         $agendaKey A person (his id), a team agenda (negative key), 0 for an event of nobody
+ * @param  string|null $type      Code of the type of the event, null for at least one type (the lists of agendas)
  * @return bool
  */
-function dolical_access_can_plan(User $user, int $agendaKey): bool
+function dolical_access_can_plan(User $user, int $agendaKey, ?string $type = null): bool
 {
     if ($agendaKey === (int) $user->id) {
         // His own agenda : the rights of the module Agenda alone, a share never gives them
@@ -213,25 +238,26 @@ function dolical_access_can_plan(User $user, int $agendaKey): bool
     }
 
     // A share gives planning to whoever may plan his own events
-    return dolical_access_all($user, 'plan') || ($user->hasRight('agenda', 'myactions', 'create') && dolical_access_level($user, $agendaKey) >= DOLICAL_LEVEL_PLAN);
+    return dolical_access_all($user, 'plan') || ($user->hasRight('agenda', 'myactions', 'create') && dolical_access_level($user, $agendaKey, $type) >= DOLICAL_LEVEL_PLAN);
 }
 
 /**
  * Whether the user may delete the events of an agenda : a share at the level of planning gives it in the agenda of
  * someone else, to whoever may delete his own events
  *
- * @param  User $user      Current user
- * @param  int  $agendaKey A person (his id), a team agenda (negative key), 0 for an event of nobody
+ * @param  User        $user      Current user
+ * @param  int         $agendaKey A person (his id), a team agenda (negative key), 0 for an event of nobody
+ * @param  string|null $type      Code of the type of the event, null for at least one type
  * @return bool
  */
-function dolical_access_can_delete(User $user, int $agendaKey): bool
+function dolical_access_can_delete(User $user, int $agendaKey, ?string $type = null): bool
 {
     if ($agendaKey === (int) $user->id) {
         return $user->hasRight('agenda', 'myactions', 'delete') || dolical_access_all($user, 'delete');
     }
 
     // A share gives deleting to whoever may delete his own events
-    return dolical_access_all($user, 'delete') || ($user->hasRight('agenda', 'myactions', 'delete') && dolical_access_level($user, $agendaKey) >= DOLICAL_LEVEL_PLAN);
+    return dolical_access_all($user, 'delete') || ($user->hasRight('agenda', 'myactions', 'delete') && dolical_access_level($user, $agendaKey, $type) >= DOLICAL_LEVEL_PLAN);
 }
 
 /**
@@ -277,8 +303,8 @@ function dolical_access_others(User $user, string $action): bool
         return false;
     }
     $needed = $action === 'read' ? DOLICAL_LEVEL_AVAILABILITY : DOLICAL_LEVEL_PLAN;
-    foreach (dolical_access_received($user) as $key => $level) {
-        if ($key !== (int) $user->id && $level >= $needed) {
+    foreach (dolical_access_received($user) as $key => $byType) {
+        if ($key !== (int) $user->id && dolical_access_pick($byType, null) >= $needed) {
             return true;
         }
     }
@@ -303,16 +329,18 @@ function dolical_access_event_level(User $user, ActionComm $event): int
     }
     $keys[] = (int) $event->userownerid;
 
+    // Each share is for a type of event, or for all of them : the level is the one for the type of this event
+    $type  = (string) $event->type_code;
     $level = DOLICAL_LEVEL_NONE;
     foreach (array_unique($keys) as $key) {
-        $level = max($level, dolical_access_level($user, $key));
+        $level = max($level, dolical_access_level($user, $key, $type));
         if ($level >= DOLICAL_LEVEL_DETAIL) {
             return $level;
         }
     }
 
     // The agenda it is organized in, last : it costs a query
-    return max($level, dolical_access_level($user, dolical_access_event_agenda($event)));
+    return max($level, dolical_access_level($user, dolical_access_event_agenda($event), $type));
 }
 
 /**
@@ -334,7 +362,20 @@ function dolical_access_can_plan_event(User $user, ActionComm $event): bool
     }
 
     // Allowed in every agenda : no need to know which one, a query spared
-    return dolical_access_all($user, 'plan') || dolical_access_can_plan($user, dolical_access_event_agenda($event));
+    return dolical_access_all($user, 'plan') || dolical_access_can_plan($user, dolical_access_event_agenda($event), (string) $event->type_code);
+}
+
+/**
+ * Whether the user may give an event the type it now holds : the agenda it is in is planned for that type too (the page
+ * checked the old one)
+ *
+ * @param  User       $user  Current user
+ * @param  ActionComm $event Event, with its new type
+ * @return bool
+ */
+function dolical_access_can_retype(User $user, ActionComm $event): bool
+{
+    return dolical_access_can_plan_event($user, $event);
 }
 
 /**
@@ -353,7 +394,7 @@ function dolical_access_can_delete_event(User $user, ActionComm $event): bool
     }
 
     // Allowed in every agenda : no need to know which one, a query spared
-    return dolical_access_all($user, 'delete') || dolical_access_can_delete($user, dolical_access_event_agenda($event));
+    return dolical_access_all($user, 'delete') || dolical_access_can_delete($user, dolical_access_event_agenda($event), (string) $event->type_code);
 }
 
 /**
