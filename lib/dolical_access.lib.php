@@ -325,8 +325,7 @@ function dolical_access_today(): string
 
 /**
  * The people a user replaces today : the lines of the table of the substitutes that name him, or a group he is in, and whose
- * period holds today. Only the ones the administration set, or the person set for herself : the line of a person for someone
- * else is no substitution. Never himself. The people not active or external give nothing
+ * period holds today. Never himself. The people not active or external give nothing
  *
  * @param  User $user Current user, active and internal
  * @return User[]     The people replaced, with their rights loaded
@@ -353,7 +352,6 @@ function dolical_access_substituted(User $user): array
         $sql   = 'SELECT DISTINCT s.fk_user FROM ' . MAIN_DB_PREFIX . 'dolical_substitute as s';
         $sql  .= ' WHERE s.entity IN (' . getEntity('dolical_substitute') . ') AND s.fk_user > 0 AND s.fk_user <> ' . ((int) $user->id) . ' AND (' . $target . ')';
         $sql  .= " AND (s.date_start IS NULL OR s.date_start <= '" . $today . "') AND (s.date_end IS NULL OR s.date_end >= '" . $today . "')";
-        $sql  .= ' AND (s.fk_user_owner IS NULL OR s.fk_user_owner = s.fk_user)';
         $resql = $db->query($sql);
         $ids   = [];
         while ($resql && ($obj = $db->fetch_object($resql))) {

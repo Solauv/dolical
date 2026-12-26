@@ -302,7 +302,6 @@ $userSelect  = function (string $name) use ($form, $people): string {
                         <th><?php echo $langs->trans('DoliCalSubstitutePerson'); ?></th>
                         <th><?php echo $langs->trans('DoliCalSubstituteBy'); ?></th>
                         <th><?php echo $langs->trans('DoliCalSubstitutePeriod'); ?></th>
-                        <th><?php echo $langs->trans('DoliCalSubstituteSetBy'); ?></th>
                         <th></th>
                     </tr>
                     <?php foreach ($substitutes as $substitute) : ?>
@@ -310,7 +309,6 @@ $userSelect  = function (string $name) use ($form, $people): string {
                             <td><?php echo $named('user', $substitute['person']); ?></td>
                             <td><?php echo $named($substitute['targetType'], $substitute['target']); ?></td>
                             <td><?php echo dol_escape_htmltag(dolical_substitute_period($substitute['start'], $substitute['end'])); ?></td>
-                            <td class="opacitymedium"><?php echo $langs->trans($substitute['owner'] === null ? 'DoliCalSubstituteByAdmin' : 'DoliCalSubstituteByHerself'); ?></td>
                             <td class="right">
                                 <?php echo $formStart('removesubstitute'); ?>
                                     <input type="hidden" name="substitute" value="<?php echo (int) $substitute['id']; ?>">

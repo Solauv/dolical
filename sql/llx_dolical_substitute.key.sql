@@ -13,8 +13,8 @@
 -- You should have received a copy of the GNU General Public License
 -- along with this program.  If not, see https://www.gnu.org/licenses/.
 
--- The substitutes of a person or of a group are read at each request ; a null date or owner is not compared by the unique
+-- The substitutes of a person or of a group are read at each request ; a null date is not compared by the unique
 -- key (the code checks before writing). Run each time the module is enabled : the errors of a key already there are
 -- ignored by Dolibarr
-ALTER TABLE llx_dolical_substitute ADD UNIQUE INDEX uk_dolical_substitute (entity, fk_user, target_type, fk_target, date_start, date_end, fk_user_owner);
+ALTER TABLE llx_dolical_substitute ADD UNIQUE INDEX uk_dolical_substitute (entity, fk_user, target_type, fk_target, date_start, date_end);
 ALTER TABLE llx_dolical_substitute ADD INDEX idx_dolical_substitute_target (entity, target_type, fk_target);

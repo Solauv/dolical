@@ -19,8 +19,8 @@
  * \file    view/dolical_myshares.php
  * \ingroup dolical
  * \brief   Each person opens his own agenda to people or groups, at a level : the shares of the administration that
- *          already reach it are listed, read only. He also names his own substitutes, for a period or for good, and sees
- *          whom he replaces
+ *          already reach it are listed, read only. He also sees, read only, the substitutes the administration named for
+ *          him and whom he replaces
  */
 
 // Load DoliCal environment
@@ -63,25 +63,10 @@ if ($action !== '' && dolical_valid_post()) {
         }
     } elseif ($action === 'removemine') {
         $result = dolical_share_removed(dolical_share_delete_own(GETPOSTINT('share'), $user));
-    } elseif ($action === 'addmysubstitute') {
-        // Himself the person replaced and the owner of the line : nothing posted says otherwise
-        $targetUser  = GETPOSTINT('substitute_user');
-        $targetGroup = GETPOSTINT('substitute_group');
-        $start       = dolical_substitute_posted_date('substart');
-        $end         = dolical_substitute_posted_date('subend');
-        if ($start === null || $end === null || ($start !== '' && $end !== '' && $end < $start)) {
-            $result = -4;
-        } elseif (($targetUser > 0) !== ($targetGroup > 0)) {
-            $result = dolical_substitute_save((int) $user->id, $targetUser > 0 ? 'user' : 'group', $targetUser > 0 ? $targetUser : $targetGroup, $start, $end, $user, (int) $user->id);
-        }
-    } elseif ($action === 'removemysubstitute') {
-        $result = dolical_share_removed(dolical_substitute_delete(GETPOSTINT('substitute'), (int) $user->id));
     }
     // One message by cause : what was chosen, what was not found, what failed to be written
-    // The substitutes have their own messages
-    $word     = strpos($action, 'substitute') !== false ? 'DoliCalSubstitute' : 'DoliCalShare';
-    $messages = [-1 => $word . 'Choose', -2 => $word . 'NotFound', -3 => $word . 'WriteError', -4 => 'DoliCalSubstitutePeriodWrong'];
-    setEventMessages($langs->trans($result > 0 ? $word . 'Saved' : $messages[$result]), null, $result > 0 ? 'mesgs' : 'errors');
+    $messages = [-1 => 'DoliCalShareChoose', -2 => 'DoliCalShareNotFound', -3 => 'DoliCalShareWriteError'];
+    setEventMessages($langs->trans($result > 0 ? 'DoliCalShareSaved' : $messages[$result]), null, $result > 0 ? 'mesgs' : 'errors');
     header('Location: ' . $_SERVER['PHP_SELF']);
     exit;
 }

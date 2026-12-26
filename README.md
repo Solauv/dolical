@@ -140,9 +140,9 @@ groupe ou d'un agenda d'équipe :
   liste à part les agendas ouverts par chacun : elle peut les retirer, pas les modifier.
 - **Suppléants.** Une personne absente est remplacée par une personne ou par les membres d'un groupe, pour une période
   (premier et dernier jour, inclus, chacun facultatif ; sans aucune borne, en permanence). L'administration les règle
-  dans la carte « Suppléants » de la page des partages (toute ligne se retire) ; chacun peut aussi désigner les siens,
-  sur *Partager mon agenda* (carte « Mes suppléants » : il n'écrit ni ne retire que ses propres lignes, voit sans pouvoir
-  les retirer celles de l'administration, et lit « Je remplace » avec la période). Pendant la période, le suppléant
+  dans la carte « Suppléants » de la page des partages (toute ligne se retire) : **seule l'administration désigne les
+  suppléants**. Sur *Partager mon agenda*, la carte « Mes suppléants » est en lecture seule : les suppléants que
+  l'administration a désignés pour soi, et « Je remplace », avec la période. Pendant la période, le suppléant
   reçoit dans DoliCal : « Planifier » sur l'agenda de la personne remplacée, tous les types ; les niveaux qu'elle tient de
   ses partages (de l'administration et personnels), types compris ; ce que ses droits Agenda lui donnent sur les autres
   (« lire les événements des autres » : le détail sur tous les agendas ; « créer/modifier » : planifier ; « supprimer » :
@@ -513,7 +513,7 @@ enregistrés en entités numériques.
 | Collègues et contacts invités, réponses | `llx_actioncomm_resources` (`user`, `socpeople`, `answer_status`) |
 | Agendas d'équipe | table `llx_dolical_agenda` (nom, couleur) |
 | Partages des agendas | table `llx_dolical_share` (source : personne, groupe ou agenda d'équipe ; cible : personne ou groupe ; niveau ; rôle dans l'écran d'une équipe ; `fk_user_owner` : vide pour l'administration, sinon la personne qui a ouvert son propre agenda). Un partage à un groupe n'est pas copié : il suit les membres du moment |
-| Suppléants | table `llx_dolical_substitute` (la personne remplacée ; le suppléant, personne ou groupe ; premier et dernier jour, facultatifs ; `fk_user_owner` : vide pour l'administration, sinon la personne elle-même) |
+| Suppléants | table `llx_dolical_substitute` (la personne remplacée ; le suppléant, personne ou groupe ; premier et dernier jour, facultatifs) |
 | Blocs des interventions | table `llx_dolical_intervention` (ligne du devis, durée, événement) ; chaque bloc posé est un événement natif lié au devis |
 | Événement d'un agenda d'équipe | `llx_actioncomm_resources` (`dolical_agenda`, id de l'agenda) ; `fk_user_action` vide |
 | Premier document lié | `llx_actioncomm.fk_element` / `elementtype` (onglet *Événements* du document) |

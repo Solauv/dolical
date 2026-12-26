@@ -48,11 +48,11 @@
   restent affichées, marquées sans effet, et retirables). Nouvelle colonne dans la table des partages : **réactiver le module** après la mise à jour (les partages
   déjà posés valent pour tous les types) (#197).
 - Partage des agendas : les suppléants. Une personne remplacée a une ou plusieurs personnes ou groupes comme suppléants,
-  pour une période (premier et dernier jour inclus, chacun facultatif) ou en permanence. L'administration les règle dans
-  la carte « Suppléants » de « Partage des agendas » (toute ligne se retire) ; chacun désigne les siens dans « Mes
-  suppléants » de « Partager mon agenda », et y lit « Je remplace ». Pendant la période, le suppléant planifie l'agenda de
+  pour une période (premier et dernier jour inclus, chacun facultatif) ou en permanence. Seule l'administration les
+  désigne, dans la carte « Suppléants » de « Partage des agendas » (toute ligne se retire) ; chacun lit les siens, sans
+  pouvoir les modifier, dans « Mes suppléants » de « Partager mon agenda », et y lit « Je remplace ». Pendant la période, le suppléant planifie l'agenda de
   la personne remplacée, voit ce qu'elle voit par ses partages (types compris) et par ses droits Agenda sur les autres
-  (une seule entrée « tous les agendas », sans lister personne), dans DoliCal. Jamais plus qu'elle : sans « créer/modifier
+  (une seule entrée « tous les agendas », sans lister personne), dans DoliCal. Jamais plus que le niveau qu'elle a elle-même (qui commence par lire) : sans « créer/modifier
   ses événements » il lit seulement, sans « supprimer ses événements » il ne supprime pas ; ses propres droits Agenda
   restent nécessaires pour planifier. Pas de chaîne, rien sur son propre agenda, personne ne se remplace soi-même ; les
   événements privés restent « Occupé ». L'agenda remplacé est marqué « suppléance » dans la liste des agendas. Les
