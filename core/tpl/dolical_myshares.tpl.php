@@ -193,7 +193,7 @@ $named = function (string $type, int $id): string {
 
             <h3><?php echo $langs->trans('DoliCalIReplace'); ?></h3>
             <?php if (empty($replacing)) : ?>
-                <p class="opacitymedium"><?php echo $langs->trans('DoliCalSubstitutesNone'); ?></p>
+                <p class="opacitymedium"><?php echo $langs->trans('DoliCalReplaceNone'); ?></p>
             <?php else : ?>
                 <table class="noborder centpercent dolical-shares__table">
                     <tr class="liste_titre">

@@ -1033,3 +1033,4 @@ DoliCalSubstitutePeriodWrong    = The substitute was not written: the period is 
 DoliCalMySubstitutes            = My substitutes
 DoliCalMySubstitutesHelp        = The people or the groups the administration named to replace you, for a period or for good: they plan in your agenda as you do, and see what you see. Only the administration names substitutes: here you read them, you cannot change them.
 DoliCalIReplace                 = I replace
+DoliCalReplaceNone              = You are not replacing anyone at the moment.

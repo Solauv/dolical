@@ -1033,3 +1033,4 @@ DoliCalSubstitutePeriodWrong    = Le suppléant n'a pas été écrit : la pério
 DoliCalMySubstitutes            = Mes suppléants
 DoliCalMySubstitutesHelp        = Les personnes ou les groupes que l'administration a désignés pour vous remplacer, pour une période ou en permanence : ils planifient dans votre agenda comme vous le faites, et voient ce que vous voyez. Seule l'administration désigne les suppléants : ici, vous les lisez sans pouvoir les modifier.
 DoliCalIReplace                 = Je remplace
+DoliCalReplaceNone              = Vous ne remplacez personne pour le moment.
