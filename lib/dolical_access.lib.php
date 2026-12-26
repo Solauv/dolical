@@ -70,6 +70,25 @@ function dolical_access_level(User $user, int $agendaKey): int
 }
 
 /**
+ * Ignore the shares for the rest of the request, or take them into account again. The phones (CalDAV) follow the rights
+ * of the module Agenda alone until the shares reach them (#197) : their server switches this on before anything is
+ * computed, so that reading, changing and deleting an event there are exactly the ones of the module Agenda
+ *
+ * @param  bool|null $ignore True to ignore the shares, false to read them again, null to only ask
+ * @return bool              Whether the shares are ignored
+ */
+function dolical_access_ignore_shares(?bool $ignore = null): bool
+{
+    static $ignored = false;
+
+    if ($ignore !== null) {
+        $ignored = $ignore;
+    }
+
+    return $ignored;
+}
+
+/**
  * The agendas shared to a user, with the level of each : the shares to him and to his groups, the source of a group
  * being its members. Read once by request and by user, until dolical_access_reset(). Nothing for a user who is
  * inactive or external. The table comes with the module enabled again after its update : until then there is none,
@@ -82,7 +101,7 @@ function dolical_access_received(User $user): array
 {
     global $db;
 
-    if (!empty($user->socid) || empty($user->id) || (int) $user->status !== 1) {
+    if (dolical_access_ignore_shares() || !empty($user->socid) || empty($user->id) || (int) $user->status !== 1) {
         return [];
     }
     $cache = dolical_access_cache();
@@ -102,7 +121,8 @@ function dolical_access_received(User $user): array
     if (!empty($groups)) {
         $target .= " OR (s.target_type = 'group' AND s.fk_target IN (" . $db->sanitize(implode(',', $groups)) . '))';
     }
-    $sql    = 'SELECT s.source_type, s.fk_source, s.level FROM ' . MAIN_DB_PREFIX . 'dolical_share as s';
+    // Only the administration gives the level of planning : the share of a person is held to the detail
+    $sql    = 'SELECT s.source_type, s.fk_source, CASE WHEN s.fk_user_owner IS NULL THEN s.level ELSE LEAST(s.level, ' . DOLICAL_LEVEL_DETAIL . ') END as level FROM ' . MAIN_DB_PREFIX . 'dolical_share as s';
     $sql   .= ' WHERE s.entity IN (' . getEntity('dolical_share') . ') AND s.level > 0 AND (' . $target . ')';
     // A share a person opened is his own agenda : any other line with an owner gives nothing
     $sql   .= " AND (s.fk_user_owner IS NULL OR (s.fk_user_owner > 0 AND s.source_type = 'user' AND s.fk_source = s.fk_user_owner AND s.role IS NULL))";
@@ -179,7 +199,7 @@ function dolical_access_cache(?array $replace = null): array
 
 /**
  * Whether the user may plan in an agenda : create, change and move its events. In the agenda of someone else, a share at
- * the level of planning gives it too
+ * the level of planning gives it too, to whoever may change his own events
  *
  * @param  User $user      Current user
  * @param  int  $agendaKey A person (his id), a team agenda (negative key), 0 for an event of nobody
@@ -192,12 +212,13 @@ function dolical_access_can_plan(User $user, int $agendaKey): bool
         return $user->hasRight('agenda', 'myactions', 'create') || dolical_access_all($user, 'plan');
     }
 
-    return dolical_access_all($user, 'plan') || dolical_access_level($user, $agendaKey) >= DOLICAL_LEVEL_PLAN;
+    // A share gives planning to whoever may plan his own events
+    return dolical_access_all($user, 'plan') || ($user->hasRight('agenda', 'myactions', 'create') && dolical_access_level($user, $agendaKey) >= DOLICAL_LEVEL_PLAN);
 }
 
 /**
  * Whether the user may delete the events of an agenda : a share at the level of planning gives it in the agenda of
- * someone else
+ * someone else, to whoever may delete his own events
  *
  * @param  User $user      Current user
  * @param  int  $agendaKey A person (his id), a team agenda (negative key), 0 for an event of nobody
@@ -209,7 +230,8 @@ function dolical_access_can_delete(User $user, int $agendaKey): bool
         return $user->hasRight('agenda', 'myactions', 'delete') || dolical_access_all($user, 'delete');
     }
 
-    return dolical_access_all($user, 'delete') || dolical_access_level($user, $agendaKey) >= DOLICAL_LEVEL_PLAN;
+    // A share gives deleting to whoever may delete his own events
+    return dolical_access_all($user, 'delete') || ($user->hasRight('agenda', 'myactions', 'delete') && dolical_access_level($user, $agendaKey) >= DOLICAL_LEVEL_PLAN);
 }
 
 /**
@@ -249,7 +271,11 @@ function dolical_access_others(User $user, string $action): bool
     if (!array_key_exists($action, DOLICAL_ACCESS_RIGHTS)) {
         return false;
     }
-    // Planning and deleting need the level of planning, reading any level
+    // Planning and deleting need the level of planning, and the right to do it on his own events ; reading any level
+    $own    = ['read' => true, 'plan' => $user->hasRight('agenda', 'myactions', 'create'), 'delete' => $user->hasRight('agenda', 'myactions', 'delete')];
+    if (!$own[$action]) {
+        return false;
+    }
     $needed = $action === 'read' ? DOLICAL_LEVEL_AVAILABILITY : DOLICAL_LEVEL_PLAN;
     foreach (dolical_access_received($user) as $key => $level) {
         if ($key !== (int) $user->id && $level >= $needed) {
@@ -299,8 +325,12 @@ function dolical_access_event_level(User $user, ActionComm $event): int
  */
 function dolical_access_can_plan_event(User $user, ActionComm $event): bool
 {
-    if (empty($event->id) || $event->authorid == $user->id || $event->userownerid == $user->id) {
+    if (empty($event->id)) {
         return dolical_access_can_plan($user, (int) $user->id);
+    }
+    // His own : he wrote it or owns it. Else, or besides, the agenda it is organized in
+    if (($event->authorid == $user->id || $event->userownerid == $user->id) && dolical_access_can_plan($user, (int) $user->id)) {
+        return true;
     }
 
     // Allowed in every agenda : no need to know which one, a query spared
@@ -317,8 +347,9 @@ function dolical_access_can_plan_event(User $user, ActionComm $event): bool
  */
 function dolical_access_can_delete_event(User $user, ActionComm $event): bool
 {
-    if ($event->authorid == $user->id || $event->userownerid == $user->id) {
-        return dolical_access_can_delete($user, (int) $user->id);
+    // His own : he wrote it or owns it. Else, or besides, the agenda it is organized in
+    if (($event->authorid == $user->id || $event->userownerid == $user->id) && dolical_access_can_delete($user, (int) $user->id)) {
+        return true;
     }
 
     // Allowed in every agenda : no need to know which one, a query spared
