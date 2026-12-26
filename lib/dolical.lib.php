@@ -777,3 +777,5 @@ require_once __DIR__ . '/dolical_substitute.lib.php';
 require_once __DIR__ . '/dolical_agenda.lib.php';
 // The rights on an event depend on whether it is private
 require_once __DIR__ . '/dolical_private.lib.php';
+// The screens of the agenda of Dolibarr follow the agendas shared
+require_once __DIR__ . '/dolical_core_screens.lib.php';

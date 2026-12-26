@@ -18,8 +18,9 @@
 /**
  * \file    class/actions_dolical.class.php
  * \ingroup dolical
- * \brief   Hooks of DoliCal : a button on the cards of Dolibarr to plan an event already linked to them, and the
- *          private events of the others kept out of the agenda of Dolibarr
+ * \brief   Hooks of DoliCal : a button on the cards of Dolibarr to plan an event already linked to them, the private
+ *          events of the others kept out of the agenda of Dolibarr, and the events seen in full through the agendas
+ *          shared opened to the user there
  */
 
 /**
@@ -51,6 +52,14 @@ class ActionsDoliCal
      * @var string|null String displayed by executeHook() immediately after return
      */
     public ?string $resprints;
+
+    /**
+     * What the monthly, weekly and daily calendars of Dolibarr had for their filters before the first hook of their
+     * query took them off, to give back before the last one
+     *
+     * @var array|null
+     */
+    private ?array $calendarFilters = null;
 
     /**
      * Element of each card, as the calendar links it, by context of hook
@@ -492,11 +501,13 @@ class ActionsDoliCal
     }
 
     /**
-     * A private event of someone else does not open in the agenda of Dolibarr either : its card, its documents and its
-     * information tabs refuse it when they check the rights, before any action
+     * The card of an event, its documents and its information tab : refused for a private event of someone else, and
+     * opened, for reading, to whoever sees the event in full through an agenda shared to him. The checks of the core
+     * run before any action
      *
      * @param  array $parameters Hook metadatas (features, object or objectid, tableandshare, etc...)
-     * @return int               0 ; the access is refused by results['result'] = 0
+     * @return int               0 ; 1 when the event is opened by a share (no other test is done : they were done here) ;
+     *                           the access is refused by results['result'] = 0
      */
     public function restrictedArea(array $parameters): int
     {
@@ -523,13 +534,16 @@ class ActionsDoliCal
         require_once __DIR__ . '/../lib/dolical.lib.php';
         if (dolical_is_hidden_from($user, $event)) {
             $this->results = ['result' => 0];
+
+            return 0;
         }
 
-        return 0;
+        return dolical_core_may_open($user, $event, $parameters) ? 1 : 0;
     }
 
     /**
-     * The list of the events of Dolibarr leaves out the private events of the others : it shows their title
+     * The list of the events of Dolibarr leaves out the private events of the others : it shows their title. And it
+     * adds the events seen in full through the agendas shared
      *
      * @param  array        $parameters Hook metadatas (context, etc...)
      * @param  CommonObject $object     Current object
@@ -538,7 +552,7 @@ class ActionsDoliCal
      */
     public function printFieldListWhere(array $parameters, $object, ?string $action): int
     {
-        global $user;
+        global $user, $filter, $filtert, $usergroup;
 
         if (!in_array('agendalist', explode(':', $parameters['context']), true) || !isModEnabled('dolical')) {
             return 0;
@@ -546,12 +560,27 @@ class ActionsDoliCal
         require_once __DIR__ . '/../lib/dolical.lib.php';
         $this->resprints = ' AND ' . dolical_private_visible_sql($user);
 
+        // The core restricts the list to the events of the user, in the lines that follow this hook : the page took
+        // his id as the person asked for, and it is that condition that is replaced by this one, when the user has an
+        // agenda shared in full
+        if ($filter === 'mine' || (string) $filtert !== (string) $user->id || !dolical_core_widens($user)) {
+            return 0;
+        }
+        $visible = dolical_core_visible_sql($user, true);
+        if ($visible !== '') {
+            $filtert         = '-1';
+            $usergroup       = 0;
+            $this->resprints = ' AND ' . $visible;
+        }
+
         return 0;
     }
 
     /**
      * The tab « Events » of the third parties, contacts, projects and documents leaves out the private events of the
-     * others (core/lib/company.lib.php, show_actions_done())
+     * others (core/lib/company.lib.php, show_actions_done()), and shows the ones seen in full through the agendas
+     * shared. The core keeps the events of the user alone, by a condition it writes after the filters : this one is
+     * written again the same way, found in the query, and replaced by a wider one. Found nowhere, the query stays as it is
      *
      * @param  array $parameters Hook metadatas (context, sql, etc...)
      * @return int               0
@@ -566,7 +595,96 @@ class ActionsDoliCal
         require_once __DIR__ . '/../lib/dolical.lib.php';
         $this->resprints = ' AND ' . dolical_private_visible_sql($user);
 
+        if (!isset($parameters['sql']) || !is_string($parameters['sql']) || !dolical_core_widens($user)) {
+            return 0;
+        }
+        $shared = dolical_core_detail_sql($user);
+        $own    = natural_search('a.fk_user_action', (string) $user->id, 1);
+        $at     = $own === '' ? false : strrpos($parameters['sql'], $own);
+        if ($shared === '' || $at === false) {
+            return 0;
+        }
+        // The condition of the core without its ' AND ' : the owner, as before, or a way in more
+        $inner = preg_replace('/^\s*AND\s+/', '', $own);
+        $parameters['sql'] = substr($parameters['sql'], 0, $at) . ' AND (' . $inner . ' OR ' . $shared . ')' . substr($parameters['sql'], $at + strlen($own));
+
         return 0;
+    }
+
+    /**
+     * The monthly, weekly and daily calendars of Dolibarr (comm/action/index.php) keep the events of the user alone : the
+     * page takes his id as the person asked for, and writes the condition in the query between this hook and the next
+     * one (printFieldListFrom). A user with an agenda shared in full has this condition replaced, there, by a wider one :
+     * here the person asked for is taken off, there it is given back with the new condition
+     *
+     * The calendar per user (peruser.php) and the one per type (pertype.php) are left as they are : the first draws a
+     * column for each person that a query of its own chooses, without any hook ; the second has no hook where a
+     * condition can be written
+     *
+     * @param  array        $parameters Hook metadatas (context, etc...)
+     * @param  CommonObject $object     Current object
+     * @param  string|null  $action     Current action
+     * @return int                      0
+     */
+    public function printFieldListSelect(array $parameters, $object, ?string $action): int
+    {
+        global $user, $filter, $filtert, $usergroup;
+
+        $this->calendarFilters = null;
+        if (!$this->isMonthlyCalendar($parameters) || $filter === 'mine' || (string) $filtert !== (string) $user->id) {
+            return 0;
+        }
+        require_once __DIR__ . '/../lib/dolical.lib.php';
+        if (!dolical_core_widens($user) || dolical_core_visible_sql($user, false) === '') {
+            return 0;
+        }
+        $this->calendarFilters = ['filtert' => $filtert, 'usergroup' => $usergroup];
+        $filtert               = '-1';
+        $usergroup             = 0;
+
+        return 0;
+    }
+
+    /**
+     * The conditions of the user on the events of the calendars of Dolibarr, written as a join on the table of the
+     * types, which the query already holds once for each event : the join can only keep the events that satisfy it
+     *
+     * @param  array        $parameters Hook metadatas (context, etc...)
+     * @param  CommonObject $object     Current object
+     * @param  string|null  $action     Current action
+     * @return int                      0
+     */
+    public function printFieldListFrom(array $parameters, $object, ?string $action): int
+    {
+        global $user, $filtert, $usergroup;
+
+        // Taken off by the hook before this one : given back, the page reads them again further
+        if ($this->calendarFilters === null || !$this->isMonthlyCalendar($parameters)) {
+            return 0;
+        }
+        $filtert               = $this->calendarFilters['filtert'];
+        $usergroup             = $this->calendarFilters['usergroup'];
+        $this->calendarFilters = null;
+
+        require_once __DIR__ . '/../lib/dolical.lib.php';
+        $visible = dolical_core_visible_sql($user, false);
+        if ($visible !== '') {
+            $this->resprints = ' INNER JOIN ' . MAIN_DB_PREFIX . 'c_actioncomm as dolical_core ON dolical_core.id = a.fk_action AND ' . $visible;
+        }
+
+        return 0;
+    }
+
+    /**
+     * Whether the hook is called by the monthly, weekly or daily calendar of Dolibarr
+     *
+     * @param  array $parameters Hook metadatas (context, etc...)
+     * @return bool
+     */
+    private function isMonthlyCalendar(array $parameters): bool
+    {
+        return isModEnabled('dolical') && in_array('agenda', explode(':', (string) ($parameters['context'] ?? '')), true)
+            && preg_match('#/comm/action/index\.php$#', (string) ($_SERVER['SCRIPT_NAME'] ?? '')) === 1;
     }
 
     /**
