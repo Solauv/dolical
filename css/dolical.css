@@ -3995,7 +3995,8 @@ button.dolical-booking-button.dolical-booking-button--danger:hover {
 /* Synchronization of the phones : address and login, the steps of each device, the agendas of the colleagues */
 .dolical-sync,
 .dolical-import,
-.dolical-agendas {
+.dolical-agendas,
+.dolical-shares {
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -4007,27 +4008,31 @@ button.dolical-booking-button.dolical-booking-button--danger:hover {
 }
 .dolical-sync h1,
 .dolical-import h1,
-.dolical-agendas h1 {
+.dolical-agendas h1,
+.dolical-shares h1 {
   margin: 0 0 6px;
   color: #014751;
   font-size: 22px;
 }
 .dolical-sync h2,
 .dolical-import h2,
-.dolical-agendas h2 {
+.dolical-agendas h2,
+.dolical-shares h2 {
   margin: 0 0 10px;
   font-size: 15px;
 }
 .dolical-sync p,
 .dolical-import p,
-.dolical-agendas p {
+.dolical-agendas p,
+.dolical-shares p {
   margin: 0;
   color: #4a5568;
 }
 
 .dolical-sync__card,
 .dolical-import__card,
-.dolical-agendas__card {
+.dolical-agendas__card,
+.dolical-shares__card {
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -4040,6 +4045,24 @@ button.dolical-booking-button.dolical-booking-button--danger:hover {
 .dolical-import__card .dolical-btn,
 .dolical-agendas__card > .dolical-btn {
   align-self: flex-start;
+}
+
+/* Sharing of the agendas : a form is a row of selectors */
+.dolical-shares h3 {
+  margin: 10px 0 0;
+  font-size: 14px;
+}
+.dolical-shares__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  margin: 0;
+}
+.dolical-shares__label {
+  color: #4a5568;
+  font-size: 12.5px;
+  font-weight: 600;
 }
 
 .dolical-sync__field {

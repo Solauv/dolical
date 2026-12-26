@@ -1,0 +1,130 @@
+<?php
+/* Copyright (C) 2026 Solauv
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+/**
+ * \file    view/dolical_shares.php
+ * \ingroup dolical
+ * \brief   Sharing of the agendas, set by the administration : the teams by role (members, leads, planners), then the
+ *          other shares from a person, a group or a team agenda to a person or a group
+ */
+
+// Load DoliCal environment
+if (file_exists('../dolical.main.inc.php')) {
+    require_once __DIR__ . '/../dolical.main.inc.php';
+} elseif (file_exists('../../dolical.main.inc.php')) {
+    require_once __DIR__ . '/../../dolical.main.inc.php';
+} else {
+    die('Include of dolical main fails');
+}
+
+require_once DOL_DOCUMENT_ROOT . '/core/class/html.form.class.php';
+require_once DOL_DOCUMENT_ROOT . '/user/class/usergroup.class.php';
+
+global $db, $langs, $user;
+
+$langs->loadLangs(['dolical@dolical', 'agenda', 'errors', 'users']);
+
+// Security check : the calendar is for the internal users, and the shares are set by whoever has the right to
+if (!$user->hasRight('agenda', 'myactions', 'read') || !dolical_share_can_set($user)) {
+    accessforbidden();
+}
+
+$action  = GETPOST('action', 'aZ09');
+$groupId = GETPOSTINT('group');
+
+/**
+ * The person or the group chosen among the selectors of one side of a share
+ *
+ * @param  string[] $fields Name of the selector => type of what it chooses ('user', 'group' or 'agenda')
+ * @return array|null       [type, id] ; null when none is chosen, or more than one
+ */
+$chosen = function (array $fields): ?array {
+    $found = [];
+    foreach ($fields as $name => $type) {
+        if (GETPOSTINT($name) > 0) {
+            $found[] = [$type, GETPOSTINT($name)];
+        }
+    }
+
+    return count($found) === 1 ? $found[0] : null;
+};
+
+/*
+ * Actions : each one is a form with the token
+ */
+
+if ($action !== '' && dolical_valid_post()) {
+    $level  = GETPOSTINT('level');
+    $result = -1;
+    if (in_array($action, ['setmember', 'setlead', 'setplanner', 'removeteam'], true) && dolical_share_exists('group', $groupId)) {
+        if ($action === 'setmember') {
+            $result = dolical_share_save('group', $groupId, 'group', $groupId, $level, 'member', $user);
+        } elseif ($action === 'setlead') {
+            $target = $chosen(['lead_user' => 'user']);
+            $result = $target !== null && $level > 0 ? dolical_share_save('group', $groupId, 'user', $target[1], $level, 'lead', $user) : -1;
+        } elseif ($action === 'setplanner') {
+            $target = $chosen(['planner_user' => 'user', 'planner_group' => 'group']);
+            $result = $target !== null && $level > 0 ? dolical_share_save('group', $groupId, $target[0], $target[1], $level, 'planner', $user) : -1;
+        } else {
+            $result = dolical_share_delete(GETPOSTINT('share'), true) ? 1 : -1;
+        }
+    } elseif ($action === 'addshare') {
+        $source = $chosen(['source_user' => 'user', 'source_group' => 'group', 'source_agenda' => 'agenda']);
+        $target = $chosen(['target_user' => 'user', 'target_group' => 'group']);
+        $result = $source !== null && $target !== null && $level > 0 ? dolical_share_save($source[0], $source[1], $target[0], $target[1], $level, null, $user) : -1;
+    } elseif ($action === 'removeshare') {
+        $result = dolical_share_delete(GETPOSTINT('share')) ? 1 : -1;
+    }
+    setEventMessages($langs->trans($result > 0 ? 'DoliCalShareSaved' : 'DoliCalShareError'), null, $result > 0 ? 'mesgs' : 'errors');
+    header('Location: ' . $_SERVER['PHP_SELF'] . ($groupId > 0 ? '?group=' . $groupId : ''));
+    exit;
+}
+
+/*
+ * View
+ */
+
+$form        = new Form($db);
+$levels      = [
+    DOLICAL_LEVEL_NONE         => $langs->trans('DoliCalLevelNone'),
+    DOLICAL_LEVEL_AVAILABILITY => $langs->trans('DoliCalLevelAvailability'),
+    DOLICAL_LEVEL_DETAIL       => $langs->trans('DoliCalLevelDetail'),
+];
+$teamAgendas = array_column(dolical_team_agenda_rows(), 'label', 'id');
+$team        = ['member' => DOLICAL_LEVEL_NONE, 'lead' => [], 'planner' => []];
+if ($groupId > 0 && dolical_share_exists('group', $groupId)) {
+    foreach (dolical_share_list('team', $groupId) as $share) {
+        if ($share['role'] === 'member') {
+            $team['member'] = $share['level'];
+        } else {
+            $team[$share['role']][] = $share;
+        }
+    }
+} else {
+    $groupId = 0;
+}
+$shares = dolical_share_list('simple');
+
+$title = $langs->trans('DoliCalShares');
+
+dolical_header($title, 'dolical-page');
+
+require __DIR__ . '/../core/tpl/dolical_shares.tpl.php';
+
+// End of page
+llxFooter();
+$db->close();

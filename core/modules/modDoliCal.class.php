@@ -277,6 +277,13 @@ class modDoliCal extends DolibarrModules
         $this->rights[$r][3] = 1;
         $this->rights[$r][4] = 'report';
         $this->rights[$r][5] = 'write';
+        $r++;
+
+        /* SHARE PERMISSIONS : set which agendas are shared to whom, and at which level (page view/dolical_shares.php) */
+        $this->rights[$r][0] = $this->numero . sprintf('%02d', $r + 1);
+        $this->rights[$r][1] = $langs->transnoentities('DoliCalRightShare');
+        $this->rights[$r][4] = 'share';
+        $this->rights[$r][5] = 'write';
 
         // Main menu entries to add
         // The left menu is a flat list sorted on 'position'
@@ -392,6 +399,23 @@ class modDoliCal extends DolibarrModules
             'position' => 1000 + $r,
             'enabled'  => 'isModEnabled(\'dolical\')',
             'perms'    => '$user->hasRight(\'dolical\', \'read\') && $user->hasRight(\'agenda\', \'myactions\', \'read\') && $user->hasRight(\'agenda\', \'allactions\', \'read\')',
+            'target'   => '',
+            'user'     => 0,
+        ];
+
+        // The agendas shared to people : who sees the agenda of whom, and the teams by role
+        $this->menu[$r++] = [
+            'fk_menu'  => 'fk_mainmenu=dolical',
+            'type'     => 'left',
+            'titre'    => 'DoliCalShares',
+            'prefix'   => '<i class="fas fa-share-alt pictofixedwidth"></i>',
+            'mainmenu' => 'dolical',
+            'leftmenu' => 'dolical_shares',
+            'url'      => '/dolical/view/dolical_shares.php',
+            'langs'    => 'dolical@dolical',
+            'position' => 1000 + $r,
+            'enabled'  => 'isModEnabled(\'dolical\')',
+            'perms'    => '$user->hasRight(\'dolical\', \'read\') && $user->hasRight(\'agenda\', \'myactions\', \'read\') && $user->hasRight(\'dolical\', \'share\', \'write\')',
             'target'   => '',
             'user'     => 0,
         ];
