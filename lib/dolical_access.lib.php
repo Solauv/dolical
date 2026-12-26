@@ -53,28 +53,59 @@ const DOLICAL_LEVEL_PLAN = 3;
 const DOLICAL_ALL_TYPES = '';
 
 /**
+ * Key, among the agendas received, of "every agenda of the others" : what a substitute holds from the rights Agenda of the
+ * person he replaces on the events of the others. One entry stands for all the agendas, so that nobody is listed ; it is
+ * never read for the agenda of the user himself, nor for the key 0
+ */
+const DOLICAL_ALL_AGENDAS = PHP_INT_MAX;
+
+/**
  * Rights of the module Agenda on the events of the others, by action
  */
 const DOLICAL_ACCESS_RIGHTS = ['read' => 'read', 'plan' => 'create', 'delete' => 'delete'];
 
 /**
  * What the user sees of an agenda, for the events of one type or, without a type, for at least one type : the highest
- * level of his shares. A share is for one type of event or for all of them (DOLICAL_ALL_TYPES) ; the rights of the module
- * Agenda are for every type
+ * level of his shares and of his substitutes. A share is for one type of event or for all of them (DOLICAL_ALL_TYPES) ; the
+ * rights of the module Agenda are for every type
  *
- * @param  User        $user      Current user
- * @param  int         $agendaKey A person (his id), a team agenda (negative key), 0 for an event of nobody
- * @param  string|null $type      Code of the type of the event (c_actioncomm), null for the highest level on any type
- * @return int                    One of the DOLICAL_LEVEL_* constants
+ * @param  User        $user        Current user
+ * @param  int         $agendaKey   A person (his id), a team agenda (negative key), 0 for an event of nobody
+ * @param  string|null $type        Code of the type of the event (c_actioncomm), null for the highest level on any type
+ * @param  bool        $forDeleting Whether the level is read to delete : a substitute may plan where the person he replaces
+ *                                  may not delete (dolical_access_received())
+ * @return int                      One of the DOLICAL_LEVEL_* constants
  */
-function dolical_access_level(User $user, int $agendaKey, ?string $type = null): int
+function dolical_access_level(User $user, int $agendaKey, ?string $type = null, bool $forDeleting = false): int
 {
-    $level = dolical_access_pick(dolical_access_received($user)[$agendaKey] ?? [], $type);
+    $level = dolical_access_pick(dolical_access_by_type($user, $agendaKey, $forDeleting), $type);
     if (($agendaKey === (int) $user->id && $user->hasRight('agenda', 'myactions', 'read')) || dolical_access_all($user, 'read')) {
         $level = max($level, DOLICAL_LEVEL_DETAIL);
     }
 
     return $level;
+}
+
+/**
+ * The levels the user received on an agenda, by type : the ones of this agenda, and the ones of every agenda of the others
+ * (DOLICAL_ALL_AGENDAS), but never on his own agenda
+ *
+ * @param  User $user        Current user
+ * @param  int  $agendaKey   A person (his id), a team agenda (negative key), 0 for an event of nobody
+ * @param  bool $forDeleting See dolical_access_level()
+ * @return array<string, int> [code of a type, DOLICAL_ALL_TYPES for every type => level]
+ */
+function dolical_access_by_type(User $user, int $agendaKey, bool $forDeleting = false): array
+{
+    $received = dolical_access_received($user, $forDeleting);
+    $byType   = $received[$agendaKey] ?? [];
+    if ($agendaKey !== (int) $user->id && $agendaKey !== 0) {
+        foreach ($received[DOLICAL_ALL_AGENDAS] ?? [] as $code => $level) {
+            $byType[$code] = max($byType[$code] ?? DOLICAL_LEVEL_NONE, $level);
+        }
+    }
+
+    return $byType;
 }
 
 /**
@@ -113,34 +144,94 @@ function dolical_access_ignore_shares(?bool $ignore = null): bool
 }
 
 /**
- * The agendas shared to a user, with the level of each : the shares to him and to his groups, the source of a group
- * being its members. Read once by request and by user, until dolical_access_reset(). Nothing for a user who is
- * inactive or external. The table comes with the module enabled again after its update : until then there is none,
- * and nothing fails
+ * The agendas a user holds, with the level of each : from the shares to him and to his groups, and from the people he
+ * replaces today (dolical_access_inherited()). Read once by request and by user, until dolical_access_reset(). Nothing for
+ * a user who is inactive or external. The tables come with the module enabled again after its update : until then there
+ * are none, and nothing fails
  *
- * @param  User $user Current user
- * @return array<int, array<string, int>> [key of the agenda (a person, or a team agenda negative) => [code of a type, or DOLICAL_ALL_TYPES => level]], the highest of its shares
+ * @param  User $user        Current user
+ * @param  bool $forDeleting False for the levels to see and plan ; true for the ones that also allow deleting. They differ
+ *                           only for a substitute : a person who may plan her own agenda but not delete in it gives her
+ *                           substitute the first and not the second. A share gives both alike
+ * @return array<int, array<string, int>> [key of the agenda (a person, a team agenda negative, DOLICAL_ALL_AGENDAS) => [code of a type, or DOLICAL_ALL_TYPES => level]], the highest of what he holds
  */
-function dolical_access_received(User $user): array
+function dolical_access_received(User $user, bool $forDeleting = false): array
 {
-    global $db;
-
     if (dolical_access_ignore_shares() || !empty($user->socid) || empty($user->id) || (int) $user->status !== 1) {
         return [];
     }
     $cache = dolical_access_cache();
-    if (isset($cache[(int) $user->id])) {
-        return dolical_access_typed_only_with_types($cache[(int) $user->id]);
+    if (!isset($cache['received'][(int) $user->id])) {
+        $plan   = dolical_access_shares($user);
+        $delete = $plan;
+        foreach (dolical_access_substituted($user) as $person) {
+            [$inheritedPlan, $inheritedDelete] = dolical_access_inherited($person, $user);
+            $plan   = dolical_access_merge($plan, $inheritedPlan);
+            $delete = dolical_access_merge($delete, $inheritedDelete);
+        }
+        $cache = dolical_access_cache();
+        $cache['received'][(int) $user->id] = [$plan, $delete];
+        dolical_access_cache($cache);
     }
 
-    // The groups of the user : a share to a group reaches its members of the moment
+    return dolical_access_typed_only_with_types(dolical_access_cache()['received'][(int) $user->id][$forDeleting ? 1 : 0]);
+}
+
+/**
+ * The highest of two sets of agendas received, by agenda and by type
+ *
+ * @param  array<int, array<string, int>> $one   Agendas received
+ * @param  array<int, array<string, int>> $other Agendas received
+ * @return array<int, array<string, int>>
+ */
+function dolical_access_merge(array $one, array $other): array
+{
+    foreach ($other as $key => $byType) {
+        foreach ($byType as $code => $level) {
+            $one[$key][$code] = max($one[$key][$code] ?? DOLICAL_LEVEL_NONE, $level);
+        }
+    }
+
+    return $one;
+}
+
+/**
+ * The groups of a user : a share or a substitute to a group reaches its members of the moment
+ *
+ * @param  int $userId The user
+ * @return int[]
+ */
+function dolical_access_groups(int $userId): array
+{
+    global $db;
+
     $groups = [];
-    $sql    = 'SELECT fk_usergroup FROM ' . MAIN_DB_PREFIX . 'usergroup_user WHERE fk_user = ' . ((int) $user->id) . ' AND entity IN (' . getEntity('usergroup') . ')';
+    $sql    = 'SELECT fk_usergroup FROM ' . MAIN_DB_PREFIX . 'usergroup_user WHERE fk_user = ' . $userId . ' AND entity IN (' . getEntity('usergroup') . ')';
     $resql  = $db->query($sql);
     while ($resql && ($obj = $db->fetch_object($resql))) {
         $groups[] = (int) $obj->fk_usergroup;
     }
 
+    return $groups;
+}
+
+/**
+ * The agendas shared to a user, with the level of each : the shares to him and to his groups, the source of a group
+ * being its members. Without his substitutes
+ *
+ * @param  User $user Current user, active and internal
+ * @return array<int, array<string, int>> As dolical_access_received(), the types not yet filtered
+ */
+function dolical_access_shares(User $user): array
+{
+    global $db;
+
+    $cache = dolical_access_cache();
+    if (isset($cache['shares'][(int) $user->id])) {
+        return $cache['shares'][(int) $user->id];
+    }
+
+    $groups = dolical_access_groups((int) $user->id);
     $target = "(s.target_type = 'user' AND s.fk_target = " . ((int) $user->id) . ')';
     if (!empty($groups)) {
         $target .= " OR (s.target_type = 'group' AND s.fk_target IN (" . $db->sanitize(implode(',', $groups)) . '))';
@@ -189,9 +280,151 @@ function dolical_access_received(User $user): array
             $received[$key][$eventType] = max($received[$key][$eventType] ?? DOLICAL_LEVEL_NONE, $level);
         }
     }
-    dolical_access_cache([(int) $user->id => $received] + $cache);
+    $cache = dolical_access_cache();
+    $cache['shares'][(int) $user->id] = $received;
+    dolical_access_cache($cache);
 
-    return dolical_access_typed_only_with_types($received);
+    return $received;
+}
+
+/**
+ * Today, as the day the substitutes' periods are compared with (their bounds are days, and included)
+ *
+ * @return string Y-m-d, in the time zone of the server
+ */
+function dolical_access_today(): string
+{
+    return dol_print_date(dol_now(), '%Y-%m-%d', 'tzserver');
+}
+
+/**
+ * The people a user replaces today : the lines of the table of the substitutes that name him, or a group he is in, and whose
+ * period holds today. Only the ones the administration set, or the person set for herself : the line of a person for someone
+ * else is no substitution. Never himself. The people not active or external give nothing
+ *
+ * @param  User $user Current user, active and internal
+ * @return User[]     The people replaced, with their rights loaded
+ */
+function dolical_access_substituted(User $user): array
+{
+    global $db;
+
+    $cache = dolical_access_cache();
+    if (!isset($cache['substituted'][(int) $user->id])) {
+        $groups = dolical_access_groups((int) $user->id);
+        $target = "(s.target_type = 'user' AND s.fk_target = " . ((int) $user->id) . ')';
+        if (!empty($groups)) {
+            $target .= " OR (s.target_type = 'group' AND s.fk_target IN (" . $db->sanitize(implode(',', $groups)) . '))';
+        }
+        $today = $db->escape(dolical_access_today());
+        $sql   = 'SELECT DISTINCT s.fk_user FROM ' . MAIN_DB_PREFIX . 'dolical_substitute as s';
+        $sql  .= ' WHERE s.entity IN (' . getEntity('dolical_substitute') . ') AND s.fk_user > 0 AND s.fk_user <> ' . ((int) $user->id) . ' AND (' . $target . ')';
+        $sql  .= " AND (s.date_start IS NULL OR s.date_start <= '" . $today . "') AND (s.date_end IS NULL OR s.date_end >= '" . $today . "')";
+        $sql  .= ' AND (s.fk_user_owner IS NULL OR s.fk_user_owner = s.fk_user)';
+        $resql = $db->query($sql);
+        $ids   = [];
+        while ($resql && ($obj = $db->fetch_object($resql))) {
+            if (dolical_access_person((int) $obj->fk_user) !== null) {
+                $ids[] = (int) $obj->fk_user;
+            }
+        }
+        $cache = dolical_access_cache();
+        $cache['substituted'][(int) $user->id] = $ids;
+        dolical_access_cache($cache);
+    }
+
+    $people = [];
+    foreach (dolical_access_cache()['substituted'][(int) $user->id] as $id) {
+        $people[$id] = dolical_access_person($id);
+    }
+
+    return array_filter($people);
+}
+
+/**
+ * A person who is replaced, with her rights : read once by request. Null when she is not active and internal
+ *
+ * @param  int $id Her id
+ * @return User|null
+ */
+function dolical_access_person(int $id): ?User
+{
+    global $db;
+    static $people = [];
+
+    if (!array_key_exists($id, $people)) {
+        $person = new User($db);
+        $people[$id] = null;
+        if ($person->fetch($id) > 0 && (int) $person->status === 1 && empty($person->socid)) {
+            $person->loadRights();
+            $people[$id] = $person;
+        }
+    }
+
+    return $people[$id];
+}
+
+/**
+ * What a substitute holds from the person he replaces : never more than she has, and never on his own agenda.
+ *  - her own agenda : planning if she may change her own events, seeing if she may read them, nothing otherwise ; and
+ *    deleting if she may delete her own ;
+ *  - the agendas she holds from her shares, the types they are for included, planning where she may change her own events,
+ *    deleting where she may delete her own ;
+ *  - the rights Agenda of the core on the events of the others : one entry for all the agendas, DOLICAL_ALL_AGENDAS (reading
+ *    the detail, creating and changing the planning, deleting the deleting) ;
+ *  - not what she holds as the substitute of a third person : no chain.
+ * The substitute still needs the rights Agenda on his own events to plan or delete with what he holds (dolical_access_can_plan())
+ *
+ * @param  User $person     The person replaced, with her rights
+ * @param  User $substitute The substitute
+ * @return array{0: array<int, array<string, int>>, 1: array<int, array<string, int>>} What he holds to see and plan, then to delete, as dolical_access_received()
+ */
+function dolical_access_inherited(User $person, User $substitute): array
+{
+    $plan   = [];
+    $delete = [];
+    $own    = (int) $person->id;
+
+    // Her own agenda
+    $canRead = $person->hasRight('agenda', 'myactions', 'read') || dolical_access_all($person, 'read');
+    if (dolical_access_can_plan($person, $own)) {
+        $plan[$own][DOLICAL_ALL_TYPES] = DOLICAL_LEVEL_PLAN;
+    } elseif ($canRead) {
+        $plan[$own][DOLICAL_ALL_TYPES] = DOLICAL_LEVEL_DETAIL;
+    }
+    if (dolical_access_can_delete($person, $own)) {
+        $delete[$own][DOLICAL_ALL_TYPES] = DOLICAL_LEVEL_PLAN;
+    }
+
+    // What she holds from her shares, as she may use it
+    $mayPlan   = $person->hasRight('agenda', 'myactions', 'create');
+    $mayDelete = $person->hasRight('agenda', 'myactions', 'delete');
+    foreach (dolical_access_shares($person) as $key => $byType) {
+        if ($key === $own) {
+            continue;
+        }
+        foreach ($byType as $code => $level) {
+            $plan[$key][$code] = $level >= DOLICAL_LEVEL_PLAN && !$mayPlan ? DOLICAL_LEVEL_DETAIL : $level;
+            if ($level >= DOLICAL_LEVEL_PLAN && $mayDelete) {
+                $delete[$key][$code] = DOLICAL_LEVEL_PLAN;
+            }
+        }
+    }
+
+    // What the rights Agenda of the core give her on the events of the others, for all the agendas
+    if (dolical_access_all($person, 'plan')) {
+        $plan[DOLICAL_ALL_AGENDAS][DOLICAL_ALL_TYPES] = DOLICAL_LEVEL_PLAN;
+    } elseif (dolical_access_all($person, 'read')) {
+        $plan[DOLICAL_ALL_AGENDAS][DOLICAL_ALL_TYPES] = DOLICAL_LEVEL_DETAIL;
+    }
+    if (dolical_access_all($person, 'delete')) {
+        $delete[DOLICAL_ALL_AGENDAS][DOLICAL_ALL_TYPES] = DOLICAL_LEVEL_PLAN;
+    }
+
+    // Nothing on his own agenda, which only his own rights rule
+    unset($plan[(int) $substitute->id], $delete[(int) $substitute->id]);
+
+    return [$plan, $delete];
 }
 
 /**
@@ -217,7 +450,8 @@ function dolical_access_typed_only_with_types(array $received): array
 }
 
 /**
- * Forget the shares read : to call after every write of a share, and of the members of a group
+ * Forget the shares and the substitutes read : to call after every write of a share or of a substitute, and of the members
+ * of a group
  *
  * @return void
  */
@@ -227,10 +461,10 @@ function dolical_access_reset(): void
 }
 
 /**
- * The shares read, by user, kept for the request
+ * What is read for the request, by user id : 'shares', 'substituted' and 'received'
  *
- * @param  array<int, array<int, array<string, int>>>|null $replace What to keep instead, null to read
- * @return array<int, array<int, array<string, int>>>              [user id => dolical_access_received()]
+ * @param  array<string, array<int, mixed>>|null $replace What to keep instead, null to read
+ * @return array<string, array<int, mixed>>              ['shares' => [user id => shares], 'substituted' => [user id => ids of the people replaced], 'received' => [user id => [to plan, to delete]]]
  */
 function dolical_access_cache(?array $replace = null): array
 {
@@ -252,7 +486,7 @@ function dolical_access_cache(?array $replace = null): array
  */
 function dolical_access_is_typed(User $user, int $agendaKey): bool
 {
-    foreach (array_keys(dolical_access_received($user)[$agendaKey] ?? []) as $code) {
+    foreach (array_keys(dolical_access_by_type($user, $agendaKey)) as $code) {
         if ((string) $code !== DOLICAL_ALL_TYPES) {
             return true;
         }
@@ -294,7 +528,7 @@ function dolical_access_plan_types(User $user, int $agendaKey): ?array
         return null;
     }
     $codes = [];
-    foreach (dolical_access_received($user)[$agendaKey] ?? [] as $code => $level) {
+    foreach (dolical_access_by_type($user, $agendaKey) as $code => $level) {
         if ($level >= DOLICAL_LEVEL_PLAN && (string) $code !== DOLICAL_ALL_TYPES) {
             $codes[] = (string) $code;
         }
@@ -319,7 +553,7 @@ function dolical_access_can_delete(User $user, int $agendaKey, ?string $type = n
     }
 
     // A share gives deleting to whoever may delete his own events
-    return dolical_access_all($user, 'delete') || ($user->hasRight('agenda', 'myactions', 'delete') && dolical_access_level($user, $agendaKey, $type) >= DOLICAL_LEVEL_PLAN);
+    return dolical_access_all($user, 'delete') || ($user->hasRight('agenda', 'myactions', 'delete') && dolical_access_level($user, $agendaKey, $type, true) >= DOLICAL_LEVEL_PLAN);
 }
 
 /**
@@ -365,7 +599,7 @@ function dolical_access_others(User $user, string $action): bool
         return false;
     }
     $needed = $action === 'read' ? DOLICAL_LEVEL_AVAILABILITY : DOLICAL_LEVEL_PLAN;
-    foreach (dolical_access_received($user) as $key => $byType) {
+    foreach (dolical_access_received($user, $action === 'delete') as $key => $byType) {
         if ($key !== (int) $user->id && dolical_access_pick($byType, null) >= $needed) {
             return true;
         }
