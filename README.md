@@ -109,6 +109,17 @@ groupe ou d'un agenda d'équipe :
   Agenda sur ses propres événements (créer et modifier, supprimer) : un partage ne les donne pas. L'auteur d'un
   rendez-vous garde la main dessus, et sur son propre agenda seuls les droits Agenda comptent. Seule l'administration
   donne « Planifier ».
+- **Partage par type d'événement.** Partout où l'on crée un partage (équipes, autres partages, partager mon agenda), un
+  choix « Type d'événement » : « Tous les types » par défaut, ou un type actif de l'agenda (rendez-vous, intervention…).
+  Le niveau d'une ligne ne vaut que pour les événements de son type ; les lignes se combinent et le plus haut l'emporte.
+  Par exemple « Disponibilités, tous les types » et « Détail, Intervention » sur le même agenda montrent les créneaux
+  « Occupé » et, en entier et ouvertes, les interventions. Une ligne limitée à un type ne donne rien des autres
+  événements : sans ligne « tous les types », ils ne se voient pas du tout. « Planifier » par type : créer, modifier,
+  déplacer et supprimer dans cet agenda les seuls événements de ce type ; changer le type d'un événement demande de
+  planifier l'ancien et le nouveau. Pour les membres d'une équipe, on pose une ligne par type. Un événement privé reste
+  « Occupé » quel que soit son type. Les téléphones ignorent toujours les partages. Sans partage limité à un type,
+  rien ne change. **Réactiver le module** après la mise à jour : la table des partages reçoit une colonne
+  (les partages déjà posés valent pour tous les types).
 - Le niveau retenu est le plus haut entre les droits Agenda et tous les partages reçus. Sans aucun partage, DoliCal
   répond comme avant.
 - Les téléphones (CalDAV) ignorent tous les partages, y compris « Planifier » : ils restent aux droits du module

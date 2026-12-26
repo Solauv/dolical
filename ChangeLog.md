@@ -34,6 +34,16 @@
   rendez-vous garde la main dessus ; sur son propre agenda, seuls les droits Agenda comptent. Les téléphones ignorent
   tous les partages jusqu'à nouvel ordre (#197). Le libellé du droit « Régler les partages des agendas » change :
   **réactiver le module** pour le voir.
+- Partage des agendas : un partage peut être limité à un type d'événement. Un choix « Type d'événement » (par défaut
+  « Tous les types ») sur chaque écran qui pose un partage : les trois rôles d'une équipe (les membres peuvent avoir une
+  ligne par type), « Autres partages » et « Partager mon agenda ». Le niveau d'une ligne ne vaut que pour les événements
+  de son type, les lignes se combinent et le plus haut l'emporte : « Disponibilités, tous les types » avec « Détail,
+  Intervention » donne les créneaux « Occupé » et les interventions en entier, qui s'ouvrent. Une ligne limitée à un type
+  ne donne rien des autres événements. « Planifier » par type : on crée, modifie, déplace et supprime seulement les
+  événements de ce type, et changer le type d'un événement demande de planifier l'ancien et le nouveau. L'événement
+  privé reste « Occupé », les téléphones ignorent toujours les partages, et sans partage limité à un type rien ne
+  change. Nouvelle colonne dans la table des partages : **réactiver le module** après la mise à jour (les partages
+  déjà posés valent pour tous les types) (#197).
 - Messagerie : un mail qui propose un rendez-vous affiche ses dates au-dessus de son texte, avec « libre » ou « occupé ».
   Un clic sur une date cale le rendez-vous (sujet du mail, tiers, contact et documents reconnus, rappel par défaut),
   sans formulaire et sans écrire à personne. La ligne propose ensuite « Confirmer par mail » (réponse déjà rédigée, à
