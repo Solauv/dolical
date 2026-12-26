@@ -291,12 +291,15 @@ function dolical_caldav_url(): string
  */
 function dolical_caldav_calendar_users(User $user): array
 {
-    $ids    = [(int) $user->id];
+    $ids = [(int) $user->id];
+    // The phones follow the rights of the module Agenda alone until the agendas shared to someone reach them (#197)
+    if (!dolical_access_all($user, 'read')) {
+        return $ids;
+    }
     $chosen = array_filter(array_map('intval', explode(',', (string) ($user->conf->DOLICAL_CALDAV_SHARED ?? ''))));
     $shown  = dolical_get_calendar_users($user);
-    // The phone gets the events in full : the agendas the user sees in full only
     foreach ($chosen as $id) {
-        if (isset($shown[$id]) && dolical_access_level($user, $id) >= DOLICAL_LEVEL_DETAIL) {
+        if (isset($shown[$id])) {
             $ids[] = $id;
         }
     }
@@ -313,12 +316,13 @@ function dolical_caldav_calendar_users(User $user): array
  */
 function dolical_caldav_calendar_teams(User $user): array
 {
+    // The phones follow the rights of the module Agenda alone until the agendas shared to someone reach them (#197)
+    if (!dolical_access_all($user, 'read')) {
+        return [];
+    }
     $chosen = array_map('dolical_agenda_from_key', array_map('intval', explode(',', (string) ($user->conf->DOLICAL_CALDAV_SHARED ?? ''))));
 
-    // The phone gets the events in full : the team agendas the user sees in full only
-    return array_values(array_filter(array_intersect(array_keys(dolical_team_agenda_rows()), $chosen), function ($agendaId) use ($user) {
-        return dolical_access_level($user, dolical_agenda_key((int) $agendaId)) >= DOLICAL_LEVEL_DETAIL;
-    }));
+    return array_values(array_intersect(array_keys(dolical_team_agenda_rows()), $chosen));
 }
 
 /**
