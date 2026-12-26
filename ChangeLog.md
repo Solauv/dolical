@@ -45,7 +45,7 @@
   change. Chez quelqu'un où l'on ne planifie que certains types, un événement d'un autre type est refusé avec un message
   au lieu de tomber dans son propre agenda, et le formulaire part d'un type planifiable. Sans l'option « types
   d'événement » de l'agenda de Dolibarr, les écrans ne proposent que « Tous les types » (les lignes par type déjà posées
-  restent affichées et retirables). Nouvelle colonne dans la table des partages : **réactiver le module** après la mise à jour (les partages
+  restent affichées, marquées sans effet, et retirables). Nouvelle colonne dans la table des partages : **réactiver le module** après la mise à jour (les partages
   déjà posés valent pour tous les types) (#197).
 - Messagerie : un mail qui propose un rendez-vous affiche ses dates au-dessus de son texte, avec « libre » ou « occupé ».
   Un clic sur une date cale le rendez-vous (sujet du mail, tiers, contact et documents reconnus, rappel par défaut),

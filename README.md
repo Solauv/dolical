@@ -120,9 +120,9 @@ groupe ou d'un agenda d'équipe :
   « Occupé » quel que soit son type. Chez quelqu'un où l'on ne planifie que certains types, un événement d'un autre type
   est refusé avec un message (il n'atterrit plus dans son propre agenda), et le formulaire part d'un type planifiable.
   Sans l'option « types d'événement » du module Agenda de Dolibarr (tout s'enregistre alors « Autre »), les écrans ne
-  proposent que « Tous les types » ; les lignes par type déjà posées restent affichées et retirables, et ne peuvent que
-  refuser. Les téléphones ignorent toujours les partages. Sans partage limité à un type,
-  rien ne change. **Réactiver le module** après la mise à jour : la table des partages reçoit une colonne
+  proposent que « Tous les types » et les lignes par type déjà posées restent listées (« sans effet »), retirables, mais
+  ne donnent rien. Seuls les types dont le code est en lettres, chiffres, `_`, `-` et `.` se choisissent pour un partage.
+  Les téléphones ignorent toujours les partages. Sans partage limité à un type, rien ne change. **Réactiver le module** après la mise à jour : la table des partages reçoit une colonne
   (les partages déjà posés valent pour tous les types).
 - Le niveau retenu est le plus haut entre les droits Agenda et tous les partages reçus. Sans aucun partage, DoliCal
   répond comme avant.
