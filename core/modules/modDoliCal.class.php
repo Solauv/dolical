@@ -420,6 +420,23 @@ class modDoliCal extends DolibarrModules
             'user'     => 0,
         ];
 
+        // Each person opens his own agenda to others (page view/dolical_myshares.php)
+        $this->menu[$r++] = [
+            'fk_menu'  => 'fk_mainmenu=dolical',
+            'type'     => 'left',
+            'titre'    => 'DoliCalMyShares',
+            'prefix'   => '<i class="fas fa-user-friends pictofixedwidth"></i>',
+            'mainmenu' => 'dolical',
+            'leftmenu' => 'dolical_myshares',
+            'url'      => '/dolical/view/dolical_myshares.php',
+            'langs'    => 'dolical@dolical',
+            'position' => 1000 + $r,
+            'enabled'  => 'isModEnabled(\'dolical\')',
+            'perms'    => '$user->hasRight(\'dolical\', \'read\') && $user->hasRight(\'agenda\', \'myactions\', \'read\')',
+            'target'   => '',
+            'user'     => 0,
+        ];
+
         // Hours against money : for whoever may read every project and every invoice
         $this->menu[$r++] = [
             'fk_menu'  => 'fk_mainmenu=dolical',

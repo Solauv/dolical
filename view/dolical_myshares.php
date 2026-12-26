@@ -1,0 +1,91 @@
+<?php
+/* Copyright (C) 2026 Solauv
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+/**
+ * \file    view/dolical_myshares.php
+ * \ingroup dolical
+ * \brief   Each person opens his own agenda to people or groups, at a level : the shares of the administration that
+ *          already reach it are listed, read only
+ */
+
+// Load DoliCal environment
+if (file_exists('../dolical.main.inc.php')) {
+    require_once __DIR__ . '/../dolical.main.inc.php';
+} elseif (file_exists('../../dolical.main.inc.php')) {
+    require_once __DIR__ . '/../../dolical.main.inc.php';
+} else {
+    die('Include of dolical main fails');
+}
+
+require_once DOL_DOCUMENT_ROOT . '/core/class/html.form.class.php';
+require_once DOL_DOCUMENT_ROOT . '/user/class/usergroup.class.php';
+
+global $db, $langs, $user;
+
+$langs->loadLangs(['dolical@dolical', 'agenda', 'errors', 'users']);
+
+// Security check : the calendar is for the internal users, and one opens his own agenda only if he has one
+if (!$user->hasRight('dolical', 'read') || !$user->hasRight('agenda', 'myactions', 'read') || !empty($user->socid)) {
+    accessforbidden();
+}
+
+$action = GETPOST('action', 'aZ09');
+
+/*
+ * Actions : each one is a form with the token, and writes or removes what is his own only
+ */
+
+if ($action !== '' && dolical_valid_post()) {
+    $result = -1;
+    if ($action === 'addmine') {
+        $targetUser  = GETPOSTINT('target_user');
+        $targetGroup = GETPOSTINT('target_group');
+        if (($targetUser > 0) !== ($targetGroup > 0)) {
+            $result = dolical_share_save('user', (int) $user->id, $targetUser > 0 ? 'user' : 'group', $targetUser > 0 ? $targetUser : $targetGroup, GETPOSTINT('level_new'), null, $user, (int) $user->id);
+        }
+    } elseif ($action === 'removemine') {
+        $result = dolical_share_removed(dolical_share_delete_own(GETPOSTINT('share'), $user));
+    }
+    // One message by cause : what was chosen, what was not found, what failed to be written
+    $messages = [-1 => 'DoliCalShareChoose', -2 => 'DoliCalShareNotFound', -3 => 'DoliCalShareWriteError'];
+    setEventMessages($langs->trans($result > 0 ? 'DoliCalShareSaved' : $messages[$result]), null, $result > 0 ? 'mesgs' : 'errors');
+    header('Location: ' . $_SERVER['PHP_SELF']);
+    exit;
+}
+
+/*
+ * View
+ */
+
+$form     = new Form($db);
+$levels   = [
+    DOLICAL_LEVEL_AVAILABILITY => $langs->trans('DoliCalLevelAvailability'),
+    DOLICAL_LEVEL_DETAIL       => $langs->trans('DoliCalLevelDetail'),
+];
+$mine     = dolical_share_list('mine', 0, (int) $user->id);
+$reaching = dolical_share_list_reaching((int) $user->id);
+$people   = array_values(array_diff(dolical_share_person_ids(), [(int) $user->id]));
+
+$title = $langs->trans('DoliCalMyShares');
+
+dolical_header($title, 'dolical-page');
+
+require __DIR__ . '/../core/tpl/dolical_myshares.tpl.php';
+
+// End of page
+llxFooter();
+$db->close();
