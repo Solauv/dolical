@@ -190,11 +190,13 @@ function dolical_is_hidden_from(User $user, ActionComm $event): bool
  * A private event as the calendar gives it to the others : its slot and its availability only. Built from a short
  * list of what it may keep, so that a value added to the events later, by DoliCal or by another module, stays out
  *
- * @param  array $event Event from dolical_fetch_events()
- * @param  int[] $keys  Agendas displayed : people, and team agendas by their key (negative)
+ * @param  array $event   Event from dolical_fetch_events()
+ * @param  int[] $keys    Agendas displayed : people, and team agendas by their key (negative)
+ * @param  bool  $private Whether it is a private event, else an event of an agenda seen as availabilities : the slot is
+ *                        the same, without the mention of private
  * @return array
  */
-function dolical_masked_event(array $event, array $keys): array
+function dolical_masked_event(array $event, array $keys, bool $private = true): array
 {
     global $langs;
 
@@ -220,7 +222,7 @@ function dolical_masked_event(array $event, array $keys): array
         'typeCode'         => '',
         'typeLabel'        => '',
         'typeColor'        => '',
-        'typeIcon'         => 'fas fa-lock',
+        'typeIcon'         => $private ? 'fas fa-lock' : 'far fa-clock',
         'auto'             => false,
         'socName'          => '',
         'project'          => '',
@@ -233,7 +235,7 @@ function dolical_masked_event(array $event, array $keys): array
         'contacts'         => 0,
         'tally'            => ['yes' => 0, 'maybe' => 0, 'no' => 0, 'pending' => 0],
         'answers'          => (object) $answers,
-        'private'          => true,
+        'private'          => $private,
         'masked'           => true,
     ];
 }

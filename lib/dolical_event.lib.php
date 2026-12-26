@@ -241,13 +241,15 @@ function dolical_longest_event(): int
  *
  * An event belongs to a person when he owns it or is one of the users assigned to it, as in the native
  * agenda, and to a team agenda when it was put in it. The events of the other people and of the team agendas are
- * only given to a user allowed to read them. A private event he neither owns, wrote nor takes part in comes as a busy
- * slot only (dolical_masked_event()).
+ * only given to a user allowed to read them. A private event he neither owns, wrote nor takes part in, and an event of
+ * agendas he sees as availabilities only, come as a busy slot (dolical_masked_event()) ; the second kind is left out
+ * when a search or a filter of the type, third party or project is set.
  *
  * The other modules, by the context 'dolicalcalendar' : printFieldListFrom and printFieldListWhere add to the query
  * (table actioncomm as a), as in the agenda of Dolibarr ; completeDolicalEvents gets the events by reference, keyed by
- * their id, to complete them (cssClass : CSS classes of the event in the calendar). What they add to a private event
- * of someone else is left out after them.
+ * their id, to complete them (cssClass : CSS classes of the event in the calendar), and the ids of the events that are
+ * going to be masked (parameter 'masked' : the private events of someone else and the ones seen as availabilities
+ * only). What they add to a masked event is left out after them.
  *
  * @param  User  $user    Current user
  * @param  int   $start   Start of the period, timestamp included
@@ -472,7 +474,7 @@ function dolical_fetch_events(User $user, int $start, int $end, array $userIds, 
                 unset($events[$id]);
                 continue;
             }
-            $hidden[$id] = true;
+            $hidden[$id] = false;
         }
         // Mine when I own it or wrote it, else the agenda it is organized in : its team agenda, or its owner
         $owned     = $event['ownerId'] == $user->id || $event['authorId'] == $user->id;
@@ -498,13 +500,15 @@ function dolical_fetch_events(User $user, int $start, int $end, array $userIds, 
         return [];
     }
 
-    // The other modules complete the events, by reference
+    // The other modules complete the events, by reference ; they are told which ones will be masked
     $hookParameters['events'] = &$events;
+    $hookParameters['masked'] = array_keys($hidden);
     $hookmanager->executeHooks('completeDolicalEvents', $hookParameters);
 
-    // The private events of the others : their slot only, whatever was added to them
-    foreach (array_keys($hidden) as $id) {
-        $events[$id] = dolical_masked_event($events[$id], $keys);
+    // The private events of the others and the ones of an agenda seen as availabilities : their slot only, whatever was
+    // added to them
+    foreach ($hidden as $id => $isPrivate) {
+        $events[$id] = dolical_masked_event($events[$id], $keys, $isPrivate);
     }
 
     return array_values($events);

@@ -1001,7 +1001,7 @@ window.dolical.calendar.blockHtml = function(item, userId) {
 
   let html = '<div class="dolical-event ra-block' + C.stateClasses(event, userId) + (short ? ' is-short' : '') + (tiny ? ' is-tiny' : '') + '" data-id="' + event.id + '" data-user="' + userId + '" data-kind="timed"'
     + ' style="--ra-top:' + top + 'px;--ra-height:' + height + 'px;--ra-left:' + (item.lane * width) + '%;--ra-width:' + width + '%;--ra-color:' + color + '"'
-    + ' title="' + U.esc(U.time(event.s) + ' – ' + U.time(event.e) + ' ' + event.label + (event.masked ? ' · ' + U.t('privateOther') : '')) + '">';
+    + ' title="' + U.esc(U.time(event.s) + ' – ' + U.time(event.e) + ' ' + event.label + (event.masked && event.private ? ' · ' + U.t('privateOther') : '')) + '">';
   // The answers by the hours, always seen : at the foot, a title on two lines hid them on a meeting of an hour
   const signs = C.tallyHtml(event) + C.flagsHtml(event);
   html += '<div class="ra-block__head"><i class="' + U.esc(event.typeIcon) + '"></i><span class="ra-block__time">' + U.esc(U.time(event.s) + (tiny ? '' : ' – ' + U.time(event.e))) + '</span>'
@@ -1049,7 +1049,7 @@ window.dolical.calendar.chipHtml = function(event, userId, withTime) {
   const C = window.dolical.calendar;
   const U = window.dolical.util;
   let html = '<div class="dolical-event ra-chip' + (event.band ? ' is-band' : '') + C.stateClasses(event, userId) + '" data-id="' + event.id + '" data-user="' + userId + '" data-kind="chip"'
-    + ' style="--ra-color:' + C.colorOf(event, userId) + '" title="' + U.esc(event.label + (event.masked ? ' · ' + U.t('privateOther') : '')) + '">';
+    + ' style="--ra-color:' + C.colorOf(event, userId) + '" title="' + U.esc(event.label + (event.masked && event.private ? ' · ' + U.t('privateOther') : '')) + '">';
   if (withTime && !event.allDay) {
     html += '<span class="ra-chip__time">' + U.esc(U.time(event.s)) + '</span>';
   }
