@@ -36,8 +36,7 @@
  */
 function dolical_core_widens(User $user): bool
 {
-    return empty($user->socid) && (int) $user->status === 1 && !dolical_access_ignore_shares()
-        && !dolical_access_all($user, 'read') && $user->hasRight('agenda', 'myactions', 'read');
+    return empty($user->socid) && (int) $user->status === 1 && !dolical_access_all($user, 'read') && $user->hasRight('agenda', 'myactions', 'read');
 }
 
 /**

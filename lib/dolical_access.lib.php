@@ -132,25 +132,6 @@ function dolical_access_pick(array $byType, ?string $type): int
 }
 
 /**
- * Ignore the shares for the rest of the request, or take them into account again. The phones (CalDAV) follow the rights
- * of the module Agenda alone until the shares reach them (#197) : their server switches this on before anything is
- * computed, so that reading, changing and deleting an event there are exactly the ones of the module Agenda
- *
- * @param  bool|null $ignore True to ignore the shares, false to read them again, null to only ask
- * @return bool              Whether the shares are ignored
- */
-function dolical_access_ignore_shares(?bool $ignore = null): bool
-{
-    static $ignored = false;
-
-    if ($ignore !== null) {
-        $ignored = $ignore;
-    }
-
-    return $ignored;
-}
-
-/**
  * The agendas a user holds, with the level of each : from the shares to him and to his groups, and from the people he
  * replaces today (dolical_access_inherited()). Read once by request and by user, until dolical_access_reset(). Nothing for
  * a user who is inactive or external. The tables come with the module enabled again after its update : until then there
@@ -164,7 +145,7 @@ function dolical_access_ignore_shares(?bool $ignore = null): bool
  */
 function dolical_access_received(User $user, bool $forDeleting = false): array
 {
-    if (dolical_access_ignore_shares() || !empty($user->socid) || empty($user->id) || (int) $user->status !== 1) {
+    if (!empty($user->socid) || empty($user->id) || (int) $user->status !== 1) {
         return [];
     }
     $cache = dolical_access_cache();
@@ -334,8 +315,8 @@ function dolical_access_substituted(User $user): array
 {
     global $db;
 
-    // As the shares : nothing for the phones, nor for a user who is inactive or external
-    if (dolical_access_ignore_shares() || !empty($user->socid) || empty($user->id) || (int) $user->status !== 1) {
+    // As the shares : nothing for a user who is inactive or external
+    if (!empty($user->socid) || empty($user->id) || (int) $user->status !== 1) {
         return [];
     }
     if (!dolical_substitute_schema_ready()) {

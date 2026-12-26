@@ -283,8 +283,9 @@ function dolical_caldav_url(): string
 }
 
 /**
- * Agendas a person gets on the phone : his own, then the ones of the colleagues he chose, written when he may change
- * the events of everyone (dolical_caldav_writable())
+ * Agendas a person gets on the phone : his own, then the ones of the colleagues he chose among the agendas he sees,
+ * with the rights of the module Agenda on the events of the others or through the agendas shared to him (#197). Each is
+ * written where he plans in it (dolical_caldav_writable()), else read only
  *
  * @param  User  $user Person
  * @return int[]       Ids of users, his own first
@@ -292,11 +293,11 @@ function dolical_caldav_url(): string
 function dolical_caldav_calendar_users(User $user): array
 {
     $ids = [(int) $user->id];
-    // The phones follow the rights of the module Agenda alone until the agendas shared to someone reach them (#197)
-    if (!dolical_access_all($user, 'read')) {
+    if (!dolical_access_others($user, 'read')) {
         return $ids;
     }
     $chosen = array_filter(array_map('intval', explode(',', (string) ($user->conf->DOLICAL_CALDAV_SHARED ?? ''))));
+    // The people whose agenda he sees at least as availabilities, for one type of event or more
     $shown  = dolical_get_calendar_users($user);
     foreach ($chosen as $id) {
         if (isset($shown[$id])) {
@@ -308,26 +309,27 @@ function dolical_caldav_calendar_users(User $user): array
 }
 
 /**
- * Team agendas a person gets on the phone, after the agendas of the people : the ones he chose among the colleagues
- * (their negative key in the same user parameter DOLICAL_CALDAV_SHARED), written as those
+ * Team agendas a person gets on the phone, after the agendas of the people : the ones he chose among the ones he sees
+ * (their negative key in the same user parameter DOLICAL_CALDAV_SHARED), served as those
  *
  * @param  User  $user Person
  * @return int[]       Ids of team agendas, in the order of their names
  */
 function dolical_caldav_calendar_teams(User $user): array
 {
-    // The phones follow the rights of the module Agenda alone until the agendas shared to someone reach them (#197)
-    if (!dolical_access_all($user, 'read')) {
+    if (!dolical_access_others($user, 'read')) {
         return [];
     }
     $chosen = array_map('dolical_agenda_from_key', array_map('intval', explode(',', (string) ($user->conf->DOLICAL_CALDAV_SHARED ?? ''))));
+    $shown  = array_column(dolical_team_agendas($user), 'agendaId');
 
-    return array_values(array_intersect(array_keys(dolical_team_agenda_rows()), $chosen));
+    return array_values(array_intersect(array_keys(dolical_team_agenda_rows()), $chosen, $shown));
 }
 
 /**
  * Whether the phone of a person gets the list of reminders of someone : his own always, the ones of the colleagues
- * whose agenda he chose only when he asked for them too (user parameter DOLICAL_CALDAV_SHARED_REMINDERS)
+ * whose agenda he chose only when he asked for them too (user parameter DOLICAL_CALDAV_SHARED_REMINDERS), and only
+ * with the right on the events of everyone : the agendas shared to him give availabilities and events, not reminders
  *
  * @param  User $user    Person synchronizing
  * @param  int  $ownerId Person whose list it is
@@ -339,12 +341,13 @@ function dolical_caldav_reminders_listed(User $user, int $ownerId): bool
         return true;
     }
 
-    return !empty($user->conf->DOLICAL_CALDAV_SHARED_REMINDERS) && in_array($ownerId, dolical_caldav_calendar_users($user), true);
+    return !empty($user->conf->DOLICAL_CALDAV_SHARED_REMINDERS) && dolical_access_all($user, 'read') && in_array($ownerId, dolical_caldav_calendar_users($user), true);
 }
 
 /**
- * Whether the phone of a person changes the agenda of someone, and his list of reminders : his own always, the ones
- * of the colleagues and the team agendas when he may change the events of everyone, as in the calendar of Dolibarr
+ * Whether the phone of a person changes the agenda of someone, and his list of reminders : his own always, the others
+ * where he plans, with the rights of the module Agenda on the events of everyone or through the agendas shared to him
+ * (at least for one type of event : dolical_caldav_may_create() asks for the type)
  *
  * @param  User $user    Person synchronizing
  * @param  int  $ownerId Person whose agenda it is, or key of a team agenda (negative)
@@ -352,9 +355,40 @@ function dolical_caldav_reminders_listed(User $user, int $ownerId): bool
  */
 function dolical_caldav_writable(User $user, int $ownerId): bool
 {
-    // The server of the phones ignores the shares (dolical_access_ignore_shares()) : the rights of the module Agenda alone
-    // until the shares reach them (#197)
-    return $ownerId === (int) $user->id || dolical_access_all($user, 'plan');
+    return $ownerId === (int) $user->id || dolical_access_can_plan($user, $ownerId);
+}
+
+/**
+ * Whether the phone of a person may create an event of the type the server writes in the agenda of someone : in his
+ * own agenda always (the right to create is asked beside), in the others where he plans for that type
+ *
+ * @param  User   $user      Person synchronizing
+ * @param  int    $agendaKey Person whose agenda it is, or key of a team agenda (negative)
+ * @param  string $type      Code of the type of the event written
+ * @return bool
+ */
+function dolical_caldav_may_create(User $user, int $agendaKey, string $type): bool
+{
+    return $agendaKey === (int) $user->id || dolical_access_can_plan($user, $agendaKey, $type);
+}
+
+/**
+ * What the shares give a person on an agenda, for the tag of that agenda : empty when he holds none, which is the tag
+ * of an agenda served by the rights of the module Agenda alone. Changes with a level, a type or the right to plan
+ *
+ * @param  User $user      Person synchronizing
+ * @param  int  $agendaKey Person whose agenda it is, or key of a team agenda (negative)
+ * @return string
+ */
+function dolical_caldav_access_tag(User $user, int $agendaKey): string
+{
+    $byType = dolical_access_by_type($user, $agendaKey);
+    if (empty($byType)) {
+        return '';
+    }
+    ksort($byType);
+
+    return md5(json_encode([$byType, dolical_caldav_writable($user, $agendaKey)]));
 }
 
 /**
@@ -616,12 +650,14 @@ function dolical_caldav_report_mark(): string
 }
 
 /**
- * Events of the agenda of a person, or of a team agenda, as iCalendar objects
+ * Events of the agenda of a person, or of a team agenda, as iCalendar objects, as much as the person synchronizing sees
+ * of each : in full, a busy slot (an agenda seen as availabilities, a private event of someone else), or not at all
+ * (a type of event no share gives)
  *
  * @param  User $user           Person synchronizing
  * @param  int  $calendarUserId Person whose agenda it is, or key of a team agenda (negative) : the alarms are then the
  *                              ones of the person synchronizing
- * @return array                [uri => ['id', 'uri', 'etag', 'size', 'lastmodified', 'calendardata', 'component', 'event' => id]]
+ * @return array                [uri => ['id', 'uri', 'etag', 'size', 'lastmodified', 'calendardata', 'component', 'event' => id, 'masked' => bool]]
  */
 function dolical_caldav_objects(User $user, int $calendarUserId): array
 {
@@ -630,7 +666,7 @@ function dolical_caldav_objects(User $user, int $calendarUserId): array
     $langs->loadLangs(['agenda', 'dolical@dolical']);
 
     $sql  = 'SELECT a.id, a.ref_ext, a.label, a.note, a.location, a.datep, a.datep2, a.fulldayevent, a.transparency, a.percent,';
-    $sql .= ' a.fk_user_action, a.datec, a.tms, a.entity, a.recurid, a.visibility';
+    $sql .= ' a.fk_user_action, a.fk_user_author, a.datec, a.tms, a.entity, a.recurid, a.visibility, ca.code as type_code';
     $sql .= ' FROM ' . MAIN_DB_PREFIX . 'actioncomm as a';
     $sql .= ' LEFT JOIN ' . MAIN_DB_PREFIX . 'c_actioncomm as ca ON ca.id = a.fk_action';
     $sql .= ' WHERE a.entity IN (' . getEntity('agenda') . ')';
@@ -724,6 +760,37 @@ function dolical_caldav_objects(User $user, int $calendarUserId): array
         }
     }
 
+    // The agenda of someone else, for a person without the right to read the events of everyone : only the events the
+    // agendas shared to him give, each as the calendar gives it (a type no share gives is out, an event of an agenda
+    // seen as availabilities is a busy slot)
+    $busy = [];
+    if ($calendarUserId !== (int) $user->id && !dolical_access_all($user, 'read')) {
+        $teams = dolical_events_agendas(array_keys($rows));
+        foreach ($rows as $id => $row) {
+            $userIds = [];
+            foreach ($people[$id] ?? [] as $person) {
+                if ($person['kind'] === 'u') {
+                    $userIds[] = $person['id'];
+                }
+            }
+            $ownerId = (int) $row->fk_user_action;
+            if ($ownerId > 0) {
+                $userIds[] = $ownerId;
+            }
+            // An event of a team agenda has no owner : its agenda is among its people
+            if (isset($teams[$id])) {
+                $ownerId   = 0;
+                $userIds[] = dolical_agenda_key($teams[$id]);
+            }
+            $event = ['ownerId' => $ownerId, 'authorId' => (int) $row->fk_user_author, 'userIds' => array_values(array_unique($userIds)), 'typeCode' => (string) $row->type_code];
+            if (dolical_event_unseen($user, $event)) {
+                unset($rows[$id]);
+            } elseif (dolical_event_seen_as_busy($user, $event)) {
+                $busy[$id] = true;
+            }
+        }
+    }
+
     // The private events of the others, in the agenda of a colleague or of a team : a busy slot, without its title,
     // place, description, people, alarms, report nor video call link
     $hidden = array_flip(dolical_hidden_events($user, array_keys($rows)));
@@ -738,6 +805,13 @@ function dolical_caldav_objects(User $user, int $calendarUserId): array
             $row->location = '';
             $row->note     = '';
             $data          = dolical_caldav_vcalendar($row, [], ['name' => '', 'email' => ''], [], '', '');
+        } elseif (isset($busy[$id])) {
+            // An agenda seen as availabilities : the slot and nothing of what it is
+            $row           = clone $row;
+            $row->label    = $langs->transnoentities('DoliCalBusyOther');
+            $row->location = '';
+            $row->note     = '';
+            $data          = dolical_caldav_vcalendar($row, [], ['name' => '', 'email' => ''], [], '', '', true);
         } else {
             $ownerId = (int) $row->fk_user_action;
             if ($ownerId > 0 && !isset($owners[$ownerId])) {
@@ -758,6 +832,8 @@ function dolical_caldav_objects(User $user, int $calendarUserId): array
             'size'         => strlen($data),
             'calendardata' => $data,
             'component'    => 'vevent',
+            // A slot seen as availabilities : read only, neither changed nor deleted from a phone
+            'masked'       => isset($busy[$id]) && !isset($hidden[$id]),
         ];
     }
 
@@ -773,9 +849,11 @@ function dolical_caldav_objects(User $user, int $calendarUserId): array
  * @param  int[]  $alarms  Delays of the reminders before the start, in seconds
  * @param  string $report  Report of the meeting
  * @param  string $visio   Video call link : the place when there is none, and the conference of the standard
+ * @param  bool   $slot    Whether it is a busy slot of an agenda seen as availabilities : marked private, and no link to
+ *                         the event, which does not open
  * @return string
  */
-function dolical_caldav_vcalendar($row, array $people, array $owner, array $alarms, string $report, string $visio = ''): string
+function dolical_caldav_vcalendar($row, array $people, array $owner, array $alarms, string $report, string $visio = '', bool $slot = false): string
 {
     global $db;
 
@@ -825,11 +903,13 @@ function dolical_caldav_vcalendar($row, array $people, array $owner, array $alar
     }
     $vevent->add('TRANSP', !empty($row->transparency) ? 'OPAQUE' : 'TRANSPARENT');
     // Private : the phones that know it say so. Only on the private ones, the others keep their tag
-    if (in_array((string) ($row->visibility ?? ''), DOLICAL_PRIVATE_VALUES, true)) {
+    if ($slot || in_array((string) ($row->visibility ?? ''), DOLICAL_PRIVATE_VALUES, true)) {
         $vevent->add('CLASS', 'PRIVATE');
     }
     $vevent->add('STATUS', 'CONFIRMED');
-    $vevent->add('URL', dol_buildpath('/dolical/dolicalindex.php', 3) . '?event=' . ((int) $row->id));
+    if (!$slot) {
+        $vevent->add('URL', dol_buildpath('/dolical/dolicalindex.php', 3) . '?event=' . ((int) $row->id));
+    }
 
     // Organizer and participants with an email, their answer as the phone knows it
     $partstat = [1 => 'ACCEPTED', 2 => 'TENTATIVE', -1 => 'DECLINED', 0 => 'NEEDS-ACTION'];
@@ -1650,15 +1730,38 @@ function dolical_caldav_update(User $user, ActionComm $event, string $served, ar
 }
 
 /**
- * Remove an event from the phone : deleted by whoever may, declined by the others, gone from his calendar either way
+ * Whether a person may delete an event from his phone : not a private event of someone else, and in his own agenda only
+ * what is his or what the right on the events of everyone gives. What a share gives on another agenda is not used there :
+ * the participant of a meeting of someone else only declines it, even where she plans that person's agenda
  *
- * @param  User       $user  Person synchronizing
- * @param  ActionComm $event Event, resources loaded
+ * @param  User       $user      Person synchronizing
+ * @param  ActionComm $event     Event, resources loaded
+ * @param  bool       $ownAgenda Whether the event is removed from his own agenda
  * @return bool
  */
-function dolical_caldav_delete(User $user, ActionComm $event): bool
+function dolical_caldav_may_delete(User $user, ActionComm $event, bool $ownAgenda): bool
 {
-    if (dolical_can_delete_event($user, $event)) {
+    if (!$ownAgenda) {
+        return dolical_can_delete_event($user, $event);
+    }
+    if (dolical_is_hidden_from($user, $event)) {
+        return false;
+    }
+
+    return (($event->authorid == $user->id || $event->userownerid == $user->id) && dolical_access_can_delete($user, (int) $user->id)) || dolical_access_all($user, 'delete');
+}
+
+/**
+ * Remove an event from the phone : deleted by whoever may, declined by the others, gone from his calendar either way
+ *
+ * @param  User       $user      Person synchronizing
+ * @param  ActionComm $event     Event, resources loaded
+ * @param  bool       $ownAgenda Whether the event is removed from his own agenda (dolical_caldav_may_delete())
+ * @return bool
+ */
+function dolical_caldav_delete(User $user, ActionComm $event, bool $ownAgenda = false): bool
+{
+    if (dolical_caldav_may_delete($user, $event, $ownAgenda)) {
         return dolical_delete_event_series($event, 'one', $user)['success'];
     }
     dolical_caldav_set_answer($event, (int) $user->id, -1);
