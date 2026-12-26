@@ -266,7 +266,10 @@ function dolical_fetch_events(User $user, int $start, int $end, array $userIds, 
     if (!dolical_access_others($user, 'read')) {
         $userIds = [(int) $user->id];
     }
-    $keys      = array_values(array_filter(array_map('intval', $userIds)));
+    // The entry "every agenda" of the substitutes is no agenda : a browser that sends it gets nothing for it
+    $keys      = array_values(array_filter(array_map('intval', $userIds), function ($key) {
+        return $key !== 0 && $key !== DOLICAL_ALL_AGENDAS;
+    }));
     // The agendas he sees, his own always : an agenda shared to him is asked for like any other, and a share is not
     // checked by the calendar when it is not shown (a link, an old choice). Nothing to compute with the right on
     // the events of everyone

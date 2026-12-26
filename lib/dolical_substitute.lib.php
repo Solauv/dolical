@@ -28,19 +28,6 @@
  */
 
 /**
- * Whether the table of the substitutes is there : not until the module is enabled again after an update. The substitutes
- * are then not read, so nobody gets more than before
- *
- * @return bool
- */
-function dolical_substitute_schema_ready(): bool
-{
-    global $db;
-
-    return (bool) $db->query('SELECT fk_user FROM ' . MAIN_DB_PREFIX . 'dolical_substitute WHERE 1 = 0');
-}
-
-/**
  * The day a form posted : three fields named after the prefix (day, month, year), as the selector of a date writes them
  *
  * @param  string $prefix Prefix of the fields

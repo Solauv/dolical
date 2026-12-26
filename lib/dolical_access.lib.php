@@ -78,6 +78,10 @@ const DOLICAL_ACCESS_RIGHTS = ['read' => 'read', 'plan' => 'create', 'delete' =>
  */
 function dolical_access_level(User $user, int $agendaKey, ?string $type = null, bool $forDeleting = false): int
 {
+    // The entry "every agenda" is no agenda : nobody asks for it
+    if ($agendaKey === DOLICAL_ALL_AGENDAS) {
+        return DOLICAL_LEVEL_NONE;
+    }
     $level = dolical_access_pick(dolical_access_by_type($user, $agendaKey, $forDeleting), $type);
     if (($agendaKey === (int) $user->id && $user->hasRight('agenda', 'myactions', 'read')) || dolical_access_all($user, 'read')) {
         $level = max($level, DOLICAL_LEVEL_DETAIL);
@@ -97,6 +101,9 @@ function dolical_access_level(User $user, int $agendaKey, ?string $type = null, 
  */
 function dolical_access_by_type(User $user, int $agendaKey, bool $forDeleting = false): array
 {
+    if ($agendaKey === DOLICAL_ALL_AGENDAS) {
+        return [];
+    }
     $received = dolical_access_received($user, $forDeleting);
     $byType   = $received[$agendaKey] ?? [];
     if ($agendaKey !== (int) $user->id && $agendaKey !== 0) {
@@ -288,6 +295,25 @@ function dolical_access_shares(User $user): array
 }
 
 /**
+ * Whether the table of the substitutes is there : not until the module is enabled again after an update. The substitutes
+ * are then not read, so nobody gets more than before. Asked once by request, without a query that fails (nothing in the log)
+ *
+ * @return bool
+ */
+function dolical_substitute_schema_ready(): bool
+{
+    global $db;
+    static $ready = null;
+
+    if ($ready === null) {
+        $resql = $db->query("SHOW TABLES LIKE '" . $db->escape(str_replace('_', '\\_', MAIN_DB_PREFIX . 'dolical_substitute')) . "'");
+        $ready = $resql && $db->num_rows($resql) > 0;
+    }
+
+    return $ready;
+}
+
+/**
  * Today, as the day the substitutes' periods are compared with (their bounds are days, and included)
  *
  * @return string Y-m-d, in the time zone of the server
@@ -311,6 +337,9 @@ function dolical_access_substituted(User $user): array
 
     // As the shares : nothing for the phones, nor for a user who is inactive or external
     if (dolical_access_ignore_shares() || !empty($user->socid) || empty($user->id) || (int) $user->status !== 1) {
+        return [];
+    }
+    if (!dolical_substitute_schema_ready()) {
         return [];
     }
     $cache = dolical_access_cache();
@@ -389,15 +418,12 @@ function dolical_access_inherited(User $person, User $substitute): array
     $delete = [];
     $own    = (int) $person->id;
 
-    // Her own agenda
-    $canRead = $person->hasRight('agenda', 'myactions', 'read') || dolical_access_all($person, 'read');
-    if (dolical_access_can_plan($person, $own)) {
-        $plan[$own][DOLICAL_ALL_TYPES] = DOLICAL_LEVEL_PLAN;
-    } elseif ($canRead) {
-        $plan[$own][DOLICAL_ALL_TYPES] = DOLICAL_LEVEL_DETAIL;
-    }
-    if (dolical_access_can_delete($person, $own)) {
-        $delete[$own][DOLICAL_ALL_TYPES] = DOLICAL_LEVEL_PLAN;
+    // Her own agenda : never more than the level she has on it herself, which starts with reading her events
+    if ($person->hasRight('agenda', 'myactions', 'read') || dolical_access_all($person, 'read')) {
+        $plan[$own][DOLICAL_ALL_TYPES] = dolical_access_can_plan($person, $own) ? DOLICAL_LEVEL_PLAN : DOLICAL_LEVEL_DETAIL;
+        if (dolical_access_can_delete($person, $own)) {
+            $delete[$own][DOLICAL_ALL_TYPES] = DOLICAL_LEVEL_PLAN;
+        }
     }
 
     // What she holds from her shares, as she may use it
@@ -415,14 +441,13 @@ function dolical_access_inherited(User $person, User $substitute): array
         }
     }
 
-    // What the rights Agenda of the core give her on the events of the others, for all the agendas
-    if (dolical_access_all($person, 'plan')) {
-        $plan[DOLICAL_ALL_AGENDAS][DOLICAL_ALL_TYPES] = DOLICAL_LEVEL_PLAN;
-    } elseif (dolical_access_all($person, 'read')) {
-        $plan[DOLICAL_ALL_AGENDAS][DOLICAL_ALL_TYPES] = DOLICAL_LEVEL_DETAIL;
-    }
-    if (dolical_access_all($person, 'delete')) {
-        $delete[DOLICAL_ALL_AGENDAS][DOLICAL_ALL_TYPES] = DOLICAL_LEVEL_PLAN;
+    // What the rights Agenda of the core give her on the events of the others, for all the agendas : planning and
+    // deleting need reading, as the level she has herself
+    if (dolical_access_all($person, 'read')) {
+        $plan[DOLICAL_ALL_AGENDAS][DOLICAL_ALL_TYPES] = dolical_access_all($person, 'plan') ? DOLICAL_LEVEL_PLAN : DOLICAL_LEVEL_DETAIL;
+        if (dolical_access_all($person, 'delete')) {
+            $delete[DOLICAL_ALL_AGENDAS][DOLICAL_ALL_TYPES] = DOLICAL_LEVEL_PLAN;
+        }
     }
 
     // Nothing on his own agenda, which only his own rights rule
@@ -510,6 +535,9 @@ function dolical_access_is_typed(User $user, int $agendaKey): bool
  */
 function dolical_access_can_plan(User $user, int $agendaKey, ?string $type = null): bool
 {
+    if ($agendaKey === DOLICAL_ALL_AGENDAS) {
+        return false;
+    }
     if ($agendaKey === (int) $user->id) {
         // His own agenda : the rights of the module Agenda alone, a share never gives them
         return $user->hasRight('agenda', 'myactions', 'create') || dolical_access_all($user, 'plan');
@@ -552,6 +580,9 @@ function dolical_access_plan_types(User $user, int $agendaKey): ?array
  */
 function dolical_access_can_delete(User $user, int $agendaKey, ?string $type = null): bool
 {
+    if ($agendaKey === DOLICAL_ALL_AGENDAS) {
+        return false;
+    }
     if ($agendaKey === (int) $user->id) {
         return $user->hasRight('agenda', 'myactions', 'delete') || dolical_access_all($user, 'delete');
     }
