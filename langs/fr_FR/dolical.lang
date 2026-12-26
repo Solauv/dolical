@@ -987,3 +987,14 @@ DoliCalShareSaved               = Partage enregistré
 DoliCalShareChoose              = Le partage n'a pas été écrit : choisissez une seule personne, un seul groupe ou un seul agenda de chaque côté, et un niveau
 DoliCalShareNotFound            = Le partage n'a pas été écrit : la personne, le groupe ou l'agenda est introuvable, ou n'est pas un salarié actif de la société (personne), ou le partage n'existe plus
 DoliCalShareWriteError          = Le partage n'a pas pu être écrit : erreur de la base de données (voir le journal de Dolibarr)
+
+DoliCalMyShares                 = Partager mon agenda
+DoliCalMySharesIntro            = Ouvrez votre agenda à des collègues ou à des groupes, sans attendre l'administration. Chacun voit ce que vous lui ouvrez, sans pouvoir planifier, modifier ni supprimer chez vous.
+DoliCalMySharesWho              = Qui voit mon agenda
+DoliCalMySharesAdminHelp        = Les partages réglés par l'administration qui couvrent votre agenda : le vôtre, ou celui d'un de vos groupes ou équipes. Vous ne pouvez ni les retirer ni les modifier.
+DoliCalMySharesByAdmin          = Réglé par l'administration
+DoliCalMySharesMine             = Mes partages
+DoliCalMySharesMineHelp         = Les personnes et les groupes à qui vous avez ouvert votre agenda. Ajouter une personne ou un groupe déjà partagé change son niveau.
+DoliCalMySharesHighest          = Le niveau retenu est le plus haut : un partage personnel ne peut ni retirer ni abaisser un partage de l'administration.
+DoliCalSharesOwn                = Agendas ouverts par chacun
+DoliCalSharesOwnHelp            = Ce que chaque personne a ouvert de son propre agenda. L'administration peut le retirer, pas le modifier.

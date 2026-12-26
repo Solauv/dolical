@@ -987,3 +987,14 @@ DoliCalShareSaved               = Share saved
 DoliCalShareChoose              = The share was not written: choose a single person, group or team agenda on each side, and a level
 DoliCalShareNotFound            = The share was not written: the person, group or agenda is not found, or the person is not an active employee, or the share no longer exists
 DoliCalShareWriteError          = The share could not be written: database error (see the log of Dolibarr)
+
+DoliCalMyShares                 = Share my agenda
+DoliCalMySharesIntro            = Open your agenda to colleagues or groups, without waiting for the administration. Each one sees what you open to him, and cannot plan, change or delete in your agenda.
+DoliCalMySharesWho              = Who sees my agenda
+DoliCalMySharesAdminHelp        = The shares set by the administration that cover your agenda: yours, or the one of a group or team of yours. You can neither remove nor change them.
+DoliCalMySharesByAdmin          = Set by the administration
+DoliCalMySharesMine             = My shares
+DoliCalMySharesMineHelp         = The people and groups you opened your agenda to. Adding a person or group already shared changes its level.
+DoliCalMySharesHighest          = The highest level is kept: a personal share can neither remove nor lower a share of the administration.
+DoliCalSharesOwn                = Agendas opened by each person
+DoliCalSharesOwnHelp            = What each person opened of his own agenda. The administration can remove it, not change it.
