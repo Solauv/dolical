@@ -259,6 +259,11 @@ if ($view === 'form') {
         }
     }
 
+    // A copy goes in the agenda of the event copied only when the user plans in it, else in his own
+    if ($isNew && $source !== null && $canAssignAll && !dolical_access_can_plan($user, (int) $formValues['owner_id'])) {
+        $formValues['owner_id'] = (int) $user->id;
+    }
+
     // What comes from the browser or from a cloned event is kept only when the user may see it
     if ($event === null) {
         $formValues['socid']      = dolical_can_see_object($user, 'societe', (int) $formValues['socid']) ? (int) $formValues['socid'] : 0;

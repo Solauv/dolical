@@ -32,6 +32,7 @@
  * @var array<int, array<string, mixed>>           $calendarUsers
  * @var array<int, array<string, mixed>>           $teamAgendas
  * @var bool                                       $canAssignAll
+ * @var array<string, mixed>                       $formValues
  */
 
 $untilDay      = dol_print_date($formValues['recurUntil'], '%Y-%m-%d', 'tzuserrel');
@@ -180,16 +181,21 @@ $title = $isNew ? $langs->trans('DoliCalNewEvent') : $langs->trans('DoliCalEditE
             <?php // With team agendas, the field chooses the agenda of the event : a person, its organizer, or a team agenda ?>
             <?php
             $ownerKey    = (int) $formValues['owner_id'];
-            // Chosen by whoever plans in the agendas of others : his own, the one the event is in, and the ones he plans in
-            $planable    = function (array $agenda) use ($user, $ownerKey, $canAssignAll): bool {
-                return !$canAssignAll || $agenda['id'] === $ownerKey || $agenda['id'] === (int) $user->id || dolical_access_can_plan($user, $agenda['id']);
+            // Chosen by whoever plans in the agendas of others : the one the event is in, and the ones he plans in (his own
+            // among them when he may). An event in an agenda he does not plan in stays there : the list is locked on it
+            $locked      = $canAssignAll && !$isNew && !dolical_access_can_plan($user, $ownerKey);
+            $planable    = function (array $agenda) use ($user, $ownerKey, $canAssignAll, $locked): bool {
+                if ($locked) {
+                    return $agenda['id'] === $ownerKey;
+                }
+                return !$canAssignAll || $agenda['id'] === $ownerKey || dolical_access_can_plan($user, $agenda['id']);
             };
             $ownerPeople = array_filter($calendarUsers, $planable);
             $ownerTeams  = array_filter($teamAgendas, $planable);
             ?>
             <div class="dolical-field">
                 <label for="dolical-owner"><i class="<?php echo empty($teamAgendas) ? 'fas fa-crown' : 'far fa-calendar-alt'; ?> pictofixedwidth"></i><?php echo $langs->trans(empty($teamAgendas) ? 'DoliCalOrganizer' : 'DoliCalAgenda'); ?></label>
-                <select id="dolical-owner" name="owner_id" class="dolical-select"<?php echo $canAssignAll ? '' : ' disabled'; ?>>
+                <select id="dolical-owner" name="owner_id" class="dolical-select"<?php echo $canAssignAll && !$locked ? '' : ' disabled'; ?>>
                     <?php if (!empty($ownerTeams)) : ?>
                         <optgroup label="<?php echo dol_escape_htmltag($langs->trans('DoliCalPeople')); ?>">
                     <?php endif; ?>
