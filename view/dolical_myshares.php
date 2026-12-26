@@ -74,10 +74,13 @@ if ($action !== '' && dolical_valid_post()) {
  */
 
 $form     = new Form($db);
+// What a share shows in the tables (the three levels, the administration gives planning) and what a person offers
 $levels   = [
     DOLICAL_LEVEL_AVAILABILITY => $langs->trans('DoliCalLevelAvailability'),
     DOLICAL_LEVEL_DETAIL       => $langs->trans('DoliCalLevelDetail'),
+    DOLICAL_LEVEL_PLAN         => $langs->trans('DoliCalLevelPlan'),
 ];
+$offered  = array_diff_key($levels, [DOLICAL_LEVEL_PLAN => '']);
 $mine     = dolical_share_list('mine', 0, (int) $user->id);
 $reaching = dolical_share_list_reaching((int) $user->id);
 $canShare = dolical_share_exists('user', (int) $user->id);
