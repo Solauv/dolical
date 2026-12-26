@@ -583,6 +583,28 @@ function dolical_time_add(ActionComm $event, int $userId, int $taskId, int $seco
 }
 
 /**
+ * Whether the user logs or removes the time of someone in a meeting : his own always, the one of the others when he may
+ * change the meeting, and he wrote it, owns it or may change the events of everyone ; else only for the people whose
+ * agenda he plans in (a share of planning gives the meeting of an agenda, not the time of all its people)
+ *
+ * @param  ActionComm $event  Meeting, resources loaded
+ * @param  int        $userId Person whose time it is
+ * @param  User       $user   Current user
+ * @return bool
+ */
+function dolical_time_may_set(ActionComm $event, int $userId, User $user): bool
+{
+    if ($userId === (int) $user->id) {
+        return true;
+    }
+    if (!dolical_can_edit_event($user, $event)) {
+        return false;
+    }
+
+    return dolical_access_all($user, 'plan') || $event->authorid == $user->id || $event->userownerid == $user->id || dolical_access_can_plan($user, $userId);
+}
+
+/**
  * Log the time of a meeting, for each of its people ; what is already billed stays as it is
  *
  * @param  ActionComm $event   Event, resources loaded
@@ -610,10 +632,11 @@ function dolical_time_save(ActionComm $event, string $place, int $seconds, array
     }
 
     // The time of the others : for whoever may change the meeting
-    $mineOnly = !dolical_can_edit_event($user, $event);
-    $wanted   = $mineOnly ? array_intersect($wanted, [(int) $user->id]) : $wanted;
+    $wanted = array_filter($wanted, function ($userId) use ($event, $user) {
+        return dolical_time_may_set($event, (int) $userId, $user);
+    });
     foreach (dolical_time_rows((int) $event->id) as $userId => $row) {
-        if ($mineOnly && $userId !== (int) $user->id) {
+        if (!dolical_time_may_set($event, (int) $userId, $user)) {
             continue;
         }
         // Billed, or already the time asked : it stays as it is, with its service and its note

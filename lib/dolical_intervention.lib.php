@@ -893,6 +893,11 @@ function dolical_intervention_move(ActionComm $event, int $start, int $end, bool
     $agendaId = dolical_event_agenda((int) $event->id);
     $current  = $agendaId > 0 ? dolical_agenda_key($agendaId) : (int) $event->userownerid;
     $switch   = $agendaKey !== $current;
+    // The people already there whom the user does not plan for stay : only the ones added are filtered
+    $staying  = array_values(array_filter(array_map('intval', array_keys($event->userassigned)), function ($userId) use ($user, $current, $agendaKey) {
+        return $userId > 0 && $userId !== $current && $userId !== $agendaKey && !dolical_access_can_plan($user, $userId);
+    }));
+    $others   = array_values(array_unique(array_merge($others, $staying)));
 
     $db->begin();
     // The agenda first : its owner, or its team agenda, as when it is dropped in another column of the calendar

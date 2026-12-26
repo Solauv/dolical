@@ -208,9 +208,11 @@ function dolical_import_join(string $uid, User $owner, array $read, array $peopl
         unset($people['answers']['user'][(int) $event->userownerid]);
         $people['users'] = array_keys($people['answers']['user']);
         dolical_import_complete((int) $event->id, $people, $user);
-        // Every date of its series goes in the team agenda
-        $ids = !empty($event->recurid) ? array_keys(dolical_series_occurrences($event)) : [(int) $event->id];
-        foreach ($current > 0 ? [] : $ids as $id) {
+        // Every date of its series goes in the team agenda, when the user plans in the agenda it leaves and in the one it
+        // reaches : else it stays where it is
+        $ids  = !empty($event->recurid) ? array_keys(dolical_series_occurrences($event)) : [(int) $event->id];
+        $move = $current === 0 && dolical_access_can_plan($user, (int) $event->userownerid) && dolical_access_can_plan($user, dolical_agenda_key($agendaId));
+        foreach ($move ? $ids : [] as $id) {
             dolical_set_event_agenda((int) $id, $agendaId);
         }
 
