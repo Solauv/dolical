@@ -45,12 +45,14 @@ if (!$permissionToRead || $user->socid > 0 || !dolical_can_create($user)) {
 
 $action = GETPOST('action', 'aZ09');
 
-// The agenda of the user, or of a colleague or a team agenda (negative key) with the right on the events of others
-$owners = array_filter(dolical_get_calendar_users($user), function ($person) use ($user) {
-    return $person['id'] === (int) $user->id || dolical_access_can_plan($user, $person['id']);
+// The agenda of the user, or of a colleague or a team agenda (negative key) with the right on the events of others, for
+// the type the import creates
+$importType = dolical_caldav_type();
+$owners = array_filter(dolical_get_calendar_users($user), function ($person) use ($user, $importType) {
+    return $person['id'] === (int) $user->id || dolical_access_can_plan($user, $person['id'], $importType);
 });
-$teams  = array_filter(dolical_team_agendas($user), function ($agenda) use ($user) {
-    return dolical_access_can_plan($user, $agenda['id']);
+$teams  = array_filter(dolical_team_agendas($user), function ($agenda) use ($user, $importType) {
+    return dolical_access_can_plan($user, $agenda['id'], $importType);
 });
 // Chosen beforehand by the page of the team agendas
 $chosenOwner = GETPOSTINT('owner');

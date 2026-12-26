@@ -1654,6 +1654,15 @@ function dolical_save_event(ActionComm $event, array $data, User $user): int
     $agendaId      = 0;
     $ownerKey      = (int) $data['owner_id'];
     $currentKey    = $isNew ? (int) $user->id : ($currentAgenda > 0 ? dolical_agenda_key($currentAgenda) : (int) $event->userownerid);
+    // An agenda planned for other types only : said, not left to the fallback in the own agenda
+    $planTypes = $ownerKey !== $currentKey && $ownerKey !== (int) $user->id ? dolical_access_plan_types($user, $ownerKey) : null;
+    if ($planTypes !== null && !empty($planTypes) && !dolical_access_can_plan($user, $ownerKey, (string) $event->type_code)) {
+        $labels = dolical_get_event_types();
+        $event->error = $langs->trans('DoliCalPlanOnlyTypes', implode(', ', array_map(function ($code) use ($labels) {
+            return (string) ($labels[$code]['label'] ?? $code);
+        }, $planTypes)));
+        return -1;
+    }
     if (!dolical_access_can_plan($user, $currentKey, $oldType ?? (string) $event->type_code) || !dolical_access_can_plan($user, $ownerKey, (string) $event->type_code)) {
         // Without the right on both agendas, an event stays mine, or in its team agenda
         $agendaId = $currentAgenda;

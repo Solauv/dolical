@@ -1394,6 +1394,22 @@ function dolical_caldav_occurrences(array $read, int $until): array
 }
 
 /**
+ * The type of the events created from a phone or an imported file : the default type of the agenda when it uses the
+ * types, the generic "Other" otherwise (what dolical_save_event() makes of any type then)
+ *
+ * @return string Code of the type
+ */
+function dolical_caldav_type(): string
+{
+    if (!getDolGlobalString('AGENDA_USE_EVENT_TYPE')) {
+        return 'AC_OTH';
+    }
+    $type = getDolGlobalString('AGENDA_USE_EVENT_TYPE_DEFAULT', 'AC_RDV');
+
+    return isset(dolical_get_event_types()[$type]) ? $type : 'AC_RDV';
+}
+
+/**
  * Create the events of an iCalendar object, sent by a phone or read from an imported file : one, or a series with
  * the dates its rule and its extra dates give, the answers already given and the alarm of the owner
  *
@@ -1440,14 +1456,13 @@ function dolical_caldav_create(User $user, string $uri, array $read, ?User $owne
     };
 
     $people = $people ?? dolical_caldav_people($read['emails'], $user, $agendaId > 0 ? 0 : (int) $owner->id, $read['names'] ?? []);
-    $types  = getDolGlobalString('AGENDA_USE_EVENT_TYPE') ? dolical_get_event_types() : [];
-    $type   = getDolGlobalString('AGENDA_USE_EVENT_TYPE_DEFAULT', 'AC_RDV');
+    $typeCode = dolical_caldav_type();
 
     $event          = new ActionComm($db);
     $event->ref_ext = dol_trunc('dav:' . $uri . '|' . $read['uid'], 255, 'right', 'UTF-8', 1);
     $data           = [
         'label'        => $read['label'] !== '' ? $read['label'] : $langs->transnoentities('DoliCalUntitled'),
-        'type_code'    => isset($types[$type]) ? $type : 'AC_RDV',
+        'type_code'    => $typeCode,
         'fullday'      => $read['fullday'] ? 1 : 0,
         'start'        => $read['start'],
         'end'          => $read['end'],

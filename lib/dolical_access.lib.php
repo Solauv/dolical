@@ -242,6 +242,28 @@ function dolical_access_can_plan(User $user, int $agendaKey, ?string $type = nul
 }
 
 /**
+ * The types of event the user plans in an agenda, when a share limits it to some of them
+ *
+ * @param  User $user      Current user
+ * @param  int  $agendaKey A person (his id), a team agenda (negative key)
+ * @return string[]|null   Codes of the types ; null when every type is planned, or when the agenda is not planned by type
+ */
+function dolical_access_plan_types(User $user, int $agendaKey): ?array
+{
+    if (!dolical_access_can_plan($user, $agendaKey, null) || dolical_access_can_plan($user, $agendaKey, DOLICAL_ALL_TYPES)) {
+        return null;
+    }
+    $codes = [];
+    foreach (dolical_access_received($user)[$agendaKey] ?? [] as $code => $level) {
+        if ($level >= DOLICAL_LEVEL_PLAN && (string) $code !== DOLICAL_ALL_TYPES) {
+            $codes[] = (string) $code;
+        }
+    }
+
+    return $codes;
+}
+
+/**
  * Whether the user may delete the events of an agenda : a share at the level of planning gives it in the agenda of
  * someone else, to whoever may delete his own events
  *

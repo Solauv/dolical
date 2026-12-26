@@ -174,6 +174,31 @@ function dolical_import_complete(int $id, array $people, User $user): bool
 }
 
 /**
+ * The type of event of each event
+ *
+ * @param  int[] $ids Events
+ * @return array      [id => code of the type]
+ */
+function dolical_import_types(array $ids): array
+{
+    global $db;
+
+    $types = [];
+    if (empty($ids)) {
+        return $types;
+    }
+    $sql   = 'SELECT a.id, ca.code FROM ' . MAIN_DB_PREFIX . 'actioncomm as a';
+    $sql  .= ' INNER JOIN ' . MAIN_DB_PREFIX . 'c_actioncomm as ca ON ca.id = a.fk_action';
+    $sql  .= ' WHERE a.id IN (' . $db->sanitize(implode(',', array_map('intval', $ids))) . ')';
+    $resql = $db->query($sql);
+    while ($resql && ($obj = $db->fetch_object($resql))) {
+        $types[(int) $obj->id] = (string) $obj->code;
+    }
+
+    return $types;
+}
+
+/**
  * The same meeting already in this Dolibarr outside the agenda of the person : in the agenda of a colleague (his own
  * import, his phone) or made here and sent to the calendar the file comes from. The person joins it, with the people
  * found, rather than getting a copy of it : the copy showed the meeting twice for everyone in both. Only by whoever
@@ -210,10 +235,16 @@ function dolical_import_join(string $uid, User $owner, array $read, array $peopl
         dolical_import_complete((int) $event->id, $people, $user);
         // Every date of its series goes in the team agenda, when the user plans in the agenda it leaves and in the one it
         // reaches : else it stays where it is
-        $ids  = !empty($event->recurid) ? array_keys(dolical_series_occurrences($event)) : [(int) $event->id];
-        $move = $current === 0 && dolical_access_can_plan($user, (int) $event->userownerid, (string) $event->type_code) && dolical_access_can_plan($user, dolical_agenda_key($agendaId), (string) $event->type_code);
-        foreach ($move ? $ids : [] as $id) {
-            dolical_set_event_agenda((int) $id, $agendaId);
+        $ids   = !empty($event->recurid) ? array_keys(dolical_series_occurrences($event)) : [(int) $event->id];
+        $types = dolical_import_types($ids);
+        $from  = (int) $event->userownerid;
+        $to    = dolical_agenda_key($agendaId);
+        foreach ($ids as $id) {
+            // Each date by its own type : one the user does not plan in both agendas keeps its agenda
+            $type = $types[$id] ?? (string) $event->type_code;
+            if ($current === 0 && dolical_access_can_plan($user, $from, $type) && dolical_access_can_plan($user, $to, $type)) {
+                dolical_set_event_agenda((int) $id, $agendaId);
+            }
         }
 
         return (int) $event->id;

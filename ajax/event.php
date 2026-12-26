@@ -215,6 +215,11 @@ if ($view === 'form') {
             'elements'   => array_filter(explode(',', GETPOST('elements', 'alphanohtml'))),
             'note'       => '',
         ];
+        // A column planned for some types only : the form starts with the first of them, the default type would be refused
+        $planTypes = $ownerId !== (int) $user->id && getDolGlobalString('AGENDA_USE_EVENT_TYPE') ? dolical_access_plan_types($user, $ownerId) : null;
+        if (!empty($planTypes) && !in_array($formValues['type_code'], $planTypes, true)) {
+            $formValues['type_code'] = reset($planTypes);
+        }
         // From a mail (sent by POST, never in an address) : its subject as title, its correspondents as contacts,
         // its Message-ID kept on the event
         $formValues['label'] = dol_trunc(trim(preg_replace('/\s+/', ' ', GETPOST('label', 'alphanohtml'))), 255, 'right', 'UTF-8', 1);
