@@ -125,14 +125,14 @@ $named = function (string $type, int $id): string {
         <?php if (!$canShare) : ?>
             <p class="opacitymedium"><?php echo $langs->trans('DoliCalMySharesNotEmployee'); ?></p>
         <?php else : ?>
-        <?php echo $formStart('addmine', 'dolical-shares__new'); ?>
-            <span class="dolical-shares__label"><?php echo $langs->trans('DoliCalSharesTarget'); ?></span>
-            <?php echo $form->select_dolusers('', 'target_user', 1, null, 0, $people ?: [0], '', '0', 0, 0, '', 0, '', 'minwidth200 maxwidth300'); ?>
-            <span class="opacitymedium"><?php echo $langs->trans('DoliCalSharesOr'); ?></span>
-            <?php echo $form->select_dolgroups(0, 'target_group', 1, '', 0, '', [], '0', false, 'minwidth200'); ?>
-            <?php echo $form->selectarray('level_new', $levels, DOLICAL_LEVEL_AVAILABILITY, 0, 0, 0, '', 0, 0, 0, '', 'minwidth150', 1); ?>
-            <button type="submit" class="dolical-btn dolical-btn--primary"><i class="fas fa-plus"></i><?php echo $langs->trans('Add'); ?></button>
-        </form>
+            <?php echo $formStart('addmine', 'dolical-shares__new'); ?>
+                <span class="dolical-shares__label"><?php echo $langs->trans('DoliCalSharesTarget'); ?></span>
+                <?php echo $form->select_dolusers('', 'target_user', 1, null, 0, $people ?: [0], '', '0', 0, 0, '', 0, '', 'minwidth200 maxwidth300'); ?>
+                <span class="opacitymedium"><?php echo $langs->trans('DoliCalSharesOr'); ?></span>
+                <?php echo $form->select_dolgroups(0, 'target_group', 1, '', 0, '', [], '0', false, 'minwidth200'); ?>
+                <?php echo $form->selectarray('level_new', $levels, DOLICAL_LEVEL_AVAILABILITY, 0, 0, 0, '', 0, 0, 0, '', 'minwidth150', 1); ?>
+                <button type="submit" class="dolical-btn dolical-btn--primary"><i class="fas fa-plus"></i><?php echo $langs->trans('Add'); ?></button>
+            </form>
         <?php endif; ?>
     </div>
 </div>
