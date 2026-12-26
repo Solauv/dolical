@@ -23,6 +23,8 @@
  * Rendered by dolical_print_calendar() (inherits its scope). Expects: $calendarConfig, $calendarUsers,
  * $calendarGroups, $teamAgendas, $eventTypes, $views, $langs, $user.
  * The grid itself is drawn by js/modules/calendar.js from the events of ajax/events.php.
+ *
+ * @var Translate $langs
  */
 ?>
 <?php // Inside the page of another module : the height it chose, instead of the height of the screen ?>
