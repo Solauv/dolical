@@ -1401,12 +1401,11 @@ function dolical_caldav_occurrences(array $read, int $until): array
  */
 function dolical_caldav_type(): string
 {
-    if (!getDolGlobalString('AGENDA_USE_EVENT_TYPE')) {
-        return 'AC_OTH';
-    }
     $type = getDolGlobalString('AGENDA_USE_EVENT_TYPE_DEFAULT', 'AC_RDV');
+    // What dolical_save_event() writes of it, "Other" included when the type is no longer active
+    $asked = getDolGlobalString('AGENDA_USE_EVENT_TYPE') && isset(dolical_get_event_types()[$type]) ? $type : 'AC_RDV';
 
-    return isset(dolical_get_event_types()[$type]) ? $type : 'AC_RDV';
+    return dolical_event_type_for($asked);
 }
 
 /**

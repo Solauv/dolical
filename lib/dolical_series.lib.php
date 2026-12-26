@@ -269,6 +269,12 @@ function dolical_save_event_series(ActionComm $event, array $data, User $user): 
             } else {
                 [$targetData['start'], $targetData['end']] = dolical_wall_shift($targetStart, $newStart, (int) $data['end']);
             }
+            // A type the user plans in the agenda of the date, not in the one of the form : the date stays in its own
+            $targetAgenda = dolical_event_agenda($targetId);
+            $targetKey    = $targetAgenda > 0 ? dolical_agenda_key($targetAgenda) : (int) $target->userownerid;
+            if (dolical_event_plan_only($user, (int) $data['owner_id'], $targetKey, dolical_event_type_for((string) $data['type_code'], (string) $target->type_code)) !== null) {
+                $targetData['owner_id'] = $targetKey;
+            }
             if (dolical_save_event($target, $targetData, $user) > 0) {
                 $result['updated']++;
                 $kept[] = $targetId;

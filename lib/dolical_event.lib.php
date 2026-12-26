@@ -473,10 +473,6 @@ function dolical_fetch_events(User $user, int $start, int $end, array $userIds, 
             unset($events[$id]);
             continue;
         }
-        // The columns of an event : the agendas where the user has a level for its type, where a share limits him by type
-        if (!$allRead) {
-            $events[$id]['userIds'] = dolical_event_columns($user, $event);
-        }
         // The agendas shared to the user show him an event as a busy slot, unless it is in an agenda he sees in full
         if (!$allRead && dolical_event_seen_as_busy($user, $event)) {
             if ($filtered) {
@@ -494,6 +490,19 @@ function dolical_fetch_events(User $user, int $start, int $end, array $userIds, 
             }
         }
         $events[$id]['editable']     = dolical_access_can_plan($user, $owned ? (int) $user->id : $agendaKey, $event['typeCode']);
+        // The columns of an event : the agendas where the user has a level for its type, where a share limits him by type
+        if (!$allRead) {
+            $columns = dolical_event_columns($user, $event, $events[$id]['editable']);
+            if (empty($columns)) {
+                unset($events[$id], $hidden[$id]);
+                continue;
+            }
+            // Its owner is one of them : the first one seen when he is not
+            if ($columns !== $event['userIds'] && !in_array((int) $event['ownerId'], $columns, true) && in_array((int) $event['ownerId'], $event['userIds'], true)) {
+                $events[$id]['ownerId'] = (int) $columns[0];
+            }
+            $events[$id]['userIds'] = $columns;
+        }
         $events[$id]['contacts']     = $event['contacts'] ?? 0;
         $events[$id]['tally']        = $event['tally'] ?? ['yes' => 0, 'maybe' => 0, 'no' => 0, 'pending' => 0];
         // An object even when empty : the browser reads it as a map of the answers by user
@@ -548,18 +557,19 @@ function dolical_event_unseen(User $user, array $event): bool
 /**
  * The agendas an event shows in for the user : where a share limits him by type, only the ones he has a level in for the
  * type of the event, else it would be a busy slot in the column of an agenda it tells nothing about. The others are kept as
- * they are
+ * they are, and so is the owner of an event the user may change
  *
- * @param  User  $user  Current user
- * @param  array<string, mixed> $event Event of dolical_fetch_events() : 'userIds', 'typeCode'
+ * @param  User  $user     Current user
+ * @param  array<string, mixed> $event Event of dolical_fetch_events() : 'ownerId', 'userIds', 'typeCode'
+ * @param  bool  $editable Whether the user may change the event
  * @return int[]
  */
-function dolical_event_columns(User $user, array $event): array
+function dolical_event_columns(User $user, array $event, bool $editable): array
 {
-    return array_values(array_filter($event['userIds'], function ($key) use ($user, $event) {
+    return array_values(array_filter($event['userIds'], function ($key) use ($user, $event, $editable) {
         $key = (int) $key;
 
-        return $key === 0 || $key === (int) $user->id || !dolical_access_is_typed($user, $key)
+        return $key === 0 || $key === (int) $user->id || ($editable && $key === (int) $event['ownerId']) || !dolical_access_is_typed($user, $key)
             || dolical_access_level($user, $key, $event['typeCode']) >= DOLICAL_LEVEL_AVAILABILITY;
     }));
 }
@@ -1581,6 +1591,48 @@ function dolical_restore_contact_answers(ActionComm $event): bool
 }
 
 /**
+ * The type an event is written with : the one asked when the agenda uses the types of event and it is active, the one
+ * the event has when it is not (an existing event), else the generic "Other"
+ *
+ * @param  string      $asked   Code of the type asked
+ * @param  string|null $current Code of the type of the event already written, null for a new one
+ * @return string               Code of the type
+ */
+function dolical_event_type_for(string $asked, ?string $current = null): string
+{
+    $typeCode = 'AC_OTH';
+    if (getDolGlobalString('AGENDA_USE_EVENT_TYPE')) {
+        if (isset(dolical_get_event_types()[$asked])) {
+            $typeCode = $asked;
+        } elseif ($current !== null && $current !== '') {
+            $typeCode = $current;
+        }
+    }
+
+    return $typeCode;
+}
+
+/**
+ * The types a user plans in an agenda when an event of another type is asked there : the event is refused, it does not
+ * fall back in his own agenda. Only where a share limits him by type
+ *
+ * @param  User   $user       Current user
+ * @param  int    $ownerKey   Agenda asked
+ * @param  int    $currentKey Agenda the event is in (the user's own for a new one)
+ * @param  string $type       Code of the type of the event
+ * @return string[]|null      The codes of the types planned, null when there is nothing to refuse
+ */
+function dolical_event_plan_only(User $user, int $ownerKey, int $currentKey, string $type): ?array
+{
+    if ($ownerKey === $currentKey || $ownerKey === (int) $user->id) {
+        return null;
+    }
+    $types = dolical_access_plan_types($user, $ownerKey);
+
+    return !empty($types) && !dolical_access_can_plan($user, $ownerKey, $type) ? $types : null;
+}
+
+/**
  * Create or update an event from the form of the calendar, with its people and its linked elements
  *
  * @param  ActionComm $event Event, new or loaded with its resources
@@ -1622,15 +1674,7 @@ function dolical_save_event(ActionComm $event, array $data, User $user): int
     $oldType = $isNew ? null : (string) $event->type_code;
 
     // Type : the dictionary when the agenda uses it, the generic "Other" otherwise
-    $typeCode = 'AC_OTH';
-    if (getDolGlobalString('AGENDA_USE_EVENT_TYPE')) {
-        $types = dolical_get_event_types();
-        if (isset($types[$data['type_code']])) {
-            $typeCode = $data['type_code'];
-        } elseif (!$isNew && !empty($event->type_code)) {
-            $typeCode = $event->type_code;
-        }
-    }
+    $typeCode = dolical_event_type_for((string) $data['type_code'], $isNew ? null : (string) $event->type_code);
     // An automatic event keeps its type, the form never offers it
     if ($isNew || $event->type !== 'systemauto') {
         $cactioncomm = new CActionComm($db);
@@ -1678,11 +1722,11 @@ function dolical_save_event(ActionComm $event, array $data, User $user): int
     $ownerKey      = (int) $data['owner_id'];
     $currentKey    = $isNew ? (int) $user->id : ($currentAgenda > 0 ? dolical_agenda_key($currentAgenda) : (int) $event->userownerid);
     // An agenda planned for other types only : said, not left to the fallback in the own agenda
-    $planTypes = $ownerKey !== $currentKey && $ownerKey !== (int) $user->id ? dolical_access_plan_types($user, $ownerKey) : null;
-    if ($planTypes !== null && !empty($planTypes) && !dolical_access_can_plan($user, $ownerKey, (string) $event->type_code)) {
+    $planTypes = dolical_event_plan_only($user, $ownerKey, $currentKey, (string) $event->type_code);
+    if ($planTypes !== null) {
         $labels = dolical_get_event_types();
-        $event->error = $langs->trans('DoliCalPlanOnlyTypes', implode(', ', array_map(function ($code) use ($labels) {
-            return (string) ($labels[$code]['label'] ?? $code);
+        $event->error = $langs->transnoentitiesnoconv('DoliCalPlanOnlyTypes', implode(', ', array_map(function ($code) use ($labels) {
+            return dol_html_entity_decode((string) ($labels[$code]['label'] ?? $code), ENT_QUOTES | ENT_HTML5);
         }, $planTypes)));
         return -1;
     }

@@ -303,7 +303,7 @@ function dolical_intervention_people(array $eventIds): array
  */
 function dolical_intervention_type(): string
 {
-    return getDolGlobalString('AGENDA_USE_EVENT_TYPE') ? 'AC_INT' : 'AC_OTH';
+    return dolical_event_type_for('AC_INT');
 }
 
 /**

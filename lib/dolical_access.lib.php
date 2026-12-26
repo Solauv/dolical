@@ -130,7 +130,7 @@ function dolical_access_received(User $user): array
     }
     $cache = dolical_access_cache();
     if (isset($cache[(int) $user->id])) {
-        return $cache[(int) $user->id];
+        return dolical_access_typed_only_with_types($cache[(int) $user->id]);
     }
 
     // The groups of the user : a share to a group reaches its members of the moment
@@ -191,7 +191,29 @@ function dolical_access_received(User $user): array
     }
     dolical_access_cache([(int) $user->id => $received] + $cache);
 
-    return $received;
+    return dolical_access_typed_only_with_types($received);
+}
+
+/**
+ * Without the types of event in the Agenda module every event is "Other" : a line limited to a type gives nothing, so the
+ * shares received are the ones for every type only
+ *
+ * @param  array<int, array<string, int>> $received From dolical_access_received()
+ * @return array<int, array<string, int>>
+ */
+function dolical_access_typed_only_with_types(array $received): array
+{
+    if (getDolGlobalString('AGENDA_USE_EVENT_TYPE')) {
+        return $received;
+    }
+    $kept = [];
+    foreach ($received as $key => $byType) {
+        if (isset($byType[DOLICAL_ALL_TYPES])) {
+            $kept[$key] = [DOLICAL_ALL_TYPES => $byType[DOLICAL_ALL_TYPES]];
+        }
+    }
+
+    return $kept;
 }
 
 /**
