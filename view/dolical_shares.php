@@ -68,10 +68,14 @@ $chosen = function (array $fields): ?array {
  */
 
 if ($action !== '' && dolical_valid_post()) {
-    $level  = GETPOSTINT('level');
+    // One selector of level by form, named after it
+    $levelOf = ['setmember' => 'member', 'setlead' => 'lead', 'setplanner' => 'planner', 'addshare' => 'new'][$action] ?? '';
+    $level   = $levelOf !== '' ? GETPOSTINT('level_' . $levelOf) : 0;
     $result = -1;
-    if (in_array($action, ['setmember', 'setlead', 'setplanner', 'removeteam'], true) && dolical_share_exists('group', $groupId)) {
-        if ($action === 'setmember') {
+    if (in_array($action, ['setmember', 'setlead', 'setplanner', 'removeteam'], true)) {
+        if (!dolical_share_exists('group', $groupId)) {
+            $result = -2;
+        } elseif ($action === 'setmember') {
             $result = dolical_share_save('group', $groupId, 'group', $groupId, $level, 'member', $user);
         } elseif ($action === 'setlead') {
             $target = $chosen(['lead_user' => 'user']);
@@ -80,16 +84,18 @@ if ($action !== '' && dolical_valid_post()) {
             $target = $chosen(['planner_user' => 'user', 'planner_group' => 'group']);
             $result = $target !== null && $level > 0 ? dolical_share_save('group', $groupId, $target[0], $target[1], $level, 'planner', $user) : -1;
         } else {
-            $result = dolical_share_delete(GETPOSTINT('share'), true) ? 1 : -1;
+            $result = dolical_share_removed(dolical_share_delete(GETPOSTINT('share'), 'team', $groupId));
         }
     } elseif ($action === 'addshare') {
         $source = $chosen(['source_user' => 'user', 'source_group' => 'group', 'source_agenda' => 'agenda']);
         $target = $chosen(['target_user' => 'user', 'target_group' => 'group']);
         $result = $source !== null && $target !== null && $level > 0 ? dolical_share_save($source[0], $source[1], $target[0], $target[1], $level, null, $user) : -1;
-    } elseif ($action === 'removeshare') {
-        $result = dolical_share_delete(GETPOSTINT('share')) ? 1 : -1;
+    } elseif ($action === 'removeshare' || $action === 'removeorphan') {
+        $result = dolical_share_removed(dolical_share_delete(GETPOSTINT('share'), $action === 'removeshare' ? 'simple' : 'orphan'));
     }
-    setEventMessages($langs->trans($result > 0 ? 'DoliCalShareSaved' : 'DoliCalShareError'), null, $result > 0 ? 'mesgs' : 'errors');
+    // One message by cause : what was chosen, what was not found, what failed to be written
+    $messages = [-1 => 'DoliCalShareChoose', -2 => 'DoliCalShareNotFound', -3 => 'DoliCalShareWriteError'];
+    setEventMessages($langs->trans($result > 0 ? 'DoliCalShareSaved' : $messages[$result]), null, $result > 0 ? 'mesgs' : 'errors');
     header('Location: ' . $_SERVER['PHP_SELF'] . ($groupId > 0 ? '?group=' . $groupId : ''));
     exit;
 }
@@ -118,6 +124,7 @@ if ($groupId > 0 && dolical_share_exists('group', $groupId)) {
     $groupId = 0;
 }
 $shares = dolical_share_list('simple');
+$people = dolical_share_person_ids();
 
 $title = $langs->trans('DoliCalShares');
 

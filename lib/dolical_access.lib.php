@@ -89,7 +89,7 @@ function dolical_access_received(User $user): array
 
     // The groups of the user : a share to a group reaches its members of the moment
     $groups = [];
-    $sql    = 'SELECT fk_usergroup FROM ' . MAIN_DB_PREFIX . 'usergroup_user WHERE fk_user = ' . ((int) $user->id);
+    $sql    = 'SELECT fk_usergroup FROM ' . MAIN_DB_PREFIX . 'usergroup_user WHERE fk_user = ' . ((int) $user->id) . ' AND entity IN (' . getEntity('usergroup') . ')';
     $resql  = $db->query($sql);
     while ($resql && ($obj = $db->fetch_object($resql))) {
         $groups[] = (int) $obj->fk_usergroup;
@@ -113,7 +113,7 @@ function dolical_access_received(User $user): array
     // The members of the groups shared, of the moment
     if (!empty($members)) {
         $sql   = 'SELECT fk_usergroup, fk_user FROM ' . MAIN_DB_PREFIX . 'usergroup_user';
-        $sql  .= ' WHERE fk_usergroup IN (' . $db->sanitize(implode(',', array_keys($members))) . ')';
+        $sql  .= ' WHERE fk_usergroup IN (' . $db->sanitize(implode(',', array_keys($members))) . ') AND entity IN (' . getEntity('usergroup') . ')';
         $resql = $db->query($sql);
         while ($resql && ($obj = $db->fetch_object($resql))) {
             $members[(int) $obj->fk_usergroup][] = (int) $obj->fk_user;

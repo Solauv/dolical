@@ -47,7 +47,37 @@ function dolical_share_can_set(User $user): bool
 }
 
 /**
- * Whether a source or a target of a share exists : a person active and internal, a group, a team agenda
+ * Condition of a query on the table user (alias u) : the people whose agenda DoliCal shows, an employee active and
+ * internal, as dolical_get_calendar_users()
+ *
+ * @return string SQL condition
+ */
+function dolical_share_person_sql(): string
+{
+    return 'u.statut = 1 AND u.employee = 1 AND (u.fk_soc IS NULL OR u.fk_soc = 0) AND u.entity IN (' . getEntity('user') . ')';
+}
+
+/**
+ * The people a share may be about : employees active and internal
+ *
+ * @return int[]
+ */
+function dolical_share_person_ids(): array
+{
+    global $db;
+
+    $ids   = [];
+    $resql = $db->query('SELECT u.rowid FROM ' . MAIN_DB_PREFIX . 'user as u WHERE ' . dolical_share_person_sql());
+    while ($resql && ($obj = $db->fetch_object($resql))) {
+        $ids[] = (int) $obj->rowid;
+    }
+
+    return $ids;
+}
+
+/**
+ * Whether a source or a target of a share exists and may be one : a person who is an employee active and internal, a
+ * group, a team agenda
  *
  * @param  string $type 'user', 'group' or 'agenda' (a team agenda is a source only)
  * @param  int    $id   Its id
@@ -60,17 +90,16 @@ function dolical_share_exists(string $type, int $id): bool
     if ($id <= 0) {
         return false;
     }
-    if ($type === 'user') {
-        return dolical_filter_active_users([$id]) === [$id];
-    }
     if ($type === 'agenda') {
         return isset(dolical_team_agenda_rows()[$id]);
     }
-    if ($type !== 'group') {
+    if ($type === 'user') {
+        $resql = $db->query('SELECT u.rowid FROM ' . MAIN_DB_PREFIX . 'user as u WHERE u.rowid = ' . $id . ' AND ' . dolical_share_person_sql());
+    } elseif ($type === 'group') {
+        $resql = $db->query('SELECT rowid FROM ' . MAIN_DB_PREFIX . 'usergroup WHERE rowid = ' . $id . ' AND entity IN (' . getEntity('usergroup') . ')');
+    } else {
         return false;
     }
-
-    $resql = $db->query('SELECT rowid FROM ' . MAIN_DB_PREFIX . 'usergroup WHERE rowid = ' . $id . ' AND entity IN (' . getEntity('usergroup') . ')');
 
     return $resql && $db->num_rows($resql) > 0;
 }
@@ -108,7 +137,8 @@ function dolical_share_key_sql(string $sourceType, int $source, string $targetTy
  * @param  int         $level      DOLICAL_LEVEL_NONE (removes it), DOLICAL_LEVEL_AVAILABILITY or DOLICAL_LEVEL_DETAIL
  * @param  string|null $role       One of DOLICAL_SHARE_ROLES, null for a simple share
  * @param  User        $user       Current user
- * @return int                     > 0 when written or removed, < 0 on error or when the share is not allowed
+ * @return int                     1 when written or removed ; -1 when the parameters are wrong ; -2 when a person, a
+ *                                 group or a team agenda is not found or may not be shared ; -3 on a write error
  */
 function dolical_share_save(string $sourceType, int $source, string $targetType, int $target, int $level, ?string $role, User $user): int
 {
@@ -116,29 +146,30 @@ function dolical_share_save(string $sourceType, int $source, string $targetType,
 
     if (!in_array($sourceType, ['user', 'group', 'agenda'], true) || !in_array($targetType, ['user', 'group'], true)
         || ($role !== null && !in_array($role, DOLICAL_SHARE_ROLES, true))
-        || ($level !== DOLICAL_LEVEL_NONE && !in_array($level, DOLICAL_SHARE_LEVELS, true))) {
+        || ($level !== DOLICAL_LEVEL_NONE && !in_array($level, DOLICAL_SHARE_LEVELS, true))
+        || ($sourceType === 'user' && $targetType === 'user' && $source === $target)) {
         return -1;
     }
-    // Nothing to give to oneself ; and a team agenda, a person or a group must exist
-    if (($sourceType === $targetType && $source === $target && $sourceType === 'user') || !dolical_share_exists($sourceType, $source) || !dolical_share_exists($targetType, $target)) {
-        return -1;
+    // A team agenda, a person or a group must exist
+    if (!dolical_share_exists($sourceType, $source) || !dolical_share_exists($targetType, $target)) {
+        return -2;
     }
 
     $where  = dolical_share_key_sql($sourceType, $source, $targetType, $target, $role);
     $result = 1;
     if ($level === DOLICAL_LEVEL_NONE) {
-        $result = $db->query('DELETE FROM ' . MAIN_DB_PREFIX . 'dolical_share WHERE ' . $where) ? 1 : -1;
+        $result = $db->query('DELETE FROM ' . MAIN_DB_PREFIX . 'dolical_share WHERE ' . $where) ? 1 : -3;
     } else {
         $resql = $db->query('SELECT rowid FROM ' . MAIN_DB_PREFIX . 'dolical_share WHERE ' . $where);
         $obj   = $resql ? $db->fetch_object($resql) : null;
         if ($obj) {
             $sql    = 'UPDATE ' . MAIN_DB_PREFIX . 'dolical_share SET level = ' . $level . ', fk_user_modif = ' . ((int) $user->id) . ' WHERE rowid = ' . ((int) $obj->rowid);
-            $result = $db->query($sql) ? 1 : -1;
+            $result = $db->query($sql) ? 1 : -3;
         } else {
             $sql  = 'INSERT INTO ' . MAIN_DB_PREFIX . 'dolical_share (entity, source_type, fk_source, target_type, fk_target, level, role, date_creation, fk_user_creat)';
             $sql .= ' VALUES (' . ((int) $conf->entity) . ", '" . $db->escape($sourceType) . "', " . $source . ", '" . $db->escape($targetType) . "', " . $target . ', ' . $level;
             $sql .= ', ' . ($role === null ? 'NULL' : "'" . $db->escape($role) . "'") . ", '" . $db->idate(dol_now()) . "', " . ((int) $user->id) . ')';
-            $result = $db->query($sql) ? 1 : -1;
+            $result = $db->query($sql) ? 1 : -3;
         }
     }
     if ($result < 0) {
@@ -152,20 +183,56 @@ function dolical_share_save(string $sourceType, int $source, string $targetType,
 /**
  * Remove one share of the administration
  *
- * @param  int  $shareId Its id
- * @param  bool $teams   Whether the ones of the screen of a team are meant too, else the simple ones only
- * @return bool          Whether the query went through
+ * @param  int    $shareId Its id
+ * @param  string $scope   'simple' (a share without role), 'team' (a share of the screen of the team $groupId) or
+ *                         'orphan' (a share of the screen of a team whose group no longer exists)
+ * @param  int    $groupId The group of the team for 'team'
+ * @return int             Number of shares removed (0 when none matched), -1 on error
  */
-function dolical_share_delete(int $shareId, bool $teams = false): bool
+function dolical_share_delete(int $shareId, string $scope = 'simple', int $groupId = 0): int
 {
     global $db;
 
     $sql  = 'DELETE FROM ' . MAIN_DB_PREFIX . 'dolical_share WHERE rowid = ' . $shareId . ' AND fk_user_owner IS NULL';
-    $sql .= ' AND entity IN (' . getEntity('dolical_share') . ')' . ($teams ? '' : ' AND role IS NULL');
-    $ok   = (bool) $db->query($sql);
+    $sql .= ' AND entity IN (' . getEntity('dolical_share') . ')';
+    if ($scope === 'team') {
+        $sql .= " AND role IS NOT NULL AND source_type = 'group' AND fk_source = " . $groupId;
+    } elseif ($scope === 'orphan') {
+        $sql .= " AND role IS NOT NULL AND source_type = 'group' AND NOT EXISTS (SELECT g.rowid FROM " . MAIN_DB_PREFIX . 'usergroup as g WHERE g.rowid = fk_source)';
+    } else {
+        $sql .= ' AND role IS NULL';
+    }
+    $resql = $db->query($sql);
     dolical_access_reset();
 
-    return $ok;
+    return $resql ? (int) $db->affected_rows($resql) : -1;
+}
+
+/**
+ * The answer of a removal as the one of a write
+ *
+ * @param  int $removed Number of shares removed, -1 on error
+ * @return int          1 when one was removed, -2 when none matched (not found), -3 on error
+ */
+function dolical_share_removed(int $removed): int
+{
+    return $removed > 0 ? 1 : ($removed === 0 ? -2 : -3);
+}
+
+/**
+ * Remove every share that has to do with a person or a group that is deleted : as the source, as the target
+ *
+ * @param  string $type 'user' or 'group'
+ * @param  int    $id   Its id
+ * @return void
+ */
+function dolical_share_delete_party(string $type, int $id): void
+{
+    global $db;
+
+    $type = $db->escape($type);
+    $db->query('DELETE FROM ' . MAIN_DB_PREFIX . "dolical_share WHERE (source_type = '" . $type . "' AND fk_source = " . $id . ") OR (target_type = '" . $type . "' AND fk_target = " . $id . ') OR fk_user_owner = ' . ($type === 'user' ? $id : 0));
+    dolical_access_reset();
 }
 
 /**
@@ -185,7 +252,8 @@ function dolical_share_delete_agenda(int $agendaId): void
 /**
  * The shares set by the administration, as the page lists them
  *
- * @param  string $kind 'simple' (no role) or 'team' (the roles of a team, of the group given)
+ * @param  string $kind 'simple' (no role, and the ones of a team whose group no longer exists) or 'team' (the roles of a
+ *                      team, of the group given)
  * @param  int    $groupId The group of the team for 'team'
  * @return array<int, array<string, mixed>> [['id', 'sourceType', 'source', 'targetType', 'target', 'level', 'role']] in the order of writing
  */
@@ -195,7 +263,11 @@ function dolical_share_list(string $kind, int $groupId = 0): array
 
     $sql  = 'SELECT rowid, source_type, fk_source, target_type, fk_target, level, role FROM ' . MAIN_DB_PREFIX . 'dolical_share';
     $sql .= ' WHERE fk_user_owner IS NULL AND entity IN (' . getEntity('dolical_share') . ')';
-    $sql .= $kind === 'team' ? " AND role IS NOT NULL AND source_type = 'group' AND fk_source = " . $groupId : ' AND role IS NULL';
+    if ($kind === 'team') {
+        $sql .= " AND role IS NOT NULL AND source_type = 'group' AND fk_source = " . $groupId;
+    } else {
+        $sql .= ' AND (role IS NULL OR NOT EXISTS (SELECT g.rowid FROM ' . MAIN_DB_PREFIX . 'usergroup as g WHERE g.rowid = fk_source))';
+    }
     $sql .= ' ORDER BY rowid';
 
     $shares = [];

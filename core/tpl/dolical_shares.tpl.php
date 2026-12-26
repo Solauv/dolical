@@ -21,13 +21,14 @@
  * \brief   Page of the shares of the agendas : the screen of a team, then the other shares.
  *
  * Rendered by view/dolical_shares.php (inherits its scope). Expects: $form, $levels (level => label), $teamAgendas
- * (id => name), $groupId (the team chosen, 0 for none), $team ('member' => level, 'lead' and 'planner' => shares),
+ * (id => name), $people (ids of the people a share may be about), $groupId (the team chosen, 0 for none), $team ('member' => level, 'lead' and 'planner' => shares),
  * $shares (the simple ones), $langs.
  *
  * @var Form                         $form
  * @var Translate                    $langs
  * @var array<int, string>           $levels
  * @var array<int, string>           $teamAgendas
+ * @var int[]                        $people
  * @var int                          $groupId
  * @var array<string, mixed>         $team
  * @var array<int, array<string, mixed>> $shares
@@ -51,12 +52,13 @@ $formStart = function (string $action, string $class = '') use ($groupId): strin
 /**
  * The selector of a level
  *
- * @param  int  $selected Level selected
- * @param  bool $none     Whether "none" is offered
- * @return string         HTML
+ * @param  int    $selected Level selected
+ * @param  bool   $none     Whether "none" is offered
+ * @param  string $name     Name and id of the selector, unique in the page : level_ then the role
+ * @return string           HTML
  */
-$levelSelect = function (int $selected, bool $none) use ($form, $levels): string {
-    return $form->selectarray('level', $none ? $levels : array_diff_key($levels, [DOLICAL_LEVEL_NONE => '']), $selected, 0, 0, 0, '', 0, 0, 0, '', 'minwidth150', 1);
+$levelSelect = function (int $selected, bool $none, string $name) use ($form, $levels): string {
+    return $form->selectarray($name, $none ? $levels : array_diff_key($levels, [DOLICAL_LEVEL_NONE => '']), $selected, 0, 0, 0, '', 0, 0, 0, '', 'minwidth150', 1);
 };
 
 /**
@@ -83,11 +85,25 @@ $removeButton = function (string $action, int $id) use ($formStart, $langs): str
     return $formStart($action) . '<input type="hidden" name="share" value="' . $id . '"><button type="submit" class="dolical-btn" title="' . dol_escape_htmltag($langs->trans('Delete')) . '"><i class="fas fa-trash"></i></button></form>';
 };
 
+/**
+ * The selector of a group
+ *
+ * @param  string $name     Name and id of the selector
+ * @param  int    $selected Group selected, 0 for none
+ * @return string           HTML
+ */
 $groupSelect = function (string $name, int $selected) use ($form): string {
     return $form->select_dolgroups($selected, $name, 1, '', 0, '', [], '0', false, 'minwidth200');
 };
-$userSelect  = function (string $name) use ($form): string {
-    return $form->select_dolusers('', $name, 1, null, 0, '', '', '0', 0, 0, '', 0, '', 'minwidth200 maxwidth300');
+
+/**
+ * The selector of a person : the employees active and internal only
+ *
+ * @param  string $name Name and id of the selector
+ * @return string       HTML
+ */
+$userSelect  = function (string $name) use ($form, $people): string {
+    return $form->select_dolusers('', $name, 1, null, 0, $people ?: [0], '', '0', 0, 0, '', 0, '', 'minwidth200 maxwidth300');
 };
 ?>
 <div class="dolical-shares">
@@ -103,7 +119,7 @@ $userSelect  = function (string $name) use ($form): string {
 
         <?php // Choosing a team changes nothing : a plain page address ?>
         <form class="dolical-shares__row" method="GET" action="<?php echo dol_escape_htmltag($_SERVER['PHP_SELF']); ?>">
-            <label for="dolical-shares-group"><?php echo $langs->trans('DoliCalSharesTeam'); ?></label>
+            <label for="group"><?php echo $langs->trans('DoliCalSharesTeam'); ?></label>
             <?php echo $groupSelect('group', $groupId); ?>
             <button type="submit" class="dolical-btn"><i class="fas fa-check"></i><?php echo $langs->trans('DoliCalSharesChoose'); ?></button>
         </form>
@@ -112,8 +128,8 @@ $userSelect  = function (string $name) use ($form): string {
             <h3><?php echo $langs->trans('DoliCalSharesMembers'); ?></h3>
             <p class="opacitymedium"><?php echo $langs->trans('DoliCalSharesMembersHelp'); ?></p>
             <?php echo $formStart('setmember'); ?>
-                <label for="level"><?php echo $langs->trans('DoliCalSharesLevel'); ?></label>
-                <?php echo $levelSelect($team['member'], true); ?>
+                <label for="level_member"><?php echo $langs->trans('DoliCalSharesLevel'); ?></label>
+                <?php echo $levelSelect($team['member'], true, 'level_member'); ?>
                 <button type="submit" class="dolical-btn dolical-btn--primary"><i class="fas fa-save"></i><?php echo $langs->trans('Save'); ?></button>
             </form>
 
@@ -139,7 +155,7 @@ $userSelect  = function (string $name) use ($form): string {
                         <span class="opacitymedium"><?php echo $langs->trans('DoliCalSharesOr'); ?></span>
                         <?php echo $groupSelect('planner_group', 0); ?>
                     <?php endif; ?>
-                    <?php echo $levelSelect(DOLICAL_LEVEL_DETAIL, false); ?>
+                    <?php echo $levelSelect(DOLICAL_LEVEL_DETAIL, false, 'level_' . $role); ?>
                     <button type="submit" class="dolical-btn dolical-btn--primary"><i class="fas fa-plus"></i><?php echo $langs->trans('Add'); ?></button>
                 </form>
             <?php endforeach; ?>
@@ -165,7 +181,7 @@ $userSelect  = function (string $name) use ($form): string {
                         <td><?php echo $named($share['sourceType'], $share['source']); ?></td>
                         <td><?php echo $named($share['targetType'], $share['target']); ?></td>
                         <td><?php echo dol_escape_htmltag($levels[$share['level']] ?? ''); ?></td>
-                        <td class="right"><?php echo $removeButton('removeshare', $share['id']); ?></td>
+                        <td class="right"><?php echo $removeButton($share['role'] === null ? 'removeshare' : 'removeorphan', $share['id']); ?></td>
                     </tr>
                 <?php endforeach; ?>
             </table>
@@ -184,7 +200,7 @@ $userSelect  = function (string $name) use ($form): string {
             <?php echo $userSelect('target_user'); ?>
             <span class="opacitymedium"><?php echo $langs->trans('DoliCalSharesOr'); ?></span>
             <?php echo $groupSelect('target_group', 0); ?>
-            <?php echo $levelSelect(DOLICAL_LEVEL_AVAILABILITY, false); ?>
+            <?php echo $levelSelect(DOLICAL_LEVEL_AVAILABILITY, false, 'level_new'); ?>
             <button type="submit" class="dolical-btn dolical-btn--primary"><i class="fas fa-plus"></i><?php echo $langs->trans('Add'); ?></button>
         </form>
     </div>

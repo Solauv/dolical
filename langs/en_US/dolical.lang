@@ -24,7 +24,7 @@ DoliCal            = DoliCal
 ReadModule         = Read %s
 ReadAdminPage      = Access the module configuration %s
 DoliCalRightReport = Write the report of the meetings one takes part in and attach files to them, without changing the event
-DoliCalRightShare  = Set the sharing of the agendas: who sees the agenda of whom, and at which level
+DoliCalRightShare  = Set the sharing of the agendas: who sees the agenda of whom, and at which level. Whoever has this right can give himself the detail of every agenda
 ModuleSettings     = Settings
 
 #
@@ -984,4 +984,6 @@ DoliCalSharesSource             = Agendas of
 DoliCalSharesTarget             = Seen by
 DoliCalSharesTeamAgenda         = Team agenda
 DoliCalShareSaved               = Share saved
-DoliCalShareError               = The share could not be saved: choose a single person, group or team agenda on each side
+DoliCalShareChoose              = The share was not written: choose a single person, group or team agenda on each side, and a level
+DoliCalShareNotFound            = The share was not written: the person, group or agenda is not found, or the person is not an active employee, or the share no longer exists
+DoliCalShareWriteError          = The share could not be written: database error (see the log of Dolibarr)

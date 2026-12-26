@@ -24,7 +24,7 @@ DoliCal            = DoliCal
 ReadModule         = Consulter %s
 ReadAdminPage      = Accéder à la configuration du module %s
 DoliCalRightReport = Écrire le compte-rendu des réunions auxquelles on participe et y joindre des fichiers, sans pouvoir modifier l'événement
-DoliCalRightShare  = Régler les partages des agendas : qui voit l'agenda de qui, et à quel niveau
+DoliCalRightShare  = Régler les partages des agendas : qui voit l'agenda de qui, et à quel niveau. Qui a ce droit peut se donner le détail de tous les agendas
 ModuleSettings     = Réglages
 
 #
@@ -984,4 +984,6 @@ DoliCalSharesSource             = Agendas de
 DoliCalSharesTarget             = Vus par
 DoliCalSharesTeamAgenda         = Agenda d'équipe
 DoliCalShareSaved               = Partage enregistré
-DoliCalShareError               = Le partage n'a pas pu être enregistré : choisissez une seule personne, un seul groupe ou un seul agenda de chaque côté
+DoliCalShareChoose              = Le partage n'a pas été écrit : choisissez une seule personne, un seul groupe ou un seul agenda de chaque côté, et un niveau
+DoliCalShareNotFound            = Le partage n'a pas été écrit : la personne, le groupe ou l'agenda est introuvable, ou n'est pas un salarié actif de la société (personne), ou le partage n'existe plus
+DoliCalShareWriteError          = Le partage n'a pas pu être écrit : erreur de la base de données (voir le journal de Dolibarr)

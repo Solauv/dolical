@@ -56,6 +56,13 @@ class InterfaceDoliCalTriggers extends DolibarrTriggers
      */
     public function runTrigger($action, $object, User $user, Translate $langs, Conf $conf): int
     {
+        // The agendas shared to a person or a group that is deleted are no longer shared
+        if (isModEnabled('dolical') && in_array($action, ['USER_DELETE', 'USERGROUP_DELETE'], true) && (int) $object->id > 0) {
+            require_once __DIR__ . '/../../lib/dolical.lib.php';
+            dolical_share_delete_party($action === 'USER_DELETE' ? 'user' : 'group', (int) $object->id);
+            return 0;
+        }
+
         // The time of a meeting follows it, whoever changes it : the calendar, a phone, the native card
         if (isModEnabled('dolical') && isModEnabled('project') && in_array($action, ['ACTION_MODIFY', 'ACTION_DELETE'], true) && (int) $object->id > 0) {
             require_once __DIR__ . '/../../lib/dolical_time.lib.php';
