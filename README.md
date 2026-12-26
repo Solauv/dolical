@@ -111,6 +111,13 @@ groupe ou d'un agenda d'équipe :
 - **Connu et non corrigé**, comme pour les événements privés : les filtres d'état, des événements automatiques et des
   relances s'appliquent aussi aux créneaux « Occupé » (un créneau peut disparaître de la vue selon l'état de
   l'événement caché).
+- **Partager mon agenda** : la page *DoliCal > Partager mon agenda* (droits « Consulter DoliCal » et Agenda « lire ses
+  événements », pas pour un utilisateur externe) permet à chacun d'ouvrir son propre agenda à une personne ou à un
+  groupe, en « Disponibilités » ou en « Détail ». Elle montre aussi, sans corbeille, les partages de l'administration qui
+  couvrent son agenda (le sien, ou celui d'un de ses groupes ou équipes). Le niveau retenu est le plus haut : un partage
+  personnel ne peut ni retirer ni abaisser un partage de l'administration, et ne donne jamais le droit de planifier,
+  modifier ou supprimer. Chacun ne lit et n'écrit que ses propres partages. La page des partages de l'administration
+  liste à part les agendas ouverts par chacun : elle peut les retirer, pas les modifier.
 - Supprimer un utilisateur, un groupe ou un agenda d'équipe retire les partages qui le concernent.
 
 ## Invitations par e-mail
@@ -466,7 +473,7 @@ enregistrés en entités numériques.
 | Événement | `llx_actioncomm` |
 | Collègues et contacts invités, réponses | `llx_actioncomm_resources` (`user`, `socpeople`, `answer_status`) |
 | Agendas d'équipe | table `llx_dolical_agenda` (nom, couleur) |
-| Partages des agendas | table `llx_dolical_share` (source : personne, groupe ou agenda d'équipe ; cible : personne ou groupe ; niveau ; rôle dans l'écran d'une équipe ; qui l'a réglé). Un partage à un groupe n'est pas copié : il suit les membres du moment |
+| Partages des agendas | table `llx_dolical_share` (source : personne, groupe ou agenda d'équipe ; cible : personne ou groupe ; niveau ; rôle dans l'écran d'une équipe ; `fk_user_owner` : vide pour l'administration, sinon la personne qui a ouvert son propre agenda). Un partage à un groupe n'est pas copié : il suit les membres du moment |
 | Blocs des interventions | table `llx_dolical_intervention` (ligne du devis, durée, événement) ; chaque bloc posé est un événement natif lié au devis |
 | Événement d'un agenda d'équipe | `llx_actioncomm_resources` (`dolical_agenda`, id de l'agenda) ; `fk_user_action` vide |
 | Premier document lié | `llx_actioncomm.fk_element` / `elementtype` (onglet *Événements* du document) |

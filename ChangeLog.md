@@ -18,6 +18,12 @@
   « Régler les partages des agendas » peut se donner le détail de tous les agendas. Sans
   aucun partage, DoliCal répond comme avant. Nouvelle table, nouveau droit, nouveau menu : **réactiver le module**
   après la mise à jour (#197).
+- Partage des agendas : chacun ouvre son propre agenda, par la page « Partager mon agenda » (menu DoliCal, droits
+  « Consulter DoliCal » et Agenda « lire ses événements »). Il y ajoute des personnes ou des groupes, en « Disponibilités »
+  ou en « Détail », et voit, sans pouvoir les retirer, les partages de l'administration qui couvrent son agenda. Le niveau
+  retenu est le plus haut ; un partage personnel ne donne jamais le droit de planifier, modifier ou supprimer. La page
+  « Partage des agendas » de l'administration liste à part les agendas ouverts par chacun, et peut les retirer. Nouveau
+  menu : **réactiver le module** après la mise à jour (#197).
 - Messagerie : un mail qui propose un rendez-vous affiche ses dates au-dessus de son texte, avec « libre » ou « occupé ».
   Un clic sur une date cale le rendez-vous (sujet du mail, tiers, contact et documents reconnus, rappel par défaut),
   sans formulaire et sans écrire à personne. La ligne propose ensuite « Confirmer par mail » (réponse déjà rédigée, à
