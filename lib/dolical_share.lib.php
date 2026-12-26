@@ -217,10 +217,25 @@ function dolical_share_type_options(): array
         return $options;
     }
     foreach (dolical_get_event_types() as $code => $type) {
-        $options[$code] = $type['label'];
+        // The code of a type is posted as the module reads a code everywhere : letters, digits, _ - and .
+        if (dolical_share_type_code_ok((string) $code)) {
+            $options[$code] = $type['label'];
+        }
     }
 
     return $options;
+}
+
+/**
+ * Whether the code of a type may be chosen for a share : the one the forms of the module read (letters, digits, _ - and .)
+ * so that what is offered is what is read back. The dictionary lets a user write others
+ *
+ * @param  string $code Code of a type
+ * @return bool
+ */
+function dolical_share_type_code_ok(string $code): bool
+{
+    return $code !== '' && sanitizeVal($code, 'aZ09') === $code;
 }
 
 /**
@@ -232,7 +247,6 @@ function dolical_share_type_options(): array
  */
 function dolical_share_type_posted(string $name): ?string
 {
-    // The codes of the dictionary hold what a user types in it (spaces, accents) : read as text, then looked up
     $posted = GETPOSTISSET($name) ? GETPOST($name, 'alphanohtml') : null;
     if ($posted === DOLICAL_SHARE_POST_ALL) {
         return DOLICAL_ALL_TYPES;
@@ -241,7 +255,7 @@ function dolical_share_type_posted(string $name): ?string
         return null;
     }
 
-    return getDolGlobalString('AGENDA_USE_EVENT_TYPE') && isset(dolical_get_event_types()[$posted]) ? $posted : null;
+    return getDolGlobalString('AGENDA_USE_EVENT_TYPE') && dolical_share_type_code_ok($posted) && isset(dolical_get_event_types()[$posted]) ? $posted : null;
 }
 
 /**

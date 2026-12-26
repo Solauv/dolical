@@ -79,8 +79,10 @@ $typeSelect = function (string $name) use ($form): string {
  * @param  string $code Code of its type of event, DOLICAL_ALL_TYPES for every type
  * @return string       HTML
  */
-$typeCell = function (string $code): string {
-    return '<span class="' . ($code === DOLICAL_ALL_TYPES ? 'opacitymedium' : '') . '">' . dol_escape_htmltag(dolical_share_type_label($code)) . '</span>';
+$typeCell = function (string $code) use ($langs): string {
+    $idle = $code !== DOLICAL_ALL_TYPES && !getDolGlobalString('AGENDA_USE_EVENT_TYPE') ? '<br><span class="opacitymedium">' . dol_escape_htmltag($langs->trans('DoliCalShareTypeIdle')) . '</span>' : '';
+
+    return '<span class="' . ($code === DOLICAL_ALL_TYPES ? 'opacitymedium' : '') . '">' . dol_escape_htmltag(dolical_share_type_label($code)) . '</span>' . $idle;
 };
 
 /**

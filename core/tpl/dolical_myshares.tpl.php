@@ -54,8 +54,10 @@ $formStart = function (string $action, string $class = ''): string {
  * @param  string $code Code of its type of event, DOLICAL_ALL_TYPES for every type
  * @return string       HTML
  */
-$typeCell = function (string $code): string {
-    return '<span class="' . ($code === DOLICAL_ALL_TYPES ? 'opacitymedium' : '') . '">' . dol_escape_htmltag(dolical_share_type_label($code)) . '</span>';
+$typeCell = function (string $code) use ($langs): string {
+    $idle = $code !== DOLICAL_ALL_TYPES && !getDolGlobalString('AGENDA_USE_EVENT_TYPE') ? '<br><span class="opacitymedium">' . dol_escape_htmltag($langs->trans('DoliCalShareTypeIdle')) . '</span>' : '';
+
+    return '<span class="' . ($code === DOLICAL_ALL_TYPES ? 'opacitymedium' : '') . '">' . dol_escape_htmltag(dolical_share_type_label($code)) . '</span>' . $idle;
 };
 
 /**
@@ -77,7 +79,7 @@ $named = function (string $type, int $id): string {
         <p><?php echo $langs->trans('DoliCalMySharesIntro'); ?></p>
         <p class="opacitymedium"><?php echo $langs->trans('DoliCalSharesLevels'); ?></p>
         <?php if (!dolical_share_schema_ready()) : ?>
-            <p class="error"><?php echo $langs->trans('DoliCalSharesEnable'); ?></p>
+            <p class="error"><?php echo $langs->trans('DoliCalSharesUnavailable'); ?></p>
         <?php elseif (!getDolGlobalString('AGENDA_USE_EVENT_TYPE')) : ?>
             <p class="opacitymedium"><?php echo $langs->trans('DoliCalSharesTypeOff'); ?></p>
         <?php endif; ?>
