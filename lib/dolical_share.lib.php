@@ -204,13 +204,18 @@ function dolical_share_save(string $sourceType, int $source, string $targetType,
 /**
  * The types of event a share may be limited to, as a selector offers them : every type first
  *
- * @return array<string, string> [value posted => label] ; DOLICAL_SHARE_POST_ALL for every type, else the code of a type
+ * @return array<string, string> [value posted => label] ; DOLICAL_SHARE_POST_ALL for every type, else the code of a type ;
+ *                               every type alone when the agenda does not use the types of event (AGENDA_USE_EVENT_TYPE)
  */
 function dolical_share_type_options(): array
 {
     global $langs;
 
     $options = [DOLICAL_SHARE_POST_ALL => $langs->trans('DoliCalShareAllTypes')];
+    // Without the types of event in the Agenda module, every event is "Other" : nothing to limit a share to
+    if (!getDolGlobalString('AGENDA_USE_EVENT_TYPE')) {
+        return $options;
+    }
     foreach (dolical_get_event_types() as $code => $type) {
         $options[$code] = $type['label'];
     }
@@ -236,7 +241,25 @@ function dolical_share_type_posted(string $name): ?string
         return null;
     }
 
-    return isset(dolical_get_event_types()[$posted]) ? $posted : null;
+    return getDolGlobalString('AGENDA_USE_EVENT_TYPE') && isset(dolical_get_event_types()[$posted]) ? $posted : null;
+}
+
+/**
+ * Whether the table of the shares has its column of the type of event : not until the module is enabled again after an
+ * update. The shares are then not read, so nobody gets more than the rights of the module Agenda
+ *
+ * @return bool
+ */
+function dolical_share_schema_ready(): bool
+{
+    global $db;
+
+    static $ready = null;
+    if ($ready === null) {
+        $ready = (bool) $db->query('SELECT event_type FROM ' . MAIN_DB_PREFIX . 'dolical_share WHERE 1 = 0') || $db->lasterrno() !== 'DB_ERROR_NOSUCHFIELD';
+    }
+
+    return $ready;
 }
 
 /**

@@ -21,7 +21,8 @@
  * \brief   Page of the shares of the agendas : the screen of a team, then the other shares.
  *
  * Rendered by view/dolical_shares.php (inherits its scope). Expects: $form, $levels (level => label), $teamAgendas
- * (id => name), $people (ids of the people a share may be about), $groupId (the team chosen, 0 for none), $team ('member' => level, 'lead' and 'planner' => shares),
+ * (id => name), $people (ids of the people a share may be about), $groupId (the team chosen, 0 for none), $team ('member', 'lead' and 'planner' => lists of shares, each
+ * with its 'level' and its 'eventType' : one line by type of event),
  * $shares (the simple ones), $own (the agendas opened by their owners), $langs.
  *
  * @var Form                         $form
@@ -132,7 +133,16 @@ $userSelect  = function (string $name) use ($form, $people): string {
         <h1><i class="fas fa-share-alt pictofixedwidth"></i><?php echo $langs->trans('DoliCalShares'); ?></h1>
         <p><?php echo $langs->trans('DoliCalSharesIntro'); ?></p>
         <p class="opacitymedium"><?php echo $langs->trans('DoliCalSharesLevels'); ?></p>
+        <?php if (!dolical_share_schema_ready()) : ?>
+            <p class="error"><?php echo $langs->trans('DoliCalSharesEnable'); ?></p>
+        <?php elseif (!getDolGlobalString('AGENDA_USE_EVENT_TYPE')) : ?>
+            <p class="opacitymedium"><?php echo $langs->trans('DoliCalSharesTypeOff'); ?></p>
+        <?php endif; ?>
     </div>
+    <?php if (!dolical_share_schema_ready()) : ?>
+</div>
+        <?php return; ?>
+    <?php endif; ?>
 
     <div class="dolical-shares__card">
         <h2><i class="fas fa-users pictofixedwidth"></i><?php echo $langs->trans('DoliCalSharesTeams'); ?></h2>

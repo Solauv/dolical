@@ -76,7 +76,16 @@ $named = function (string $type, int $id): string {
         <h1><i class="fas fa-share-alt pictofixedwidth"></i><?php echo $langs->trans('DoliCalMyShares'); ?></h1>
         <p><?php echo $langs->trans('DoliCalMySharesIntro'); ?></p>
         <p class="opacitymedium"><?php echo $langs->trans('DoliCalSharesLevels'); ?></p>
+        <?php if (!dolical_share_schema_ready()) : ?>
+            <p class="error"><?php echo $langs->trans('DoliCalSharesEnable'); ?></p>
+        <?php elseif (!getDolGlobalString('AGENDA_USE_EVENT_TYPE')) : ?>
+            <p class="opacitymedium"><?php echo $langs->trans('DoliCalSharesTypeOff'); ?></p>
+        <?php endif; ?>
     </div>
+    <?php if (!dolical_share_schema_ready()) : ?>
+</div>
+        <?php return; ?>
+    <?php endif; ?>
 
     <div class="dolical-shares__card">
         <h2><i class="fas fa-eye pictofixedwidth"></i><?php echo $langs->trans('DoliCalMySharesWho'); ?></h2>
