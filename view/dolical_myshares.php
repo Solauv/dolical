@@ -77,6 +77,7 @@ $form     = new Form($db);
 $levels   = [
     DOLICAL_LEVEL_AVAILABILITY => $langs->trans('DoliCalLevelAvailability'),
     DOLICAL_LEVEL_DETAIL       => $langs->trans('DoliCalLevelDetail'),
+    DOLICAL_LEVEL_PLAN         => $langs->trans('DoliCalLevelPlan'),
 ];
 $mine     = dolical_share_list('mine', 0, (int) $user->id);
 $reaching = dolical_share_list_reaching((int) $user->id);

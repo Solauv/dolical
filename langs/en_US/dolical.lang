@@ -961,10 +961,11 @@ DoliCalMoneyBar                 = Interventions: %s, commercial: %s, sold: %s
 
 DoliCalShares                   = Agenda sharing
 DoliCalSharesIntro              = Who sees the agenda of whom, without the Agenda right "read the events of others". A share is set here for the teams, or from a person, a group or a team agenda to a person or a group. A share to a group follows its members of the moment.
-DoliCalSharesLevels             = Availability: the busy slots, without title, place, type, third party nor participants ("Busy"). Detail: the events in full. A private event stays "Busy" for whoever is not in it. The Agenda rights of Dolibarr still apply: a share takes nothing away and does not give the right to plan.
+DoliCalSharesLevels             = Availability: the busy slots, without title, place, type, third party nor participants ("Busy"). Detail: the events in full. A private event stays "Busy" for whoever is not in it. Plan: the detail, and creating, changing, moving and deleting the events organized in this agenda (never a private event of someone else). The Agenda rights of Dolibarr still apply: a share takes nothing away.
 DoliCalLevelNone                = None
 DoliCalLevelAvailability        = Availability
 DoliCalLevelDetail              = Detail
+DoliCalLevelPlan                = Plan
 DoliCalSharesTeams              = Teams
 DoliCalSharesTeamsHelp          = A team is a group of users of Dolibarr: its members among themselves, its leads, its planners.
 DoliCalSharesTeam               = Team
@@ -989,7 +990,7 @@ DoliCalShareNotFound            = The share was not written: the person, group o
 DoliCalShareWriteError          = The share could not be written: database error (see the log of Dolibarr)
 
 DoliCalMyShares                 = Share my agenda
-DoliCalMySharesIntro            = Open your agenda to colleagues or groups, without waiting for the administration. Each one sees what you open to him, and cannot plan, change or delete in your agenda.
+DoliCalMySharesIntro            = Open your agenda to colleagues or groups, without waiting for the administration. Each one sees what you open to him; with "Plan", he can also create, change, move and delete your appointments, your assistant for instance.
 DoliCalMySharesWho              = Shares of the administration on my agenda
 DoliCalMySharesAdminHelp        = The shares set by the administration that cover your agenda: yours, or the one of a group or team of yours. You can neither remove nor change them.
 DoliCalMySharesByAdmin          = Set by the administration

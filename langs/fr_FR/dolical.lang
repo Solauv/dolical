@@ -961,10 +961,11 @@ DoliCalMoneyBar                 = Interventions : %s, suivi commercial : %s, ven
 
 DoliCalShares                   = Partage des agendas
 DoliCalSharesIntro              = Qui voit l'agenda de qui, sans avoir le droit Agenda « lire les événements des autres ». Un partage se règle ici pour les équipes, ou pour une personne, un groupe ou un agenda d'équipe vers une personne ou un groupe. Un partage à un groupe suit ses membres du moment.
-DoliCalSharesLevels             = Disponibilités : les créneaux pris, sans titre, lieu, type, tiers ni participants (« Occupé »). Détail : les événements en entier. Un événement privé reste « Occupé » pour qui n'en fait pas partie. Les droits Agenda de Dolibarr restent en plus : un partage ne retire rien et ne donne pas le droit de planifier.
+DoliCalSharesLevels             = Disponibilités : les créneaux pris, sans titre, lieu, type, tiers ni participants (« Occupé »). Détail : les événements en entier. Un événement privé reste « Occupé » pour qui n'en fait pas partie. Planifier : le détail, et créer, modifier, déplacer et supprimer les événements organisés dans cet agenda (jamais un événement privé d'autrui). Les droits Agenda de Dolibarr restent en plus : un partage ne retire rien.
 DoliCalLevelNone                = Aucun
 DoliCalLevelAvailability        = Disponibilités
 DoliCalLevelDetail              = Détail
+DoliCalLevelPlan                = Planifier
 DoliCalSharesTeams              = Équipes
 DoliCalSharesTeamsHelp          = Une équipe est un groupe d'utilisateurs de Dolibarr : ses membres entre eux, ses responsables, ses planificateurs.
 DoliCalSharesTeam               = Équipe
@@ -989,7 +990,7 @@ DoliCalShareNotFound            = Le partage n'a pas été écrit : la personne,
 DoliCalShareWriteError          = Le partage n'a pas pu être écrit : erreur de la base de données (voir le journal de Dolibarr)
 
 DoliCalMyShares                 = Partager mon agenda
-DoliCalMySharesIntro            = Ouvrez votre agenda à des collègues ou à des groupes, sans attendre l'administration. Chacun voit ce que vous lui ouvrez, sans pouvoir planifier, modifier ni supprimer chez vous.
+DoliCalMySharesIntro            = Ouvrez votre agenda à des collègues ou à des groupes, sans attendre l'administration. Chacun voit ce que vous lui ouvrez ; avec « Planifier », il peut aussi créer, modifier, déplacer et supprimer vos rendez-vous, par exemple votre assistant.
 DoliCalMySharesWho              = Partages de l'administration sur mon agenda
 DoliCalMySharesAdminHelp        = Les partages réglés par l'administration qui couvrent votre agenda : le vôtre, ou celui d'un de vos groupes ou équipes. Vous ne pouvez ni les retirer ni les modifier.
 DoliCalMySharesByAdmin          = Réglé par l'administration

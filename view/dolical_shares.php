@@ -111,6 +111,7 @@ $levels      = [
     DOLICAL_LEVEL_NONE         => $langs->trans('DoliCalLevelNone'),
     DOLICAL_LEVEL_AVAILABILITY => $langs->trans('DoliCalLevelAvailability'),
     DOLICAL_LEVEL_DETAIL       => $langs->trans('DoliCalLevelDetail'),
+    DOLICAL_LEVEL_PLAN         => $langs->trans('DoliCalLevelPlan'),
 ];
 $teamAgendas = array_column(dolical_team_agenda_rows(), 'label', 'id');
 $team        = ['member' => DOLICAL_LEVEL_NONE, 'lead' => [], 'planner' => []];

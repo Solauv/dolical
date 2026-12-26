@@ -30,7 +30,7 @@
 /**
  * Levels a share gives, from the lowest
  */
-const DOLICAL_SHARE_LEVELS = [DOLICAL_LEVEL_AVAILABILITY, DOLICAL_LEVEL_DETAIL];
+const DOLICAL_SHARE_LEVELS = [DOLICAL_LEVEL_AVAILABILITY, DOLICAL_LEVEL_DETAIL, DOLICAL_LEVEL_PLAN];
 
 /**
  * Roles of the shares written by the screen of a team : the members among themselves, the leads, the planners
@@ -137,7 +137,7 @@ function dolical_share_key_sql(string $sourceType, int $source, string $targetTy
  * @param  int         $source     Source
  * @param  string      $targetType 'user' or 'group'
  * @param  int         $target     Target
- * @param  int         $level      DOLICAL_LEVEL_NONE (removes it), DOLICAL_LEVEL_AVAILABILITY or DOLICAL_LEVEL_DETAIL
+ * @param  int         $level      DOLICAL_LEVEL_NONE (removes it), DOLICAL_LEVEL_AVAILABILITY, DOLICAL_LEVEL_DETAIL or DOLICAL_LEVEL_PLAN
  * @param  string|null $role       One of DOLICAL_SHARE_ROLES, null for a simple share
  * @param  User        $user       Current user
  * @param  int|null    $owner      The person who opens his own agenda : the source is then he, with no role. Null for the
