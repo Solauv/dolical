@@ -309,6 +309,10 @@ function dolical_access_substituted(User $user): array
 {
     global $db;
 
+    // As the shares : nothing for the phones, nor for a user who is inactive or external
+    if (dolical_access_ignore_shares() || !empty($user->socid) || empty($user->id) || (int) $user->status !== 1) {
+        return [];
+    }
     $cache = dolical_access_cache();
     if (!isset($cache['substituted'][(int) $user->id])) {
         $groups = dolical_access_groups((int) $user->id);
