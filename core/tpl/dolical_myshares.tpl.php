@@ -22,12 +22,13 @@
  *
  * Rendered by view/dolical_myshares.php (inherits its scope). Expects: $form, $levels (level => label), $people (ids of
  * the people he may open his agenda to), $mine (his shares), $reaching (the shares of the administration that reach his
- * agenda), $langs.
+ * agenda), $canShare (whether his own agenda is offered to the colleagues), $langs.
  *
  * @var Form                         $form
  * @var Translate                    $langs
  * @var array<int, string>           $levels
  * @var int[]                        $people
+ * @var bool                         $canShare
  * @var array<int, array<string, mixed>> $mine
  * @var array<int, array<string, mixed>> $reaching
  */
@@ -69,6 +70,7 @@ $named = function (string $type, int $id): string {
     <div class="dolical-shares__card">
         <h2><i class="fas fa-eye pictofixedwidth"></i><?php echo $langs->trans('DoliCalMySharesWho'); ?></h2>
         <p><?php echo $langs->trans('DoliCalMySharesAdminHelp'); ?></p>
+        <p class="opacitymedium"><?php echo $langs->trans('DoliCalMySharesAllActions'); ?></p>
         <?php if (empty($reaching)) : ?>
             <p class="opacitymedium"><?php echo $langs->trans('DoliCalSharesNone'); ?></p>
         <?php else : ?>
@@ -120,6 +122,9 @@ $named = function (string $type, int $id): string {
             </table>
         <?php endif; ?>
 
+        <?php if (!$canShare) : ?>
+            <p class="opacitymedium"><?php echo $langs->trans('DoliCalMySharesNotEmployee'); ?></p>
+        <?php else : ?>
         <?php echo $formStart('addmine', 'dolical-shares__new'); ?>
             <span class="dolical-shares__label"><?php echo $langs->trans('DoliCalSharesTarget'); ?></span>
             <?php echo $form->select_dolusers('', 'target_user', 1, null, 0, $people ?: [0], '', '0', 0, 0, '', 0, '', 'minwidth200 maxwidth300'); ?>
@@ -128,5 +133,6 @@ $named = function (string $type, int $id): string {
             <?php echo $form->selectarray('level_new', $levels, DOLICAL_LEVEL_AVAILABILITY, 0, 0, 0, '', 0, 0, 0, '', 'minwidth150', 1); ?>
             <button type="submit" class="dolical-btn dolical-btn--primary"><i class="fas fa-plus"></i><?php echo $langs->trans('Add'); ?></button>
         </form>
+        <?php endif; ?>
     </div>
 </div>

@@ -54,8 +54,10 @@ if ($action !== '' && dolical_valid_post()) {
     if ($action === 'addmine') {
         $targetUser  = GETPOSTINT('target_user');
         $targetGroup = GETPOSTINT('target_group');
-        if (($targetUser > 0) !== ($targetGroup > 0)) {
-            $result = dolical_share_save('user', (int) $user->id, $targetUser > 0 ? 'user' : 'group', $targetUser > 0 ? $targetUser : $targetGroup, GETPOSTINT('level_new'), null, $user, (int) $user->id);
+        $level       = GETPOSTINT('level_new');
+        // One target and a level : a level of none is not a way to remove, the trash does
+        if (($targetUser > 0) !== ($targetGroup > 0) && $level > 0 && dolical_share_exists('user', (int) $user->id)) {
+            $result = dolical_share_save('user', (int) $user->id, $targetUser > 0 ? 'user' : 'group', $targetUser > 0 ? $targetUser : $targetGroup, $level, null, $user, (int) $user->id);
         }
     } elseif ($action === 'removemine') {
         $result = dolical_share_removed(dolical_share_delete_own(GETPOSTINT('share'), $user));
@@ -78,6 +80,7 @@ $levels   = [
 ];
 $mine     = dolical_share_list('mine', 0, (int) $user->id);
 $reaching = dolical_share_list_reaching((int) $user->id);
+$canShare = dolical_share_exists('user', (int) $user->id);
 $people   = array_values(array_diff(dolical_share_person_ids(), [(int) $user->id]));
 
 $title = $langs->trans('DoliCalMyShares');

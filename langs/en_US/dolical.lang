@@ -990,7 +990,7 @@ DoliCalShareWriteError          = The share could not be written: database error
 
 DoliCalMyShares                 = Share my agenda
 DoliCalMySharesIntro            = Open your agenda to colleagues or groups, without waiting for the administration. Each one sees what you open to him, and cannot plan, change or delete in your agenda.
-DoliCalMySharesWho              = Who sees my agenda
+DoliCalMySharesWho              = Shares of the administration on my agenda
 DoliCalMySharesAdminHelp        = The shares set by the administration that cover your agenda: yours, or the one of a group or team of yours. You can neither remove nor change them.
 DoliCalMySharesByAdmin          = Set by the administration
 DoliCalMySharesMine             = My shares
@@ -998,3 +998,5 @@ DoliCalMySharesMineHelp         = The people and groups you opened your agenda t
 DoliCalMySharesHighest          = The highest level is kept: a personal share can neither remove nor lower a share of the administration.
 DoliCalSharesOwn                = Agendas opened by each person
 DoliCalSharesOwnHelp            = What each person opened of his own agenda. The administration can remove it, not change it.
+DoliCalMySharesAllActions       = People who have the Agenda right "read the events of others" also see all of your agenda, except your private events.
+DoliCalMySharesNotEmployee      = Your agenda is not offered to colleagues in DoliCal: on your user card, "Employee" must be ticked (and the account active and internal). You cannot open it for now.
