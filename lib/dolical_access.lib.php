@@ -366,16 +366,20 @@ function dolical_access_can_plan_event(User $user, ActionComm $event): bool
 }
 
 /**
- * Whether the user may give an event the type it now holds : the agenda it is in is planned for that type too (the page
- * checked the old one)
+ * Whether the user may give an event the type it now holds : where he planned it for its old type, he plans the agenda it
+ * is in for the new type too. Nothing is asked where the old type was not his to plan : the page decides that, as before
  *
- * @param  User       $user  Current user
- * @param  ActionComm $event Event, with its new type
+ * @param  User       $user    Current user
+ * @param  ActionComm $event   Event, with its new type
+ * @param  string     $oldType Its type before
  * @return bool
  */
-function dolical_access_can_retype(User $user, ActionComm $event): bool
+function dolical_access_can_retype(User $user, ActionComm $event, string $oldType): bool
 {
-    return dolical_access_can_plan_event($user, $event);
+    $before            = clone $event;
+    $before->type_code = $oldType;
+
+    return !dolical_access_can_plan_event($user, $before) || dolical_access_can_plan_event($user, $event);
 }
 
 /**

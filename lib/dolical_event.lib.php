@@ -1618,7 +1618,7 @@ function dolical_save_event(ActionComm $event, array $data, User $user): int
     }
 
     // Another type of an event in an agenda planned by type : the new type must be planned there too
-    if (!$isNew && $oldType !== (string) $event->type_code && !dolical_access_can_retype($user, $event)) {
+    if (!$isNew && $oldType !== (string) $event->type_code && !dolical_access_can_retype($user, $event, (string) $oldType)) {
         $event->error = $langs->trans('NotEnoughPermissions');
         return -1;
     }
