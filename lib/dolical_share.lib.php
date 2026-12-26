@@ -206,7 +206,7 @@ function dolical_share_delete(int $shareId, string $scope = 'simple', int $group
     $sql  = 'DELETE FROM ' . MAIN_DB_PREFIX . 'dolical_share WHERE rowid = ' . $shareId;
     $sql .= ' AND entity IN (' . getEntity('dolical_share') . ')';
     if ($scope === 'own') {
-        $sql .= " AND role IS NULL AND source_type = 'user' AND fk_source = fk_user_owner";
+        $sql .= " AND role IS NULL AND source_type = 'user' AND fk_user_owner > 0 AND fk_source = fk_user_owner";
     } elseif ($scope === 'team') {
         $sql .= " AND role IS NOT NULL AND source_type = 'group' AND fk_source = " . $groupId;
     } elseif ($scope === 'orphan') {
@@ -304,7 +304,7 @@ function dolical_share_list(string $kind, int $groupId = 0, int $userId = 0): ar
     $sql .= ' WHERE entity IN (' . getEntity('dolical_share') . ')';
     if ($kind === 'own' || $kind === 'mine') {
         // Only a person's own agenda, from its owner : any other line gives nothing (dolical_access_received())
-        $sql .= " AND role IS NULL AND source_type = 'user' AND fk_source = fk_user_owner" . ($kind === 'mine' ? ' AND fk_user_owner = ' . $userId : '');
+        $sql .= " AND role IS NULL AND source_type = 'user' AND fk_user_owner > 0 AND fk_source = fk_user_owner" . ($kind === 'mine' ? ' AND fk_user_owner = ' . $userId : '');
     } elseif ($kind === 'team') {
         $sql .= " AND fk_user_owner IS NULL AND role IS NOT NULL AND source_type = 'group' AND fk_source = " . $groupId;
     } else {

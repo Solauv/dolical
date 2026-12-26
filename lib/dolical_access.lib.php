@@ -102,7 +102,7 @@ function dolical_access_received(User $user): array
     $sql    = 'SELECT s.source_type, s.fk_source, s.level FROM ' . MAIN_DB_PREFIX . 'dolical_share as s';
     $sql   .= ' WHERE s.entity IN (' . getEntity('dolical_share') . ') AND s.level > 0 AND (' . $target . ')';
     // A share a person opened is his own agenda : any other line with an owner gives nothing
-    $sql   .= " AND (s.fk_user_owner IS NULL OR (s.source_type = 'user' AND s.fk_source = s.fk_user_owner AND s.role IS NULL))";
+    $sql   .= " AND (s.fk_user_owner IS NULL OR (s.fk_user_owner > 0 AND s.source_type = 'user' AND s.fk_source = s.fk_user_owner AND s.role IS NULL))";
     $resql  = $db->query($sql);
     $shares  = [];
     $members = [];
@@ -124,6 +124,10 @@ function dolical_access_received(User $user): array
 
     $received = [];
     foreach ($shares as [$type, $source, $level]) {
+        // Key 0 is an event of nobody : never the agenda of a share
+        if ($source <= 0) {
+            continue;
+        }
         if ($type === 'user') {
             $keys = [$source];
         } elseif ($type === 'group') {
@@ -132,6 +136,9 @@ function dolical_access_received(User $user): array
             $keys = [dolical_agenda_key($source)];
         }
         foreach ($keys as $key) {
+            if ($key === 0) {
+                continue;
+            }
             $received[$key] = max($received[$key] ?? DOLICAL_LEVEL_NONE, $level);
         }
     }
