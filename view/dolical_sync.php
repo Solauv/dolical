@@ -74,14 +74,15 @@ if (in_array($action, ['caldavpassword', 'caldavrevoke'], true) && dolical_calda
     exit;
 }
 
-// The agendas of the colleagues on a phone : the right of the module Agenda on the events of the others, as the phones
-// ignore the agendas shared to someone for now
-if ($action === 'saveshared' && dolical_access_all($user, 'read') && dolical_valid_post()) {
+// The agendas of the colleagues on a phone : the ones he sees, by the right of the module Agenda on the events of the
+// others or by an agenda shared to him (#197)
+if ($action === 'saveshared' && dolical_access_others($user, 'read') && dolical_valid_post()) {
     // Only colleagues whose agenda the user may display, and the team agendas (negative keys)
     $shared = array_values(array_intersect(GETPOST('shared', 'array:int'), array_keys(dolical_get_calendar_users($user) + dolical_team_agendas($user))));
     $shared = array_values(array_diff($shared, [(int) $user->id]));
-    // Their lists of reminders too, only when asked for : by default the phone gets his own list only
-    $sharedReminders = GETPOSTINT('sharedreminders') > 0 ? '1' : '';
+    // Their lists of reminders too, only when asked for : by default the phone gets his own list only. Only for whoever reads
+    // the events of everyone : the agendas shared to someone give no list of reminders
+    $sharedReminders = GETPOSTINT('sharedreminders') > 0 && dolical_access_all($user, 'read') ? '1' : '';
     if (dol_set_user_param($db, $conf, $user, ['DOLICAL_CALDAV_SHARED' => implode(',', $shared), 'DOLICAL_CALDAV_SHARED_REMINDERS' => $sharedReminders]) > 0) {
         setEventMessages($langs->trans('DoliCalSyncSharedSaved'), null);
     } else {
@@ -99,11 +100,25 @@ $syncUrl       = dolical_caldav_url();
 $calendarUrl   = $syncUrl . 'calendars/' . rawurlencode($user->login) . '/agenda/';
 $isSecure      = strpos($syncUrl, 'https://') === 0;
 $httpAllowed   = getDolGlobalInt('DOLICAL_CALDAV_ALLOW_HTTP') > 0;
-$canShare      = dolical_access_all($user, 'read');
-// The agendas of the colleagues are changed from the phone as in the calendar : with the right on the events of others
-$sharedWrite   = dolical_caldav_writable($user, 0);
+$canShare      = dolical_access_others($user, 'read');
+// The agendas of the colleagues are changed from the phone as in the calendar : where he plans in them
+$sharedWrite   = dolical_access_others($user, 'plan');
+// With the right on the events of everyone the agendas come whole ; else each comes as far as it is shared to him
+$sharedLevels  = $canShare && !dolical_access_all($user, 'read');
 $calendarUsers = $canShare ? dolical_get_calendar_users($user) : [];
 $teamAgendas   = $canShare ? dolical_team_agendas($user) : [];
+$levelLabels   = [];
+if ($sharedLevels) {
+    // What of each agenda reaches the phone, by the highest level on it, and whether it holds for some types only
+    foreach (array_keys($calendarUsers + $teamAgendas) as $key) {
+        $level = dolical_access_level($user, (int) $key);
+        if ((int) $key === (int) $user->id || $level < DOLICAL_LEVEL_AVAILABILITY) {
+            continue;
+        }
+        $text = $langs->trans($level >= DOLICAL_LEVEL_PLAN && dolical_access_can_plan($user, (int) $key) ? 'DoliCalSyncLevelPlan' : ($level >= DOLICAL_LEVEL_DETAIL ? 'DoliCalSyncLevelDetail' : 'DoliCalSyncLevelAvailability'));
+        $levelLabels[(int) $key] = dolical_access_is_typed($user, (int) $key) ? $text . ', ' . $langs->trans('DoliCalSyncLevelByType') : $text;
+    }
+}
 $shared        = array_merge(dolical_caldav_calendar_users($user), array_map('dolical_agenda_key', dolical_caldav_calendar_teams($user)));
 // The password just made, shown this once
 $newPassword   = (string) ($_SESSION['dolical_caldav_password'] ?? '');
