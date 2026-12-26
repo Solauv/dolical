@@ -19,7 +19,8 @@
  * \file    view/dolical_shares.php
  * \ingroup dolical
  * \brief   Sharing of the agendas, set by the administration : the teams by role (members, leads, planners), then the
- *          other shares from a person, a group or a team agenda to a person or a group
+ *          other shares from a person, a group or a team agenda to a person or a group, then the agendas each person opened
+ *          (removed here, never changed)
  */
 
 // Load DoliCal environment
@@ -90,8 +91,9 @@ if ($action !== '' && dolical_valid_post()) {
         $source = $chosen(['source_user' => 'user', 'source_group' => 'group', 'source_agenda' => 'agenda']);
         $target = $chosen(['target_user' => 'user', 'target_group' => 'group']);
         $result = $source !== null && $target !== null && $level > 0 ? dolical_share_save($source[0], $source[1], $target[0], $target[1], $level, null, $user) : -1;
-    } elseif ($action === 'removeshare' || $action === 'removeorphan') {
-        $result = dolical_share_removed(dolical_share_delete(GETPOSTINT('share'), $action === 'removeshare' ? 'simple' : 'orphan'));
+    } elseif (in_array($action, ['removeshare', 'removeorphan', 'removeown'], true)) {
+        $scope  = ['removeshare' => 'simple', 'removeorphan' => 'orphan', 'removeown' => 'own'][$action];
+        $result = dolical_share_removed(dolical_share_delete(GETPOSTINT('share'), $scope));
     }
     // One message by cause : what was chosen, what was not found, what failed to be written
     $messages = [-1 => 'DoliCalShareChoose', -2 => 'DoliCalShareNotFound', -3 => 'DoliCalShareWriteError'];
@@ -124,6 +126,7 @@ if ($groupId > 0 && dolical_share_exists('group', $groupId)) {
     $groupId = 0;
 }
 $shares = dolical_share_list('simple');
+$own    = dolical_share_list('own');
 $people = dolical_share_person_ids();
 
 $title = $langs->trans('DoliCalShares');

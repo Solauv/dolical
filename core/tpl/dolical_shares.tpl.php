@@ -22,7 +22,7 @@
  *
  * Rendered by view/dolical_shares.php (inherits its scope). Expects: $form, $levels (level => label), $teamAgendas
  * (id => name), $people (ids of the people a share may be about), $groupId (the team chosen, 0 for none), $team ('member' => level, 'lead' and 'planner' => shares),
- * $shares (the simple ones), $langs.
+ * $shares (the simple ones), $own (the agendas opened by their owners), $langs.
  *
  * @var Form                         $form
  * @var Translate                    $langs
@@ -32,6 +32,7 @@
  * @var int                          $groupId
  * @var array<string, mixed>         $team
  * @var array<int, array<string, mixed>> $shares
+ * @var array<int, array<string, mixed>> $own
  */
 
 /**
@@ -203,5 +204,31 @@ $userSelect  = function (string $name) use ($form, $people): string {
             <?php echo $levelSelect(DOLICAL_LEVEL_AVAILABILITY, false, 'level_new'); ?>
             <button type="submit" class="dolical-btn dolical-btn--primary"><i class="fas fa-plus"></i><?php echo $langs->trans('Add'); ?></button>
         </form>
+    </div>
+
+    <div class="dolical-shares__card">
+        <h2><i class="fas fa-user-friends pictofixedwidth"></i><?php echo $langs->trans('DoliCalSharesOwn'); ?></h2>
+        <p><?php echo $langs->trans('DoliCalSharesOwnHelp'); ?></p>
+
+        <?php if (empty($own)) : ?>
+            <p class="opacitymedium"><?php echo $langs->trans('DoliCalSharesNone'); ?></p>
+        <?php else : ?>
+            <table class="noborder centpercent dolical-shares__table">
+                <tr class="liste_titre">
+                    <th><?php echo $langs->trans('DoliCalSharesSource'); ?></th>
+                    <th><?php echo $langs->trans('DoliCalSharesTarget'); ?></th>
+                    <th><?php echo $langs->trans('DoliCalSharesLevel'); ?></th>
+                    <th></th>
+                </tr>
+                <?php foreach ($own as $share) : ?>
+                    <tr class="oddeven">
+                        <td><?php echo $named('user', $share['source']); ?></td>
+                        <td><?php echo $named($share['targetType'], $share['target']); ?></td>
+                        <td><?php echo dol_escape_htmltag($levels[$share['level']] ?? ''); ?></td>
+                        <td class="right"><?php echo $removeButton('removeown', $share['id']); ?></td>
+                    </tr>
+                <?php endforeach; ?>
+            </table>
+        <?php endif; ?>
     </div>
 </div>
