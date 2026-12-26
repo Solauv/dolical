@@ -57,7 +57,7 @@ class ActionsDoliCal
      * What the monthly, weekly and daily calendars of Dolibarr had for their filters before the first hook of their
      * query took them off, to give back before the last one
      *
-     * @var array|null
+     * @var array<string, mixed>|null
      */
     private ?array $calendarFilters = null;
 
@@ -621,17 +621,19 @@ class ActionsDoliCal
      * column for each person that a query of its own chooses, without any hook ; the second has no hook where a
      * condition can be written
      *
-     * @param  array        $parameters Hook metadatas (context, etc...)
-     * @param  CommonObject $object     Current object
-     * @param  string|null  $action     Current action
-     * @return int                      0
+     * @param  array<string, mixed> $parameters Hook metadatas (context, etc...)
+     * @param  CommonObject         $object     Current object
+     * @param  string|null          $action     Current action
+     * @return int                              0
      */
     public function printFieldListSelect(array $parameters, $object, ?string $action): int
     {
-        global $user, $filter, $filtert, $usergroup;
+        global $user, $filter, $filtert, $usergroup, $resourceid;
 
         $this->calendarFilters = null;
-        if (!$this->isMonthlyCalendar($parameters) || $filter === 'mine' || (string) $filtert !== (string) $user->id) {
+        // Filtered on a resource, the page adds its table after the one of the events : a join written by the next hook
+        // would then belong to that table, and fail
+        if (!$this->isMonthlyCalendar($parameters) || $filter === 'mine' || (string) $filtert !== (string) $user->id || !empty($resourceid)) {
             return 0;
         }
         require_once __DIR__ . '/../lib/dolical.lib.php';
@@ -649,10 +651,10 @@ class ActionsDoliCal
      * The conditions of the user on the events of the calendars of Dolibarr, written as a join on the table of the
      * types, which the query already holds once for each event : the join can only keep the events that satisfy it
      *
-     * @param  array        $parameters Hook metadatas (context, etc...)
-     * @param  CommonObject $object     Current object
-     * @param  string|null  $action     Current action
-     * @return int                      0
+     * @param  array<string, mixed> $parameters Hook metadatas (context, etc...)
+     * @param  CommonObject         $object     Current object
+     * @param  string|null          $action     Current action
+     * @return int                              0
      */
     public function printFieldListFrom(array $parameters, $object, ?string $action): int
     {
@@ -678,7 +680,7 @@ class ActionsDoliCal
     /**
      * Whether the hook is called by the monthly, weekly or daily calendar of Dolibarr
      *
-     * @param  array $parameters Hook metadatas (context, etc...)
+     * @param  array<string, mixed> $parameters Hook metadatas (context, etc...)
      * @return bool
      */
     private function isMonthlyCalendar(array $parameters): bool

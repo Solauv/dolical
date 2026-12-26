@@ -203,7 +203,7 @@ function dolical_core_reader(User $user): User
  *
  * @param  User       $user       Current user
  * @param  ActionComm $event      Event, resources loaded
- * @param  array      $parameters Parameters of the hook restrictedArea (object or id, dbt_keyfield, dbt_select, mode)
+ * @param  array<string, mixed> $parameters Parameters of the hook restrictedArea (object or id, dbt_keyfield, dbt_select, mode)
  * @return bool
  */
 function dolical_core_may_open(User $user, ActionComm $event, array $parameters): bool
