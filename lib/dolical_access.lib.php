@@ -101,6 +101,8 @@ function dolical_access_received(User $user): array
     }
     $sql    = 'SELECT s.source_type, s.fk_source, s.level FROM ' . MAIN_DB_PREFIX . 'dolical_share as s';
     $sql   .= ' WHERE s.entity IN (' . getEntity('dolical_share') . ') AND s.level > 0 AND (' . $target . ')';
+    // A share a person opened is his own agenda : any other line with an owner gives nothing
+    $sql   .= " AND (s.fk_user_owner IS NULL OR (s.source_type = 'user' AND s.fk_source = s.fk_user_owner AND s.role IS NULL))";
     $resql  = $db->query($sql);
     $shares  = [];
     $members = [];

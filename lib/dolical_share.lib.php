@@ -18,11 +18,13 @@
 /**
  * \file    lib/dolical_share.lib.php
  * \ingroup dolical
- * \brief   The shares of the agendas set by the administration (table llx_dolical_share) : read and written by the
- *          page view/dolical_shares.php. What a share gives is decided in lib/dolical_access.lib.php (#197).
+ * \brief   The shares of the agendas (table llx_dolical_share) : the ones set by the administration, read and written by
+ *          the page view/dolical_shares.php, and the ones each person sets on his own agenda, by the page
+ *          view/dolical_myshares.php. What a share gives is decided in lib/dolical_access.lib.php (#197).
  *
  *          A share gives the agenda of its source (a person, the members of a group, a team agenda) to its target (a
- *          person, the members of a group), at a level. The screen of a team writes the shares of a group by role.
+ *          person, the members of a group), at a level. The screen of a team writes the shares of a group by role. A
+ *          share of the administration has no owner ; a share of a person is his own agenda (source), he is its owner.
  */
 
 /**
@@ -105,16 +107,17 @@ function dolical_share_exists(string $type, int $id): bool
 }
 
 /**
- * Condition on the key of a share written by the administration : the same agendas, the same target, the same role
+ * Condition on the key of a share : the same agendas, the same target, the same role, the same owner
  *
  * @param  string      $sourceType 'user', 'group' or 'agenda'
  * @param  int         $source     Source
  * @param  string      $targetType 'user' or 'group'
  * @param  int         $target     Target
  * @param  string|null $role       Role in the screen of a team, null for a simple share
+ * @param  int|null    $owner      The person who opened his own agenda, null for the administration
  * @return string                  SQL condition on the table llx_dolical_share
  */
-function dolical_share_key_sql(string $sourceType, int $source, string $targetType, int $target, ?string $role): string
+function dolical_share_key_sql(string $sourceType, int $source, string $targetType, int $target, ?string $role, ?int $owner = null): string
 {
     global $db;
 
@@ -122,13 +125,13 @@ function dolical_share_key_sql(string $sourceType, int $source, string $targetTy
     $sql .= " AND target_type = '" . $db->escape($targetType) . "' AND fk_target = " . $target;
     $sql .= ' AND role ' . ($role === null ? 'IS NULL' : "= '" . $db->escape($role) . "'");
 
-    // The ones set by the administration only
-    return $sql . ' AND fk_user_owner IS NULL AND entity IN (' . getEntity('dolical_share') . ')';
+    // The ones of this owner only : the administration when none
+    return $sql . ' AND fk_user_owner ' . ($owner === null ? 'IS NULL' : '= ' . $owner) . ' AND entity IN (' . getEntity('dolical_share') . ')';
 }
 
 /**
- * Write a share of the administration : created, or its level changed when the same one is already there (the unique
- * key cannot tell it, a null role or owner is not compared), removed at level 0
+ * Write a share : created, or its level changed when the same one is already there (the unique key cannot tell it, a
+ * null role or owner is not compared), removed at level 0
  *
  * @param  string      $sourceType 'user', 'group' or 'agenda'
  * @param  int         $source     Source
@@ -137,13 +140,19 @@ function dolical_share_key_sql(string $sourceType, int $source, string $targetTy
  * @param  int         $level      DOLICAL_LEVEL_NONE (removes it), DOLICAL_LEVEL_AVAILABILITY or DOLICAL_LEVEL_DETAIL
  * @param  string|null $role       One of DOLICAL_SHARE_ROLES, null for a simple share
  * @param  User        $user       Current user
+ * @param  int|null    $owner      The person who opens his own agenda : the source is then he, with no role. Null for the
+ *                                 administration
  * @return int                     1 when written or removed ; -1 when the parameters are wrong ; -2 when a person, a
  *                                 group or a team agenda is not found or may not be shared ; -3 on a write error
  */
-function dolical_share_save(string $sourceType, int $source, string $targetType, int $target, int $level, ?string $role, User $user): int
+function dolical_share_save(string $sourceType, int $source, string $targetType, int $target, int $level, ?string $role, User $user, ?int $owner = null): int
 {
     global $conf, $db;
 
+    // Nobody opens an agenda that is not his own, nor a team of his own
+    if ($owner !== null && ($sourceType !== 'user' || $source !== $owner || $role !== null)) {
+        return -1;
+    }
     if (!in_array($sourceType, ['user', 'group', 'agenda'], true) || !in_array($targetType, ['user', 'group'], true)
         || ($role !== null && !in_array($role, DOLICAL_SHARE_ROLES, true))
         || ($level !== DOLICAL_LEVEL_NONE && !in_array($level, DOLICAL_SHARE_LEVELS, true))
@@ -155,7 +164,7 @@ function dolical_share_save(string $sourceType, int $source, string $targetType,
         return -2;
     }
 
-    $where  = dolical_share_key_sql($sourceType, $source, $targetType, $target, $role);
+    $where  = dolical_share_key_sql($sourceType, $source, $targetType, $target, $role, $owner);
     $result = 1;
     if ($level === DOLICAL_LEVEL_NONE) {
         $result = $db->query('DELETE FROM ' . MAIN_DB_PREFIX . 'dolical_share WHERE ' . $where) ? 1 : -3;
@@ -166,9 +175,9 @@ function dolical_share_save(string $sourceType, int $source, string $targetType,
             $sql    = 'UPDATE ' . MAIN_DB_PREFIX . 'dolical_share SET level = ' . $level . ', fk_user_modif = ' . ((int) $user->id) . ' WHERE rowid = ' . ((int) $obj->rowid);
             $result = $db->query($sql) ? 1 : -3;
         } else {
-            $sql  = 'INSERT INTO ' . MAIN_DB_PREFIX . 'dolical_share (entity, source_type, fk_source, target_type, fk_target, level, role, date_creation, fk_user_creat)';
+            $sql  = 'INSERT INTO ' . MAIN_DB_PREFIX . 'dolical_share (entity, source_type, fk_source, target_type, fk_target, level, role, fk_user_owner, date_creation, fk_user_creat)';
             $sql .= ' VALUES (' . ((int) $conf->entity) . ", '" . $db->escape($sourceType) . "', " . $source . ", '" . $db->escape($targetType) . "', " . $target . ', ' . $level;
-            $sql .= ', ' . ($role === null ? 'NULL' : "'" . $db->escape($role) . "'") . ", '" . $db->idate(dol_now()) . "', " . ((int) $user->id) . ')';
+            $sql .= ', ' . ($role === null ? 'NULL' : "'" . $db->escape($role) . "'") . ', ' . ($owner === null ? 'NULL' : $owner) . ", '" . $db->idate(dol_now()) . "', " . ((int) $user->id) . ')';
             $result = $db->query($sql) ? 1 : -3;
         }
     }
@@ -181,11 +190,12 @@ function dolical_share_save(string $sourceType, int $source, string $targetType,
 }
 
 /**
- * Remove one share of the administration
+ * Remove one share of the administration, or one that a person set on his own agenda
  *
  * @param  int    $shareId Its id
- * @param  string $scope   'simple' (a share without role), 'team' (a share of the screen of the team $groupId) or
- *                         'orphan' (a share of the screen of a team whose group no longer exists)
+ * @param  string $scope   'simple' (a share without role), 'team' (a share of the screen of the team $groupId),
+ *                         'orphan' (a share of the screen of a team whose group no longer exists) or 'own' (the agenda
+ *                         opened by its owner : the administration removes it, it never changes it)
  * @param  int    $groupId The group of the team for 'team'
  * @return int             Number of shares removed (0 when none matched), -1 on error
  */
@@ -193,15 +203,41 @@ function dolical_share_delete(int $shareId, string $scope = 'simple', int $group
 {
     global $db;
 
-    $sql  = 'DELETE FROM ' . MAIN_DB_PREFIX . 'dolical_share WHERE rowid = ' . $shareId . ' AND fk_user_owner IS NULL';
+    $sql  = 'DELETE FROM ' . MAIN_DB_PREFIX . 'dolical_share WHERE rowid = ' . $shareId;
     $sql .= ' AND entity IN (' . getEntity('dolical_share') . ')';
-    if ($scope === 'team') {
+    if ($scope === 'own') {
+        $sql .= " AND role IS NULL AND source_type = 'user' AND fk_source = fk_user_owner";
+    } elseif ($scope === 'team') {
         $sql .= " AND role IS NOT NULL AND source_type = 'group' AND fk_source = " . $groupId;
     } elseif ($scope === 'orphan') {
         $sql .= " AND role IS NOT NULL AND source_type = 'group' AND NOT EXISTS (SELECT g.rowid FROM " . MAIN_DB_PREFIX . 'usergroup as g WHERE g.rowid = fk_source)';
     } else {
         $sql .= ' AND role IS NULL';
     }
+    // The ones of the administration have no owner, the ones opened by a person have one
+    if ($scope !== 'own') {
+        $sql .= ' AND fk_user_owner IS NULL';
+    }
+    $resql = $db->query($sql);
+    dolical_access_reset();
+
+    return $resql ? (int) $db->affected_rows($resql) : -1;
+}
+
+/**
+ * Remove a share that the user set on his own agenda : only his own lines, from his own agenda, so that an id sent for
+ * another share removes nothing
+ *
+ * @param  int  $shareId Its id
+ * @param  User $user    Current user
+ * @return int           Number of shares removed (0 when none matched), -1 on error
+ */
+function dolical_share_delete_own(int $shareId, User $user): int
+{
+    global $db;
+
+    $sql  = 'DELETE FROM ' . MAIN_DB_PREFIX . 'dolical_share WHERE rowid = ' . $shareId . ' AND fk_user_owner = ' . ((int) $user->id);
+    $sql .= " AND source_type = 'user' AND fk_source = " . ((int) $user->id) . ' AND role IS NULL AND entity IN (' . getEntity('dolical_share') . ')';
     $resql = $db->query($sql);
     dolical_access_reset();
 
@@ -250,23 +286,29 @@ function dolical_share_delete_agenda(int $agendaId): void
 }
 
 /**
- * The shares set by the administration, as the page lists them
+ * The shares, as the pages list them
  *
- * @param  string $kind 'simple' (no role, and the ones of a team whose group no longer exists) or 'team' (the roles of a
- *                      team, of the group given)
+ * @param  string $kind 'simple' (set by the administration, no role, and the ones of a team whose group no longer
+ *                      exists), 'team' (set by the administration, the roles of a team, of the group given), 'own' (the
+ *                      agendas opened by each person : his own agenda, to a person or a group) or 'mine' (the ones of
+ *                      the person $userId)
  * @param  int    $groupId The group of the team for 'team'
- * @return array<int, array<string, mixed>> [['id', 'sourceType', 'source', 'targetType', 'target', 'level', 'role']] in the order of writing
+ * @param  int    $userId  The person for 'mine'
+ * @return array<int, array<string, mixed>> [['id', 'sourceType', 'source', 'targetType', 'target', 'level', 'role', 'owner']] in the order of writing
  */
-function dolical_share_list(string $kind, int $groupId = 0): array
+function dolical_share_list(string $kind, int $groupId = 0, int $userId = 0): array
 {
     global $db;
 
-    $sql  = 'SELECT rowid, source_type, fk_source, target_type, fk_target, level, role FROM ' . MAIN_DB_PREFIX . 'dolical_share';
-    $sql .= ' WHERE fk_user_owner IS NULL AND entity IN (' . getEntity('dolical_share') . ')';
-    if ($kind === 'team') {
-        $sql .= " AND role IS NOT NULL AND source_type = 'group' AND fk_source = " . $groupId;
+    $sql  = 'SELECT rowid, source_type, fk_source, target_type, fk_target, level, role, fk_user_owner FROM ' . MAIN_DB_PREFIX . 'dolical_share';
+    $sql .= ' WHERE entity IN (' . getEntity('dolical_share') . ')';
+    if ($kind === 'own' || $kind === 'mine') {
+        // Only a person's own agenda, from its owner : any other line gives nothing (dolical_access_received())
+        $sql .= " AND role IS NULL AND source_type = 'user' AND fk_source = fk_user_owner" . ($kind === 'mine' ? ' AND fk_user_owner = ' . $userId : '');
+    } elseif ($kind === 'team') {
+        $sql .= " AND fk_user_owner IS NULL AND role IS NOT NULL AND source_type = 'group' AND fk_source = " . $groupId;
     } else {
-        $sql .= ' AND (role IS NULL OR NOT EXISTS (SELECT g.rowid FROM ' . MAIN_DB_PREFIX . 'usergroup as g WHERE g.rowid = fk_source))';
+        $sql .= ' AND fk_user_owner IS NULL AND (role IS NULL OR NOT EXISTS (SELECT g.rowid FROM ' . MAIN_DB_PREFIX . 'usergroup as g WHERE g.rowid = fk_source))';
     }
     $sql .= ' ORDER BY rowid';
 
@@ -281,6 +323,46 @@ function dolical_share_list(string $kind, int $groupId = 0): array
             'target'     => (int) $obj->fk_target,
             'level'      => (int) $obj->level,
             'role'       => $obj->role === null ? null : (string) $obj->role,
+            'owner'      => $obj->fk_user_owner === null ? null : (int) $obj->fk_user_owner,
+        ];
+    }
+
+    return $shares;
+}
+
+/**
+ * The shares of the administration that reach the agenda of a person : from him, or from a group he is in (a team
+ * included), at least at availability. What he cannot change, only see
+ *
+ * @param  int $userId The person
+ * @return array<int, array<string, mixed>> Same shape as dolical_share_list()
+ */
+function dolical_share_list_reaching(int $userId): array
+{
+    global $db;
+
+    $groups = [0];
+    $resql  = $db->query('SELECT fk_usergroup FROM ' . MAIN_DB_PREFIX . 'usergroup_user WHERE fk_user = ' . $userId . ' AND entity IN (' . getEntity('usergroup') . ')');
+    while ($resql && ($obj = $db->fetch_object($resql))) {
+        $groups[] = (int) $obj->fk_usergroup;
+    }
+
+    $sql  = 'SELECT rowid, source_type, fk_source, target_type, fk_target, level, role, fk_user_owner FROM ' . MAIN_DB_PREFIX . 'dolical_share';
+    $sql .= ' WHERE fk_user_owner IS NULL AND level > 0 AND entity IN (' . getEntity('dolical_share') . ')';
+    $sql .= " AND ((source_type = 'user' AND fk_source = " . $userId . ") OR (source_type = 'group' AND fk_source IN (" . $db->sanitize(implode(',', $groups)) . '))) ORDER BY rowid';
+
+    $shares = [];
+    $resql  = $db->query($sql);
+    while ($resql && ($obj = $db->fetch_object($resql))) {
+        $shares[] = [
+            'id'         => (int) $obj->rowid,
+            'sourceType' => (string) $obj->source_type,
+            'source'     => (int) $obj->fk_source,
+            'targetType' => (string) $obj->target_type,
+            'target'     => (int) $obj->fk_target,
+            'level'      => (int) $obj->level,
+            'role'       => $obj->role === null ? null : (string) $obj->role,
+            'owner'      => null,
         ];
     }
 
