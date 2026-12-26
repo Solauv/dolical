@@ -131,14 +131,18 @@ groupe ou d'un agenda d'équipe :
 - **Les écrans de l'agenda de Dolibarr** (en lecture seulement). Qui n'a pas le droit Agenda « lire les actions des
   autres » y voit en plus les événements qu'il voit **en détail** dans DoliCal : par un partage (de l'administration ou
   personnel, types compris), par un rôle d'équipe, ou par une suppléance du jour. Les écrans qui suivent les partages :
-  la fiche d'un événement, avec ses onglets *Documents* et *Information*, la **liste**, l'onglet **Événements** des
-  tiers, contacts, projets et autres fiches, et les vues **Mois, Semaine et Jour** du calendrier. Les écrans qui ne les
+  la fiche d'un événement avec son onglet *Suivi*, la **liste**, l'onglet **Événements** des tiers, contacts, projets
+  et autres fiches (le nom d'un événement partagé y est un lien vers sa fiche), et les vues **Mois, Semaine et Jour**
+  du calendrier. L'onglet *Fichiers joints* reste aux droits du cœur : sa page de téléchargement n'a pas de crochet, et
+  les fichiers y seraient listés pour être refusés. Les écrans qui ne les
   suivent pas, faute d'un crochet du cœur où écrire une condition : la vue **par utilisateur** (ses colonnes sont
   choisies par une requête sans crochet) et la vue **par type** (aucun crochet sur ses conditions), les widgets de
   l'accueil, l'API et les exports, qui restent aux droits Agenda. « Disponibilités » ne donne
   rien dans ces écrans, qui ne savent pas montrer « Occupé » ; un événement privé d'autrui n'y est jamais ouvert ni
   listé ; **Modifier, Cloner et Supprimer restent à ses droits** (la fiche ouverte par un partage les montre refusés,
-  et toute action autre que la lecture reste refusée). Les autres conditions du cœur gardent leur effet : le tiers
+  et toute action autre que la lecture reste refusée). La fiche ne s'ouvre pas par un partage quand un autre module
+  répond lui aussi à la vérification d'accès de l'agenda avant DoliCal (le cœur perdrait son refus) : elle reste alors
+  à ses droits. Les autres conditions du cœur gardent leur effet : le tiers
   dont on n'est pas le commercial, une autre entité, le type, les dates, un filtre « mes événements ». Sans partage ni
   suppléance, ces écrans répondent comme avant.
 - **Connu et non corrigé**, comme pour les événements privés : les filtres d'état, des événements automatiques et des

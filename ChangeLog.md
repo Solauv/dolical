@@ -60,8 +60,8 @@
   rien ne change. Nouvelle table : **réactiver le module** après la mise à jour (#197).
 - Partage des agendas : les écrans de l'agenda de Dolibarr suivent les partages, en lecture seulement. Qui n'a pas le
   droit Agenda « lire les actions des autres » y voit en plus les événements qu'il voit en détail dans DoliCal (partages,
-  rôles d'équipe, suppléances du jour, types compris) : la fiche d'un événement et ses onglets Documents et Information,
-  la liste, l'onglet « Événements » des tiers, contacts, projets et autres fiches, et les vues Mois, Semaine et Jour. Les
+  rôles d'équipe, suppléances du jour, types compris) : la fiche d'un événement et son onglet Suivi,
+  la liste, l'onglet « Événements » des tiers, contacts, projets et autres fiches (le nom d'un événement partagé y est un lien), et les vues Mois, Semaine et Jour. L'onglet « Fichiers joints » reste aux droits du cœur. Les
   vues par utilisateur et par type, les widgets, l'API, les exports et les téléphones ne changent pas. « Disponibilités »
   ne donne rien dans ces écrans, un événement privé d'autrui n'y apparaît jamais, et Modifier, Cloner et Supprimer restent
   aux droits de la personne. Sans partage ni suppléance, ces écrans répondent comme avant (#197).
