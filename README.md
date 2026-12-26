@@ -117,7 +117,11 @@ groupe ou d'un agenda d'équipe :
   événements : sans ligne « tous les types », ils ne se voient pas du tout. « Planifier » par type : créer, modifier,
   déplacer et supprimer dans cet agenda les seuls événements de ce type ; changer le type d'un événement demande de
   planifier l'ancien et le nouveau. Pour les membres d'une équipe, on pose une ligne par type. Un événement privé reste
-  « Occupé » quel que soit son type. Les téléphones ignorent toujours les partages. Sans partage limité à un type,
+  « Occupé » quel que soit son type. Chez quelqu'un où l'on ne planifie que certains types, un événement d'un autre type
+  est refusé avec un message (il n'atterrit plus dans son propre agenda), et le formulaire part d'un type planifiable.
+  Sans l'option « types d'événement » du module Agenda de Dolibarr (tout s'enregistre alors « Autre »), les écrans ne
+  proposent que « Tous les types » ; les lignes par type déjà posées restent affichées et retirables, et ne peuvent que
+  refuser. Les téléphones ignorent toujours les partages. Sans partage limité à un type,
   rien ne change. **Réactiver le module** après la mise à jour : la table des partages reçoit une colonne
   (les partages déjà posés valent pour tous les types).
 - Le niveau retenu est le plus haut entre les droits Agenda et tous les partages reçus. Sans aucun partage, DoliCal
