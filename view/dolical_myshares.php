@@ -19,7 +19,8 @@
  * \file    view/dolical_myshares.php
  * \ingroup dolical
  * \brief   Each person opens his own agenda to people or groups, at a level : the shares of the administration that
- *          already reach it are listed, read only
+ *          already reach it are listed, read only. He also names his own substitutes, for a period or for good, and sees
+ *          whom he replaces
  */
 
 // Load DoliCal environment
@@ -62,10 +63,25 @@ if ($action !== '' && dolical_valid_post()) {
         }
     } elseif ($action === 'removemine') {
         $result = dolical_share_removed(dolical_share_delete_own(GETPOSTINT('share'), $user));
+    } elseif ($action === 'addmysubstitute') {
+        // Himself the person replaced and the owner of the line : nothing posted says otherwise
+        $targetUser  = GETPOSTINT('substitute_user');
+        $targetGroup = GETPOSTINT('substitute_group');
+        $start       = dolical_substitute_posted_date('substart');
+        $end         = dolical_substitute_posted_date('subend');
+        if ($start === null || $end === null || ($start !== '' && $end !== '' && $end < $start)) {
+            $result = -4;
+        } elseif (($targetUser > 0) !== ($targetGroup > 0)) {
+            $result = dolical_substitute_save((int) $user->id, $targetUser > 0 ? 'user' : 'group', $targetUser > 0 ? $targetUser : $targetGroup, $start, $end, $user, (int) $user->id);
+        }
+    } elseif ($action === 'removemysubstitute') {
+        $result = dolical_share_removed(dolical_substitute_delete(GETPOSTINT('substitute'), (int) $user->id));
     }
     // One message by cause : what was chosen, what was not found, what failed to be written
-    $messages = [-1 => 'DoliCalShareChoose', -2 => 'DoliCalShareNotFound', -3 => 'DoliCalShareWriteError'];
-    setEventMessages($langs->trans($result > 0 ? 'DoliCalShareSaved' : $messages[$result]), null, $result > 0 ? 'mesgs' : 'errors');
+    // The substitutes have their own messages
+    $word     = strpos($action, 'substitute') !== false ? 'DoliCalSubstitute' : 'DoliCalShare';
+    $messages = [-1 => $word . 'Choose', -2 => $word . 'NotFound', -3 => $word . 'WriteError', -4 => 'DoliCalSubstitutePeriodWrong'];
+    setEventMessages($langs->trans($result > 0 ? $word . 'Saved' : $messages[$result]), null, $result > 0 ? 'mesgs' : 'errors');
     header('Location: ' . $_SERVER['PHP_SELF']);
     exit;
 }
@@ -86,6 +102,10 @@ $mine     = dolical_share_list('mine', 0, (int) $user->id);
 $reaching = dolical_share_list_reaching((int) $user->id);
 $canShare = dolical_share_exists('user', (int) $user->id);
 $people   = array_values(array_diff(dolical_share_person_ids(), [(int) $user->id]));
+// The substitutes come with a table that exists only once the module is enabled again after the update
+$substitutesReady = dolical_substitute_schema_ready();
+$mySubstitutes    = $substitutesReady ? dolical_substitute_list('mine', (int) $user->id) : [];
+$replacing        = $substitutesReady ? dolical_substitute_list('replacing', (int) $user->id) : [];
 
 $title = $langs->trans('DoliCalMyShares');
 

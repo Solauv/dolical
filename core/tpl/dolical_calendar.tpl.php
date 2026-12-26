@@ -88,7 +88,7 @@
                             <label>
                                 <input type="checkbox" class="dolical-picker__check" value="<?php echo $calendarUser['id']; ?>">
                                 <span class="dolical-picker__swatch" data-color="<?php echo dol_escape_htmltag($calendarUser['color']); ?>"></span>
-                                <span class="dolical-picker__name"><?php echo dol_escape_htmltag($calendarUser['name']); ?><?php echo $calendarUser['id'] === (int) $user->id ? ' <span class="dolical-card__muted">(' . $langs->trans('DoliCalMe') . ')</span>' : ''; ?></span>
+                                <span class="dolical-picker__name"><?php echo dol_escape_htmltag($calendarUser['name']); ?><?php echo $calendarUser['id'] === (int) $user->id ? ' <span class="dolical-card__muted">(' . $langs->trans('DoliCalMe') . ')</span>' : ''; ?><?php echo !empty($calendarUser['substitute']) ? ' <span class="dolical-card__muted">(' . $langs->trans('DoliCalSubstituteMark') . ')</span>' : ''; ?></span>
                             </label>
                             <button type="button" class="dolical-picker__paint" data-person="<?php echo $calendarUser['id']; ?>" title="<?php echo dol_escape_htmltag($langs->trans('DoliCalColorChange')); ?>" aria-label="<?php echo dol_escape_htmltag($langs->trans('DoliCalColorChange') . ' : ' . $calendarUser['name']); ?>"><i class="fas fa-palette"></i></button>
                         </li>

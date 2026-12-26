@@ -20,7 +20,7 @@
  * \ingroup dolical
  * \brief   Sharing of the agendas, set by the administration : the teams by role (members, leads, planners), then the
  *          other shares from a person, a group or a team agenda to a person or a group, then the agendas each person opened
- *          (removed here, never changed)
+ *          (removed here, never changed), then the substitutes : who replaces whom, for which period (any line removed)
  */
 
 // Load DoliCal environment
@@ -96,13 +96,27 @@ if ($action !== '' && dolical_valid_post()) {
         $source = $chosen(['source_user' => 'user', 'source_group' => 'group', 'source_agenda' => 'agenda']);
         $target = $chosen(['target_user' => 'user', 'target_group' => 'group']);
         $result = $source !== null && $target !== null && $level > 0 ? dolical_share_save($source[0], $source[1], $target[0], $target[1], $level, null, $user, null, $type) : -1;
+    } elseif ($action === 'addsubstitute') {
+        // The person replaced, the substitute (a person or a group) and a period of two days in order, each one optional
+        $target = $chosen(['substitute_user' => 'user', 'substitute_group' => 'group']);
+        $start  = dolical_substitute_posted_date('substart');
+        $end    = dolical_substitute_posted_date('subend');
+        if ($start === null || $end === null || ($start !== '' && $end !== '' && $end < $start)) {
+            $result = -4;
+        } elseif (GETPOSTINT('substitute_person') > 0 && $target !== null) {
+            $result = dolical_substitute_save(GETPOSTINT('substitute_person'), $target[0], $target[1], $start, $end, $user);
+        }
+    } elseif ($action === 'removesubstitute') {
+        $result = dolical_share_removed(dolical_substitute_delete(GETPOSTINT('substitute')));
     } elseif (in_array($action, ['removeshare', 'removeorphan', 'removeown'], true)) {
         $scope  = ['removeshare' => 'simple', 'removeorphan' => 'orphan', 'removeown' => 'own'][$action];
         $result = dolical_share_removed(dolical_share_delete(GETPOSTINT('share'), $scope));
     }
     // One message by cause : what was chosen, what was not found, what failed to be written
-    $messages = [-1 => 'DoliCalShareChoose', -2 => 'DoliCalShareNotFound', -3 => 'DoliCalShareWriteError'];
-    setEventMessages($langs->trans($result > 0 ? 'DoliCalShareSaved' : $messages[$result]), null, $result > 0 ? 'mesgs' : 'errors');
+    // The substitutes have their own messages
+    $word     = strpos($action, 'substitute') !== false ? 'DoliCalSubstitute' : 'DoliCalShare';
+    $messages = [-1 => $word . 'Choose', -2 => $word . 'NotFound', -3 => $word . 'WriteError', -4 => 'DoliCalSubstitutePeriodWrong'];
+    setEventMessages($langs->trans($result > 0 ? $word . 'Saved' : $messages[$result]), null, $result > 0 ? 'mesgs' : 'errors');
     header('Location: ' . $_SERVER['PHP_SELF'] . ($groupId > 0 ? '?group=' . $groupId : ''));
     exit;
 }
@@ -129,6 +143,9 @@ if ($groupId > 0 && dolical_share_exists('group', $groupId)) {
 }
 $shares = dolical_share_list('simple');
 $own    = dolical_share_list('own');
+// The substitutes come with a table that exists only once the module is enabled again after the update
+$substitutesReady = dolical_substitute_schema_ready();
+$substitutes      = $substitutesReady ? dolical_substitute_list('all') : [];
 $people = dolical_share_person_ids();
 
 $title = $langs->trans('DoliCalShares');

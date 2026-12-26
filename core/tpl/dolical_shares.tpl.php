@@ -23,7 +23,8 @@
  * Rendered by view/dolical_shares.php (inherits its scope). Expects: $form, $levels (level => label), $teamAgendas
  * (id => name), $people (ids of the people a share may be about), $groupId (the team chosen, 0 for none), $team ('member', 'lead' and 'planner' => lists of shares, each
  * with its 'level' and its 'eventType' : one line by type of event),
- * $shares (the simple ones), $own (the agendas opened by their owners), $langs.
+ * $shares (the simple ones), $own (the agendas opened by their owners), $substitutes (every substitute),
+ * $substitutesReady (whether their table is there), $langs.
  *
  * @var Form                         $form
  * @var Translate                    $langs
@@ -34,6 +35,8 @@
  * @var array<string, mixed>         $team
  * @var array<int, array<string, mixed>> $shares
  * @var array<int, array<string, mixed>> $own
+ * @var array<int, array<string, mixed>> $substitutes
+ * @var bool                         $substitutesReady
  */
 
 /**
@@ -280,6 +283,58 @@ $userSelect  = function (string $name) use ($form, $people): string {
                     </tr>
                 <?php endforeach; ?>
             </table>
+        <?php endif; ?>
+    </div>
+
+    <div class="dolical-shares__card">
+        <h2><i class="fas fa-user-clock pictofixedwidth"></i><?php echo $langs->trans('DoliCalSubstitutes'); ?></h2>
+        <p><?php echo $langs->trans('DoliCalSubstitutesHelp'); ?></p>
+        <p class="opacitymedium"><?php echo $langs->trans('DoliCalSubstitutesLimits'); ?></p>
+
+        <?php if (!$substitutesReady) : ?>
+            <p class="error"><?php echo $langs->trans('DoliCalSubstitutesUnavailable'); ?></p>
+        <?php else : ?>
+            <?php if (empty($substitutes)) : ?>
+                <p class="opacitymedium"><?php echo $langs->trans('DoliCalSubstitutesNone'); ?></p>
+            <?php else : ?>
+                <table class="noborder centpercent dolical-shares__table">
+                    <tr class="liste_titre">
+                        <th><?php echo $langs->trans('DoliCalSubstitutePerson'); ?></th>
+                        <th><?php echo $langs->trans('DoliCalSubstituteBy'); ?></th>
+                        <th><?php echo $langs->trans('DoliCalSubstitutePeriod'); ?></th>
+                        <th><?php echo $langs->trans('DoliCalSubstituteSetBy'); ?></th>
+                        <th></th>
+                    </tr>
+                    <?php foreach ($substitutes as $substitute) : ?>
+                        <tr class="oddeven">
+                            <td><?php echo $named('user', $substitute['person']); ?></td>
+                            <td><?php echo $named($substitute['targetType'], $substitute['target']); ?></td>
+                            <td><?php echo dol_escape_htmltag(dolical_substitute_period($substitute['start'], $substitute['end'])); ?></td>
+                            <td class="opacitymedium"><?php echo $langs->trans($substitute['owner'] === null ? 'DoliCalSubstituteByAdmin' : 'DoliCalSubstituteByHerself'); ?></td>
+                            <td class="right">
+                                <?php echo $formStart('removesubstitute'); ?>
+                                    <input type="hidden" name="substitute" value="<?php echo (int) $substitute['id']; ?>">
+                                    <button type="submit" class="dolical-btn" title="<?php echo dol_escape_htmltag($langs->trans('Delete')); ?>"><i class="fas fa-trash"></i></button>
+                                </form>
+                            </td>
+                        </tr>
+                    <?php endforeach; ?>
+                </table>
+            <?php endif; ?>
+
+            <?php echo $formStart('addsubstitute', 'dolical-shares__new'); ?>
+                <span class="dolical-shares__label"><?php echo $langs->trans('DoliCalSubstitutePerson'); ?></span>
+                <?php echo $userSelect('substitute_person'); ?>
+                <span class="dolical-shares__label"><?php echo $langs->trans('DoliCalSubstituteBy'); ?></span>
+                <?php echo $userSelect('substitute_user'); ?>
+                <span class="opacitymedium"><?php echo $langs->trans('DoliCalSharesOr'); ?></span>
+                <?php echo $groupSelect('substitute_group', 0); ?>
+                <span class="dolical-shares__label"><?php echo $langs->trans('DoliCalSubstituteFromLabel'); ?></span>
+                <?php echo $form->selectDate('', 'substart', 0, 0, 1, '', 1, 0); ?>
+                <span class="dolical-shares__label"><?php echo $langs->trans('DoliCalSubstituteToLabel'); ?></span>
+                <?php echo $form->selectDate('', 'subend', 0, 0, 1, '', 1, 0); ?>
+                <button type="submit" class="dolical-btn dolical-btn--primary"><i class="fas fa-plus"></i><?php echo $langs->trans('Add'); ?></button>
+            </form>
         <?php endif; ?>
     </div>
     <?php endif; ?>
