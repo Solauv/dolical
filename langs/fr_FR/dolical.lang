@@ -24,7 +24,7 @@ DoliCal            = DoliCal
 ReadModule         = Consulter %s
 ReadAdminPage      = Accéder à la configuration du module %s
 DoliCalRightReport = Écrire le compte-rendu des réunions auxquelles on participe et y joindre des fichiers, sans pouvoir modifier l'événement
-DoliCalRightShare  = Régler les partages des agendas : qui voit l'agenda de qui, et à quel niveau. Qui a ce droit peut se donner le détail de tous les agendas
+DoliCalRightShare  = Régler les partages des agendas : qui voit l'agenda de qui, et à quel niveau. Qui a ce droit peut se donner « Planifier » sur tous les agendas, donc créer, modifier et supprimer tout événement non privé dans DoliCal
 ModuleSettings     = Réglages
 
 #
@@ -961,7 +961,7 @@ DoliCalMoneyBar                 = Interventions : %s, suivi commercial : %s, ven
 
 DoliCalShares                   = Partage des agendas
 DoliCalSharesIntro              = Qui voit l'agenda de qui, sans avoir le droit Agenda « lire les événements des autres ». Un partage se règle ici pour les équipes, ou pour une personne, un groupe ou un agenda d'équipe vers une personne ou un groupe. Un partage à un groupe suit ses membres du moment.
-DoliCalSharesLevels             = Disponibilités : les créneaux pris, sans titre, lieu, type, tiers ni participants (« Occupé »). Détail : les événements en entier. Un événement privé reste « Occupé » pour qui n'en fait pas partie. Planifier : le détail, et créer, modifier, déplacer et supprimer les événements organisés dans cet agenda (jamais un événement privé d'autrui). Les droits Agenda de Dolibarr restent en plus : un partage ne retire rien.
+DoliCalSharesLevels             = Disponibilités : les créneaux pris, sans titre, lieu, type, tiers ni participants (« Occupé »). Détail : les événements en entier. Un événement privé reste « Occupé » pour qui n'en fait pas partie. Planifier (donné par l'administration seulement) : le détail, et créer, modifier, déplacer et supprimer les événements organisés dans cet agenda (jamais un événement privé d'autrui). Les droits Agenda de Dolibarr restent en plus : un partage ne retire rien.
 DoliCalLevelNone                = Aucun
 DoliCalLevelAvailability        = Disponibilités
 DoliCalLevelDetail              = Détail
@@ -976,7 +976,7 @@ DoliCalSharesLevel              = Niveau
 DoliCalSharesLeads              = Responsables
 DoliCalSharesLeadsHelp          = Les personnes qui voient l'agenda des membres du groupe. Le rôle de responsable ne donne rien de plus que son niveau.
 DoliCalSharesPlanners           = Planificateurs
-DoliCalSharesPlannersHelp       = Des personnes ou des groupes, membres ou non, qui voient l'agenda des membres du groupe.
+DoliCalSharesPlannersHelp       = Des personnes ou des groupes, membres ou non, qui planifient l'agenda des membres du groupe (« Planifier » par défaut).
 DoliCalSharesNone               = Aucun pour le moment.
 DoliCalSharesOr                 = ou
 DoliCalSharesOthers             = Autres partages
@@ -990,7 +990,7 @@ DoliCalShareNotFound            = Le partage n'a pas été écrit : la personne,
 DoliCalShareWriteError          = Le partage n'a pas pu être écrit : erreur de la base de données (voir le journal de Dolibarr)
 
 DoliCalMyShares                 = Partager mon agenda
-DoliCalMySharesIntro            = Ouvrez votre agenda à des collègues ou à des groupes, sans attendre l'administration. Chacun voit ce que vous lui ouvrez ; avec « Planifier », il peut aussi créer, modifier, déplacer et supprimer vos rendez-vous, par exemple votre assistant.
+DoliCalMySharesIntro            = Ouvrez votre agenda à des collègues ou à des groupes, sans attendre l'administration. Chacun voit ce que vous lui ouvrez, sans pouvoir planifier, modifier ni supprimer chez vous : seule l'administration donne « Planifier ».
 DoliCalMySharesWho              = Partages de l'administration sur mon agenda
 DoliCalMySharesAdminHelp        = Les partages réglés par l'administration qui couvrent votre agenda : le vôtre, ou celui d'un de vos groupes ou équipes. Vous ne pouvez ni les retirer ni les modifier.
 DoliCalMySharesByAdmin          = Réglé par l'administration

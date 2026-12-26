@@ -137,7 +137,8 @@ function dolical_share_key_sql(string $sourceType, int $source, string $targetTy
  * @param  int         $source     Source
  * @param  string      $targetType 'user' or 'group'
  * @param  int         $target     Target
- * @param  int         $level      DOLICAL_LEVEL_NONE (removes it), DOLICAL_LEVEL_AVAILABILITY, DOLICAL_LEVEL_DETAIL or DOLICAL_LEVEL_PLAN
+ * @param  int         $level      DOLICAL_LEVEL_NONE (removes it), DOLICAL_LEVEL_AVAILABILITY, DOLICAL_LEVEL_DETAIL or, for the
+ *                                 administration only, DOLICAL_LEVEL_PLAN
  * @param  string|null $role       One of DOLICAL_SHARE_ROLES, null for a simple share
  * @param  User        $user       Current user
  * @param  int|null    $owner      The person who opens his own agenda : the source is then he, with no role. Null for the
@@ -149,8 +150,9 @@ function dolical_share_save(string $sourceType, int $source, string $targetType,
 {
     global $conf, $db;
 
-    // Nobody opens an agenda that is not his own, nor a team of his own
-    if ($owner !== null && ($sourceType !== 'user' || $source !== $owner || $role !== null)) {
+    // Nobody opens an agenda that is not his own, nor a team of his own, and only the administration gives the level of
+    // planning
+    if ($owner !== null && ($sourceType !== 'user' || $source !== $owner || $role !== null || $level > DOLICAL_LEVEL_DETAIL)) {
         return -1;
     }
     if (!in_array($sourceType, ['user', 'group', 'agenda'], true) || !in_array($targetType, ['user', 'group'], true)
@@ -321,7 +323,8 @@ function dolical_share_list(string $kind, int $groupId = 0, int $userId = 0): ar
             'source'     => (int) $obj->fk_source,
             'targetType' => (string) $obj->target_type,
             'target'     => (int) $obj->fk_target,
-            'level'      => (int) $obj->level,
+            // The share of a person is held to the detail, as dolical_access_received() reads it
+            'level'      => $obj->fk_user_owner === null ? (int) $obj->level : min((int) $obj->level, DOLICAL_LEVEL_DETAIL),
             'role'       => $obj->role === null ? null : (string) $obj->role,
             'owner'      => $obj->fk_user_owner === null ? null : (int) $obj->fk_user_owner,
         ];

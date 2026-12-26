@@ -14,7 +14,8 @@
 -- along with this program.  If not, see https://www.gnu.org/licenses/.
 
 -- Agendas shared to people : the agendas of a person, of the members of a group or of a team agenda are seen by a
--- person or by the members of a group, at a level (1 : availabilities, 2 : detail). A share to a group follows its
+-- person or by the members of a group, at a level (1 : availabilities, 2 : detail, 3 : detail and planning, from the
+-- administration only). A share to a group follows its
 -- members of the moment.
 -- role : empty for a simple share ; member, lead or planner for the screen of a team (the source is then its group)
 -- fk_user_owner : empty for a share set by the administration, else the person who opened his own agenda

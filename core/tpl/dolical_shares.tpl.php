@@ -156,7 +156,7 @@ $userSelect  = function (string $name) use ($form, $people): string {
                         <span class="opacitymedium"><?php echo $langs->trans('DoliCalSharesOr'); ?></span>
                         <?php echo $groupSelect('planner_group', 0); ?>
                     <?php endif; ?>
-                    <?php echo $levelSelect(DOLICAL_LEVEL_DETAIL, false, 'level_' . $role); ?>
+                    <?php echo $levelSelect($role === 'planner' ? DOLICAL_LEVEL_PLAN : DOLICAL_LEVEL_DETAIL, false, 'level_' . $role); ?>
                     <button type="submit" class="dolical-btn dolical-btn--primary"><i class="fas fa-plus"></i><?php echo $langs->trans('Add'); ?></button>
                 </form>
             <?php endforeach; ?>
