@@ -18,6 +18,7 @@
 -- administration only). A share to a group follows its
 -- members of the moment.
 -- role : empty for a simple share ; member, lead or planner for the screen of a team (the source is then its group)
+-- event_type : empty for every type of event, else the code of the one type (c_actioncomm) the level is for
 -- fk_user_owner : empty for a share set by the administration, else the person who opened his own agenda
 CREATE TABLE llx_dolical_share(
   rowid         integer AUTO_INCREMENT PRIMARY KEY NOT NULL,
@@ -27,6 +28,7 @@ CREATE TABLE llx_dolical_share(
   target_type   varchar(8) NOT NULL,
   fk_target     integer NOT NULL,
   level         smallint NOT NULL,
+  event_type    varchar(50) DEFAULT '' NOT NULL,
   role          varchar(8),
   fk_user_owner integer,
   date_creation datetime NOT NULL,

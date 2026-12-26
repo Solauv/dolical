@@ -15,5 +15,9 @@
 
 -- The shares to a person or a group are read at each request ; a null role or owner is not compared by the unique key
 -- (the code checks before writing)
-ALTER TABLE llx_dolical_share ADD UNIQUE INDEX uk_dolical_share (entity, source_type, fk_source, target_type, fk_target, role, fk_user_owner);
+-- A table made before the shares by type has no event_type, and a unique key without it : added, then replaced. Run each
+-- time the module is enabled, the errors of a column or a key already there or already gone are ignored by Dolibarr
+ALTER TABLE llx_dolical_share ADD COLUMN event_type varchar(50) DEFAULT '' NOT NULL AFTER level;
+ALTER TABLE llx_dolical_share DROP INDEX uk_dolical_share;
+ALTER TABLE llx_dolical_share ADD UNIQUE INDEX uk_dolical_share_type (entity, source_type, fk_source, target_type, fk_target, role, fk_user_owner, event_type);
 ALTER TABLE llx_dolical_share ADD INDEX idx_dolical_share_target (entity, target_type, fk_target);
