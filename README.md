@@ -138,6 +138,25 @@ groupe ou d'un agenda d'équipe :
   groupes ou équipes). Le niveau retenu est le plus haut : un partage personnel ne peut ni retirer ni abaisser un partage
   de l'administration. Chacun ne lit et n'écrit que ses propres partages. La page des partages de l'administration
   liste à part les agendas ouverts par chacun : elle peut les retirer, pas les modifier.
+- **Suppléants.** Une personne absente est remplacée par une personne ou par les membres d'un groupe, pour une période
+  (premier et dernier jour, inclus, chacun facultatif ; sans aucune borne, en permanence). L'administration les règle
+  dans la carte « Suppléants » de la page des partages (toute ligne se retire) ; chacun peut aussi désigner les siens,
+  sur *Partager mon agenda* (carte « Mes suppléants » : il n'écrit ni ne retire que ses propres lignes, voit sans pouvoir
+  les retirer celles de l'administration, et lit « Je remplace » avec la période). Pendant la période, le suppléant
+  reçoit dans DoliCal : « Planifier » sur l'agenda de la personne remplacée, tous les types ; les niveaux qu'elle tient de
+  ses partages (de l'administration et personnels), types compris ; ce que ses droits Agenda lui donnent sur les autres
+  (« lire les événements des autres » : le détail sur tous les agendas ; « créer/modifier » : planifier ; « supprimer » :
+  supprimer), par une seule entrée « tous les agendas » qui ne liste personne. **Jamais plus que la personne remplacée** :
+  sur son agenda, modifier et créer seulement si elle a « créer/modifier ses événements », supprimer seulement si elle a
+  « supprimer ses événements », lecture seule si elle n'a que « lire ses événements », rien sinon ; un partage
+  « Planifier » qu'elle tient n'arrive qu'en détail si elle n'a pas « créer/modifier ses événements ». La règle des
+  partages vaut aussi pour le suppléant : planifier ou supprimer demande ses propres droits Agenda sur ses événements.
+  Pas de chaîne : ce que la personne remplacée reçoit comme suppléante d'une autre n'est pas transmis. Rien sur son
+  propre agenda, et une personne ne se remplace pas elle-même. Le droit du cœur « tous » reste le sien : un suppléant ne
+  reçoit que les niveaux équivalents, dans DoliCal. Les événements privés de la personne remplacée restent « Occupé » pour
+  lui. L'agenda remplacé figure dans la liste des agendas, marqué « suppléance », et dans le formulaire s'il peut y
+  planifier. Les téléphones ignorent les suppléants comme les partages. Supprimer la personne ou le groupe retire ses
+  lignes. **Réactiver le module** après la mise à jour : nouvelle table, rien d'autre ne change sans ligne.
 - Supprimer un utilisateur, un groupe ou un agenda d'équipe retire les partages qui le concernent.
 
 ## Invitations par e-mail
@@ -494,6 +513,7 @@ enregistrés en entités numériques.
 | Collègues et contacts invités, réponses | `llx_actioncomm_resources` (`user`, `socpeople`, `answer_status`) |
 | Agendas d'équipe | table `llx_dolical_agenda` (nom, couleur) |
 | Partages des agendas | table `llx_dolical_share` (source : personne, groupe ou agenda d'équipe ; cible : personne ou groupe ; niveau ; rôle dans l'écran d'une équipe ; `fk_user_owner` : vide pour l'administration, sinon la personne qui a ouvert son propre agenda). Un partage à un groupe n'est pas copié : il suit les membres du moment |
+| Suppléants | table `llx_dolical_substitute` (la personne remplacée ; le suppléant, personne ou groupe ; premier et dernier jour, facultatifs ; `fk_user_owner` : vide pour l'administration, sinon la personne elle-même) |
 | Blocs des interventions | table `llx_dolical_intervention` (ligne du devis, durée, événement) ; chaque bloc posé est un événement natif lié au devis |
 | Événement d'un agenda d'équipe | `llx_actioncomm_resources` (`dolical_agenda`, id de l'agenda) ; `fk_user_action` vide |
 | Premier document lié | `llx_actioncomm.fk_element` / `elementtype` (onglet *Événements* du document) |

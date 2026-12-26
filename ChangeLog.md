@@ -47,6 +47,17 @@
   d'événement » de l'agenda de Dolibarr, les écrans ne proposent que « Tous les types » (les lignes par type déjà posées
   restent affichées, marquées sans effet, et retirables). Nouvelle colonne dans la table des partages : **réactiver le module** après la mise à jour (les partages
   déjà posés valent pour tous les types) (#197).
+- Partage des agendas : les suppléants. Une personne remplacée a une ou plusieurs personnes ou groupes comme suppléants,
+  pour une période (premier et dernier jour inclus, chacun facultatif) ou en permanence. L'administration les règle dans
+  la carte « Suppléants » de « Partage des agendas » (toute ligne se retire) ; chacun désigne les siens dans « Mes
+  suppléants » de « Partager mon agenda », et y lit « Je remplace ». Pendant la période, le suppléant planifie l'agenda de
+  la personne remplacée, voit ce qu'elle voit par ses partages (types compris) et par ses droits Agenda sur les autres
+  (une seule entrée « tous les agendas », sans lister personne), dans DoliCal. Jamais plus qu'elle : sans « créer/modifier
+  ses événements » il lit seulement, sans « supprimer ses événements » il ne supprime pas ; ses propres droits Agenda
+  restent nécessaires pour planifier. Pas de chaîne, rien sur son propre agenda, personne ne se remplace soi-même ; les
+  événements privés restent « Occupé ». L'agenda remplacé est marqué « suppléance » dans la liste des agendas. Les
+  téléphones ignorent les suppléants. Supprimer une personne ou un groupe retire ses lignes. Sans ligne de suppléant,
+  rien ne change. Nouvelle table : **réactiver le module** après la mise à jour (#197).
 - Messagerie : un mail qui propose un rendez-vous affiche ses dates au-dessus de son texte, avec « libre » ou « occupé ».
   Un clic sur une date cale le rendez-vous (sujet du mail, tiers, contact et documents reconnus, rappel par défaut),
   sans formulaire et sans écrire à personne. La ligne propose ensuite « Confirmer par mail » (réponse déjà rédigée, à
