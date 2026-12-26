@@ -86,9 +86,32 @@ Un agenda qui n'appartient à personne : réunions d'équipe, salons, congés de
   l'agenda de ») : un rendez-vous déjà présent dans l'agenda d'un collègue y est rangé plutôt que copié.
 - **Téléphones** : à cocher avec les agendas des collègues sur la page de synchronisation, sans liste de rappels.
 - **Prise de rendez-vous en ligne** : un agenda d'équipe peut bloquer les créneaux d'une personne.
-- **Droits** : ceux des agendas des collègues. Le voient ceux qui ont « Lire les actions des autres » ; le créent, le
+- **Droits** : ceux des agendas des collègues. Le voient ceux qui ont « Lire les actions des autres », ou à qui un
+  partage le donne (voir *Partage des agendas*) ; le créent, le
   renomment et y écrivent ceux qui ont « Créer/modifier les actions pour les autres » ; le suppriment ceux qui ont aussi
   « Supprimer les actions pour les autres ».
+
+## Partage des agendas
+
+Sans le droit Agenda « lire les actions des autres », on ne voit que son agenda. La page *DoliCal > Partage des
+agendas* (droit « Régler les partages des agendas ») donne à une personne ou à un groupe l'agenda d'une personne, d'un
+groupe ou d'un agenda d'équipe :
+
+- **Équipes** : on choisit un groupe d'utilisateurs, puis on règle ses membres entre eux, ses responsables et ses
+  planificateurs (des personnes ou des groupes, membres ou non). Le rôle ne donne rien de plus que son niveau.
+- **Autres partages** : la liste de tous les autres, avec ajout et retrait.
+- **Deux niveaux.** « Disponibilités » : les créneaux pris, affichés « Occupé » comme un événement privé (ni titre, ni
+  lieu, ni type, ni tiers, ni participants), qui ne s'ouvrent pas ; la recherche et les filtres de type, de tiers et de
+  projet les retirent. « Détail » : les événements en entier, les privés restant « Occupé » pour qui n'en fait pas
+  partie. Un partage ne donne que de la lecture, jamais le droit de planifier ni de supprimer.
+- Le niveau retenu est le plus haut entre les droits Agenda et tous les partages reçus. Sans aucun partage, DoliCal
+  répond comme avant.
+- Les téléphones (CalDAV) et les écrans de l'agenda de Dolibarr ne suivent pas encore les partages : ils restent aux
+  droits du module Agenda.
+- **Connu et non corrigé**, comme pour les événements privés : les filtres d'état, des événements automatiques et des
+  relances s'appliquent aussi aux créneaux « Occupé » (un créneau peut disparaître de la vue selon l'état de
+  l'événement caché).
+- Supprimer un utilisateur, un groupe ou un agenda d'équipe retire les partages qui le concernent.
 
 ## Invitations par e-mail
 
@@ -443,6 +466,7 @@ enregistrés en entités numériques.
 | Événement | `llx_actioncomm` |
 | Collègues et contacts invités, réponses | `llx_actioncomm_resources` (`user`, `socpeople`, `answer_status`) |
 | Agendas d'équipe | table `llx_dolical_agenda` (nom, couleur) |
+| Partages des agendas | table `llx_dolical_share` (source : personne, groupe ou agenda d'équipe ; cible : personne ou groupe ; niveau ; rôle dans l'écran d'une équipe ; qui l'a réglé). Un partage à un groupe n'est pas copié : il suit les membres du moment |
 | Blocs des interventions | table `llx_dolical_intervention` (ligne du devis, durée, événement) ; chaque bloc posé est un événement natif lié au devis |
 | Événement d'un agenda d'équipe | `llx_actioncomm_resources` (`dolical_agenda`, id de l'agenda) ; `fk_user_action` vide |
 | Premier document lié | `llx_actioncomm.fk_element` / `elementtype` (onglet *Événements* du document) |
@@ -471,7 +495,8 @@ enregistrés en entités numériques.
 ## Droits
 
 Ceux du module Agenda : lire / créer / supprimer *mes* événements ou *ceux de tous*. Le module ajoute « Consulter
-DoliCal », l'accès à sa page de configuration, et « Écrire le compte-rendu » : un participant qui ne peut pas modifier
+DoliCal », l'accès à sa page de configuration, « Régler les partages des agendas » (voir *Partage des agendas* : qui a
+ce droit peut se donner le détail de tous les agendas ; donné à l'administrateur seulement) et « Écrire le compte-rendu » : un participant qui ne peut pas modifier
 l'événement écrit son compte-rendu et y joint des fichiers avec ce droit (donné d'office aux nouveaux utilisateurs ;
 réactiver le module pour le voir, puis l'accorder aux utilisateurs existants qui en ont besoin).
 
