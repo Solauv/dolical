@@ -961,7 +961,7 @@ DoliCalMoneyBar                 = Interventions: %s, commercial: %s, sold: %s
 
 DoliCalShares                   = Agenda sharing
 DoliCalSharesIntro              = Who sees the agenda of whom, without the Agenda right "read the events of others". A share is set here for the teams, or from a person, a group or a team agenda to a person or a group. A share to a group follows its members of the moment.
-DoliCalSharesLevels             = Availability: the busy slots, without title, place, type, third party nor participants ("Busy"). Detail: the events in full. A private event stays "Busy" for whoever is not in it. Plan (given by the administration only): the detail, and creating, changing, moving and deleting the events organized in this agenda (never a private event of someone else). The Agenda rights of Dolibarr still apply: a share takes nothing away.
+DoliCalSharesLevels             = Availability: the busy slots, without title, place, type, third party nor participants ("Busy"). Detail: the events in full. A private event stays "Busy" for whoever is not in it. Plan (given by the administration only): the detail, and creating, changing, moving and deleting the events organized in this agenda (never a private event of someone else). A share may be limited to a type of event: its level then holds for these events only, and the shares combine (the highest wins). The Agenda rights of Dolibarr still apply: a share takes nothing away.
 DoliCalLevelNone                = None
 DoliCalLevelAvailability        = Availability
 DoliCalLevelDetail              = Detail
@@ -984,9 +984,11 @@ DoliCalSharesOthers             = Other shares
 DoliCalSharesOthersHelp         = The agendas of a person, a group or a team agenda, seen by a person or a group.
 DoliCalSharesSource             = Agendas of
 DoliCalSharesTarget             = Seen by
+DoliCalShareEventType          = Event type
+DoliCalShareAllTypes            = All types
 DoliCalSharesTeamAgenda         = Team agenda
 DoliCalShareSaved               = Share saved
-DoliCalShareChoose              = The share was not written: choose a single person, group or team agenda on each side, and a level
+DoliCalShareChoose              = The share was not written: choose a single person, group or team agenda on each side, and a level, and an existing type of event
 DoliCalShareNotFound            = The share was not written: the person, group or agenda is not found, or the person is not an active employee, or the share no longer exists
 DoliCalShareWriteError          = The share could not be written: database error (see the log of Dolibarr)
 

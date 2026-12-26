@@ -55,9 +55,10 @@ if ($action !== '' && dolical_valid_post()) {
         $targetUser  = GETPOSTINT('target_user');
         $targetGroup = GETPOSTINT('target_group');
         $level       = GETPOSTINT('level_new');
+        $type        = dolical_share_type_posted('type_new');
         // One target and a level : a level of none is not a way to remove, the trash does
-        if (($targetUser > 0) !== ($targetGroup > 0) && $level > 0 && dolical_share_exists('user', (int) $user->id)) {
-            $result = dolical_share_save('user', (int) $user->id, $targetUser > 0 ? 'user' : 'group', $targetUser > 0 ? $targetUser : $targetGroup, $level, null, $user, (int) $user->id);
+        if ($type !== null && ($targetUser > 0) !== ($targetGroup > 0) && $level > 0 && dolical_share_exists('user', (int) $user->id)) {
+            $result = dolical_share_save('user', (int) $user->id, $targetUser > 0 ? 'user' : 'group', $targetUser > 0 ? $targetUser : $targetGroup, $level, null, $user, (int) $user->id, $type);
         }
     } elseif ($action === 'removemine') {
         $result = dolical_share_removed(dolical_share_delete_own(GETPOSTINT('share'), $user));

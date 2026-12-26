@@ -73,24 +73,29 @@ if ($action !== '' && dolical_valid_post()) {
     $levelOf = ['setmember' => 'member', 'setlead' => 'lead', 'setplanner' => 'planner', 'addshare' => 'new'][$action] ?? '';
     $level   = $levelOf !== '' ? GETPOSTINT('level_' . $levelOf) : 0;
     $result = -1;
+    // One selector of type of event by form, named after it : every type, or one
+    $type   = $levelOf !== '' ? dolical_share_type_posted('type_' . $levelOf) : DOLICAL_ALL_TYPES;
+    if ($type === null) {
+        $action = 'wrongtype';
+    }
     if (in_array($action, ['setmember', 'setlead', 'setplanner', 'removeteam'], true)) {
         if (!dolical_share_exists('group', $groupId)) {
             $result = -2;
         } elseif ($action === 'setmember') {
-            $result = dolical_share_save('group', $groupId, 'group', $groupId, $level, 'member', $user);
+            $result = dolical_share_save('group', $groupId, 'group', $groupId, $level, 'member', $user, null, $type);
         } elseif ($action === 'setlead') {
             $target = $chosen(['lead_user' => 'user']);
-            $result = $target !== null && $level > 0 ? dolical_share_save('group', $groupId, 'user', $target[1], $level, 'lead', $user) : -1;
+            $result = $target !== null && $level > 0 ? dolical_share_save('group', $groupId, 'user', $target[1], $level, 'lead', $user, null, $type) : -1;
         } elseif ($action === 'setplanner') {
             $target = $chosen(['planner_user' => 'user', 'planner_group' => 'group']);
-            $result = $target !== null && $level > 0 ? dolical_share_save('group', $groupId, $target[0], $target[1], $level, 'planner', $user) : -1;
+            $result = $target !== null && $level > 0 ? dolical_share_save('group', $groupId, $target[0], $target[1], $level, 'planner', $user, null, $type) : -1;
         } else {
             $result = dolical_share_removed(dolical_share_delete(GETPOSTINT('share'), 'team', $groupId));
         }
     } elseif ($action === 'addshare') {
         $source = $chosen(['source_user' => 'user', 'source_group' => 'group', 'source_agenda' => 'agenda']);
         $target = $chosen(['target_user' => 'user', 'target_group' => 'group']);
-        $result = $source !== null && $target !== null && $level > 0 ? dolical_share_save($source[0], $source[1], $target[0], $target[1], $level, null, $user) : -1;
+        $result = $source !== null && $target !== null && $level > 0 ? dolical_share_save($source[0], $source[1], $target[0], $target[1], $level, null, $user, null, $type) : -1;
     } elseif (in_array($action, ['removeshare', 'removeorphan', 'removeown'], true)) {
         $scope  = ['removeshare' => 'simple', 'removeorphan' => 'orphan', 'removeown' => 'own'][$action];
         $result = dolical_share_removed(dolical_share_delete(GETPOSTINT('share'), $scope));
@@ -114,14 +119,10 @@ $levels      = [
     DOLICAL_LEVEL_PLAN         => $langs->trans('DoliCalLevelPlan'),
 ];
 $teamAgendas = array_column(dolical_team_agenda_rows(), 'label', 'id');
-$team        = ['member' => DOLICAL_LEVEL_NONE, 'lead' => [], 'planner' => []];
+$team        = ['member' => [], 'lead' => [], 'planner' => []];
 if ($groupId > 0 && dolical_share_exists('group', $groupId)) {
     foreach (dolical_share_list('team', $groupId) as $share) {
-        if ($share['role'] === 'member') {
-            $team['member'] = $share['level'];
-        } else {
-            $team[$share['role']][] = $share;
-        }
+        $team[$share['role']][] = $share;
     }
 } else {
     $groupId = 0;

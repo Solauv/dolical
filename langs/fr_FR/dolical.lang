@@ -961,7 +961,7 @@ DoliCalMoneyBar                 = Interventions : %s, suivi commercial : %s, ven
 
 DoliCalShares                   = Partage des agendas
 DoliCalSharesIntro              = Qui voit l'agenda de qui, sans avoir le droit Agenda « lire les événements des autres ». Un partage se règle ici pour les équipes, ou pour une personne, un groupe ou un agenda d'équipe vers une personne ou un groupe. Un partage à un groupe suit ses membres du moment.
-DoliCalSharesLevels             = Disponibilités : les créneaux pris, sans titre, lieu, type, tiers ni participants (« Occupé »). Détail : les événements en entier. Un événement privé reste « Occupé » pour qui n'en fait pas partie. Planifier (donné par l'administration seulement) : le détail, et créer, modifier, déplacer et supprimer les événements organisés dans cet agenda (jamais un événement privé d'autrui). Les droits Agenda de Dolibarr restent en plus : un partage ne retire rien.
+DoliCalSharesLevels             = Disponibilités : les créneaux pris, sans titre, lieu, type, tiers ni participants (« Occupé »). Détail : les événements en entier. Un événement privé reste « Occupé » pour qui n'en fait pas partie. Planifier (donné par l'administration seulement) : le détail, et créer, modifier, déplacer et supprimer les événements organisés dans cet agenda (jamais un événement privé d'autrui). Un partage peut être limité à un type d'événement : son niveau ne vaut alors que pour ces événements, et les partages se combinent (le plus haut l'emporte). Les droits Agenda de Dolibarr restent en plus : un partage ne retire rien.
 DoliCalLevelNone                = Aucun
 DoliCalLevelAvailability        = Disponibilités
 DoliCalLevelDetail              = Détail
@@ -984,9 +984,11 @@ DoliCalSharesOthers             = Autres partages
 DoliCalSharesOthersHelp         = Les agendas d'une personne, d'un groupe ou d'un agenda d'équipe, vus par une personne ou un groupe.
 DoliCalSharesSource             = Agendas de
 DoliCalSharesTarget             = Vus par
+DoliCalShareEventType          = Type d'événement
+DoliCalShareAllTypes            = Tous les types
 DoliCalSharesTeamAgenda         = Agenda d'équipe
 DoliCalShareSaved               = Partage enregistré
-DoliCalShareChoose              = Le partage n'a pas été écrit : choisissez une seule personne, un seul groupe ou un seul agenda de chaque côté, et un niveau
+DoliCalShareChoose              = Le partage n'a pas été écrit : choisissez une seule personne, un seul groupe ou un seul agenda de chaque côté, et un niveau, et un type d'événement qui existe
 DoliCalShareNotFound            = Le partage n'a pas été écrit : la personne, le groupe ou l'agenda est introuvable, ou n'est pas un salarié actif de la société (personne), ou le partage n'existe plus
 DoliCalShareWriteError          = Le partage n'a pas pu être écrit : erreur de la base de données (voir le journal de Dolibarr)
 

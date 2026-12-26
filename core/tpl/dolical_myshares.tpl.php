@@ -49,6 +49,16 @@ $formStart = function (string $action, string $class = ''): string {
 };
 
 /**
+ * The cell of the type of event of a share
+ *
+ * @param  string $code Code of its type of event, DOLICAL_ALL_TYPES for every type
+ * @return string       HTML
+ */
+$typeCell = function (string $code): string {
+    return '<span class="' . ($code === DOLICAL_ALL_TYPES ? 'opacitymedium' : '') . '">' . dol_escape_htmltag(dolical_share_type_label($code)) . '</span>';
+};
+
+/**
  * Name of a person or a group with its icon
  *
  * @param  string $type 'user' or 'group'
@@ -79,6 +89,7 @@ $named = function (string $type, int $id): string {
                 <tr class="liste_titre">
                     <th><?php echo $langs->trans('DoliCalSharesSource'); ?></th>
                     <th><?php echo $langs->trans('DoliCalSharesTarget'); ?></th>
+                    <th><?php echo $langs->trans('DoliCalShareEventType'); ?></th>
                     <th><?php echo $langs->trans('DoliCalSharesLevel'); ?></th>
                     <th></th>
                 </tr>
@@ -86,6 +97,7 @@ $named = function (string $type, int $id): string {
                     <tr class="oddeven">
                         <td><?php echo $named($share['sourceType'], $share['source']); ?></td>
                         <td><?php echo $named($share['targetType'], $share['target']); ?></td>
+                        <td><?php echo $typeCell($share['eventType']); ?></td>
                         <td><?php echo dol_escape_htmltag($levels[$share['level']] ?? ''); ?></td>
                         <td class="opacitymedium"><?php echo $langs->trans('DoliCalMySharesByAdmin'); ?></td>
                     </tr>
@@ -105,12 +117,14 @@ $named = function (string $type, int $id): string {
             <table class="noborder centpercent dolical-shares__table">
                 <tr class="liste_titre">
                     <th><?php echo $langs->trans('DoliCalSharesTarget'); ?></th>
+                    <th><?php echo $langs->trans('DoliCalShareEventType'); ?></th>
                     <th><?php echo $langs->trans('DoliCalSharesLevel'); ?></th>
                     <th></th>
                 </tr>
                 <?php foreach ($mine as $share) : ?>
                     <tr class="oddeven">
                         <td><?php echo $named($share['targetType'], $share['target']); ?></td>
+                        <td><?php echo $typeCell($share['eventType']); ?></td>
                         <td><?php echo dol_escape_htmltag($levels[$share['level']] ?? ''); ?></td>
                         <td class="right">
                             <?php echo $formStart('removemine'); ?>
@@ -131,6 +145,7 @@ $named = function (string $type, int $id): string {
                 <?php echo $form->select_dolusers('', 'target_user', 1, null, 0, $people ?: [0], '', '0', 0, 0, '', 0, '', 'minwidth200 maxwidth300'); ?>
                 <span class="opacitymedium"><?php echo $langs->trans('DoliCalSharesOr'); ?></span>
                 <?php echo $form->select_dolgroups(0, 'target_group', 1, '', 0, '', [], '0', false, 'minwidth200'); ?>
+                <?php echo $form->selectarray('type_new', dolical_share_type_options(), DOLICAL_SHARE_POST_ALL, 0, 0, 0, '', 0, 0, 0, '', 'minwidth150', 1); ?>
                 <?php echo $form->selectarray('level_new', $offered, DOLICAL_LEVEL_AVAILABILITY, 0, 0, 0, '', 0, 0, 0, '', 'minwidth150', 1); ?>
                 <button type="submit" class="dolical-btn dolical-btn--primary"><i class="fas fa-plus"></i><?php echo $langs->trans('Add'); ?></button>
             </form>
