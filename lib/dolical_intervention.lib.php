@@ -221,10 +221,11 @@ function dolical_intervention_rows(array $lineIds): array
     // Its people are given back with it when it is placed again, its contacts are not. All the columns of the block : kept
     // is missing until the module is enabled again, and the blocks must not look unplaced meanwhile
     $sql   = 'SELECT i.*, a.id as event_id, a.datep, a.datep2, a.percent,';
-    $sql  .= ' a.fulldayevent, a.fk_user_action, a.fk_user_author, a.note, a.recurid,';
+    $sql  .= ' a.fulldayevent, a.fk_user_action, a.fk_user_author, a.note, a.recurid, ca.code as type_code,';
     $sql  .= ' (SELECT COUNT(ar.rowid) FROM ' . MAIN_DB_PREFIX . "actioncomm_resources as ar WHERE ar.fk_actioncomm = a.id AND ar.element_type <> 'user') as contacts";
     $sql  .= ' FROM ' . MAIN_DB_PREFIX . 'dolical_intervention as i';
     $sql  .= ' LEFT JOIN ' . MAIN_DB_PREFIX . 'actioncomm as a ON a.id = i.fk_actioncomm';
+    $sql  .= ' LEFT JOIN ' . MAIN_DB_PREFIX . 'c_actioncomm as ca ON ca.id = a.fk_action';
     $sql  .= ' WHERE i.fk_propaldet IN (' . $db->sanitize(implode(',', $lineIds)) . ')';
     $sql  .= ' ORDER BY i.unit ASC, i.rowid ASC';
     $resql = $db->query($sql);
@@ -245,6 +246,7 @@ function dolical_intervention_rows(array $lineIds): array
             'ownerId' => (int) $obj->fk_user_action,
             'userIds' => [],
             'authorId' => (int) $obj->fk_user_author,
+            'typeCode' => (string) $obj->type_code,
             'done'    => (int) $obj->percent === 100,
             'kept'    => !empty($obj->kept),
             'series'  => !empty($obj->recurid),
@@ -294,6 +296,17 @@ function dolical_intervention_people(array $eventIds): array
 }
 
 /**
+ * The type of the events made for the blocks : the one of the interventions when the agenda uses the types, the generic
+ * "Other" otherwise (what dolical_save_event() makes of any type then)
+ *
+ * @return string Code of the type
+ */
+function dolical_intervention_type(): string
+{
+    return getDolGlobalString('AGENDA_USE_EVENT_TYPE') ? 'AC_INT' : 'AC_OTH';
+}
+
+/**
  * People who carry out a block, its agenda first : a person, or a team agenda (negative key)
  *
  * @param  int   $agendaKey Agenda of the block
@@ -311,17 +324,19 @@ function dolical_intervention_row_people(int $agendaKey, array $row): array
  * @param  User  $user      Current user
  * @param  int   $agendaKey Agenda of the block : a person, or a team agenda (negative key)
  * @param  int[] $userIds   People asked for
+ * @param  string|null $type Type of the event, the one of the blocks made when null
  * @return int[]            Each one once, the person of the agenda left out
  */
-function dolical_intervention_others(User $user, int $agendaKey, array $userIds): array
+function dolical_intervention_others(User $user, int $agendaKey, array $userIds, ?string $type = null): array
 {
     if (!dolical_access_others($user, 'plan')) {
         return [];
     }
+    $type ??= dolical_intervention_type();
     $shown = dolical_get_calendar_users($user);
 
-    return array_values(array_unique(array_filter(array_map('intval', $userIds), function ($userId) use ($user, $agendaKey, $shown) {
-        return $userId > 0 && $userId !== $agendaKey && isset($shown[$userId]) && dolical_access_can_plan($user, $userId, 'AC_INT');
+    return array_values(array_unique(array_filter(array_map('intval', $userIds), function ($userId) use ($user, $agendaKey, $shown, $type) {
+        return $userId > 0 && $userId !== $agendaKey && isset($shown[$userId]) && dolical_access_can_plan($user, $userId, $type);
     })));
 }
 
@@ -439,7 +454,7 @@ function dolical_intervention_to_plan(User $user, int $lineId = 0, array $keep =
                     'kept'     => $row['kept'],
                     'series'   => $row['series'],
                     'rich'     => $row['rich'],
-                    'editable' => dolical_access_can_plan($user, in_array((int) $user->id, [$row['ownerId'], $row['authorId']], true) ? (int) $user->id : (int) $agendaKey, 'AC_INT'),
+                    'editable' => dolical_access_can_plan($user, in_array((int) $user->id, [$row['ownerId'], $row['authorId']], true) ? (int) $user->id : (int) $agendaKey, $row['typeCode']),
                 ];
             }, $state['placed']),
         ];
@@ -685,7 +700,7 @@ function dolical_intervention_place(User $user, int $lineId, array $block, array
     }
     // In the agenda of someone else : one the user shows, with the right to write in it
     $agendaKey = (int) $slot['user'];
-    if (!dolical_access_can_plan($user, $agendaKey, 'AC_INT') || !isset((dolical_get_calendar_users($user) + dolical_team_agendas($user))[$agendaKey])) {
+    if (!dolical_access_can_plan($user, $agendaKey, dolical_intervention_type()) || !isset((dolical_get_calendar_users($user) + dolical_team_agendas($user))[$agendaKey])) {
         $agendaKey = (int) $user->id;
     }
     $others = dolical_intervention_others($user, $agendaKey, (array) ($slot['users'] ?? []));
@@ -889,7 +904,7 @@ function dolical_intervention_move(ActionComm $event, int $start, int $end, bool
         || !isset((dolical_get_calendar_users($user) + dolical_team_agendas($user))[$agendaKey])) {
         return $langs->trans('NotEnoughPermissions');
     }
-    $others   = dolical_intervention_others($user, $agendaKey, array_slice($people, 1));
+    $others   = dolical_intervention_others($user, $agendaKey, array_slice($people, 1), (string) $event->type_code);
     $agendaId = dolical_event_agenda((int) $event->id);
     $current  = $agendaId > 0 ? dolical_agenda_key($agendaId) : (int) $event->userownerid;
     $switch   = $agendaKey !== $current;
