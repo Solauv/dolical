@@ -248,18 +248,19 @@ function dolical_share_type_posted(string $name): ?string
  * Whether the table of the shares has its column of the type of event : not until the module is enabled again after an
  * update. The shares are then not read, so nobody gets more than the rights of the module Agenda
  *
+ * @param  string $table Table to look at, the one of the shares by default
  * @return bool
  */
-function dolical_share_schema_ready(): bool
+function dolical_share_schema_ready(string $table = 'dolical_share'): bool
 {
     global $db;
 
-    static $ready = null;
-    if ($ready === null) {
-        $ready = (bool) $db->query('SELECT event_type FROM ' . MAIN_DB_PREFIX . 'dolical_share WHERE 1 = 0') || $db->lasterrno() !== 'DB_ERROR_NOSUCHFIELD';
+    static $ready = [];
+    if (!isset($ready[$table])) {
+        $ready[$table] = (bool) $db->query('SELECT event_type FROM ' . MAIN_DB_PREFIX . $table . ' WHERE 1 = 0') || $db->lasterrno() !== 'DB_ERROR_NOSUCHFIELD';
     }
 
-    return $ready;
+    return $ready[$table];
 }
 
 /**
