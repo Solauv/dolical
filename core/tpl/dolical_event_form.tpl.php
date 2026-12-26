@@ -27,6 +27,11 @@
  * $alreadyInvited (keys u<id> / c<id> of the people already invited by email), $canPrivate (whether the box « Private »
  * is offered), $langs, $db, $hookmanager.
  * Dates are written in the format of the HTML date inputs, the JavaScript sends them back as timestamps.
+ *
+ * @var User                                       $user
+ * @var array<int, array<string, mixed>>           $calendarUsers
+ * @var array<int, array<string, mixed>>           $teamAgendas
+ * @var bool                                       $canAssignAll
  */
 
 $untilDay      = dol_print_date($formValues['recurUntil'], '%Y-%m-%d', 'tzuserrel');
@@ -173,25 +178,33 @@ $title = $isNew ? $langs->trans('DoliCalNewEvent') : $langs->trans('DoliCalEditE
             <?php endif; ?>
 
             <?php // With team agendas, the field chooses the agenda of the event : a person, its organizer, or a team agenda ?>
-            <?php $ownerKey = (int) $formValues['owner_id']; ?>
+            <?php
+            $ownerKey    = (int) $formValues['owner_id'];
+            // Chosen by whoever plans in the agendas of others : his own, the one the event is in, and the ones he plans in
+            $planable    = function (array $agenda) use ($user, $ownerKey, $canAssignAll): bool {
+                return !$canAssignAll || $agenda['id'] === $ownerKey || $agenda['id'] === (int) $user->id || dolical_access_can_plan($user, $agenda['id']);
+            };
+            $ownerPeople = array_filter($calendarUsers, $planable);
+            $ownerTeams  = array_filter($teamAgendas, $planable);
+            ?>
             <div class="dolical-field">
                 <label for="dolical-owner"><i class="<?php echo empty($teamAgendas) ? 'fas fa-crown' : 'far fa-calendar-alt'; ?> pictofixedwidth"></i><?php echo $langs->trans(empty($teamAgendas) ? 'DoliCalOrganizer' : 'DoliCalAgenda'); ?></label>
                 <select id="dolical-owner" name="owner_id" class="dolical-select"<?php echo $canAssignAll ? '' : ' disabled'; ?>>
-                    <?php if (!empty($teamAgendas)) : ?>
+                    <?php if (!empty($ownerTeams)) : ?>
                         <optgroup label="<?php echo dol_escape_htmltag($langs->trans('DoliCalPeople')); ?>">
                     <?php endif; ?>
-                    <?php foreach ($calendarUsers as $calendarUser) : ?>
+                    <?php foreach ($ownerPeople as $calendarUser) : ?>
                         <option value="<?php echo $calendarUser['id']; ?>"<?php echo $calendarUser['id'] === $ownerKey ? ' selected' : ''; ?>><?php echo dol_escape_htmltag($calendarUser['name']); ?></option>
                     <?php endforeach; ?>
-                    <?php if (!empty($teamAgendas)) : ?>
+                    <?php if (!empty($ownerTeams)) : ?>
                         </optgroup>
                         <optgroup label="<?php echo dol_escape_htmltag($langs->trans('DoliCalTeamAgendas')); ?>">
-                            <?php foreach ($teamAgendas as $teamAgenda) : ?>
+                            <?php foreach ($ownerTeams as $teamAgenda) : ?>
                                 <option value="<?php echo $teamAgenda['id']; ?>"<?php echo $teamAgenda['id'] === $ownerKey ? ' selected' : ''; ?>><?php echo dol_escape_htmltag($teamAgenda['name']); ?></option>
                             <?php endforeach; ?>
                         </optgroup>
                     <?php endif; ?>
-                    <?php if (!isset($calendarUsers[$ownerKey]) && !isset($teamAgendas[$ownerKey]) && $ownerKey !== 0) : ?>
+                    <?php if (!isset($ownerPeople[$ownerKey]) && !isset($ownerTeams[$ownerKey]) && $ownerKey !== 0) : ?>
                         <option value="<?php echo $ownerKey; ?>" selected><?php echo dol_escape_htmltag($ownerKey < 0 ? dolical_team_agenda_name(dolical_agenda_from_key($ownerKey)) : '#' . $ownerKey); ?></option>
                     <?php endif; ?>
                 </select>
