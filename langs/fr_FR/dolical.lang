@@ -998,7 +998,7 @@ DoliCalShareNotFound            = Le partage n'a pas été écrit : la personne,
 DoliCalShareWriteError          = Le partage n'a pas pu être écrit : erreur de la base de données (voir le journal de Dolibarr)
 
 DoliCalMyShares                 = Partager mon agenda
-DoliCalMySharesIntro            = Ouvrez votre agenda à des collègues ou à des groupes, sans attendre l'administration. Chacun voit ce que vous lui ouvrez, sans pouvoir planifier, modifier ni supprimer chez vous : seule l'administration donne « Planifier ».
+DoliCalMySharesIntro            = Ouvrez votre agenda à des collègues ou à des groupes, sans attendre l'administration. Par un partage, chacun voit ce que vous lui ouvrez, sans pouvoir planifier, modifier ni supprimer chez vous : seule l'administration donne « Planifier » par un partage (vos suppléants, plus bas, planifient chez vous pendant leur suppléance).
 DoliCalMySharesWho              = Partages de l'administration sur mon agenda
 DoliCalMySharesAdminHelp        = Les partages réglés par l'administration qui couvrent votre agenda : le vôtre, ou celui d'un de vos groupes ou équipes. Vous ne pouvez ni les retirer ni les modifier.
 DoliCalMySharesByAdmin          = Réglé par l'administration
@@ -1007,7 +1007,7 @@ DoliCalMySharesMineHelp         = Les personnes et les groupes à qui vous avez 
 DoliCalMySharesHighest          = Le niveau retenu est le plus haut : un partage personnel ne peut ni retirer ni abaisser un partage de l'administration.
 DoliCalSharesOwn                = Agendas ouverts par chacun
 DoliCalSharesOwnHelp            = Ce que chaque personne a ouvert de son propre agenda. L'administration peut le retirer, pas le modifier.
-DoliCalMySharesAllActions       = Les personnes qui ont le droit Agenda « lire les événements des autres » voient aussi tout votre agenda, sauf vos événements privés.
+DoliCalMySharesAllActions       = Les personnes qui ont le droit Agenda « lire les événements des autres » voient aussi tout votre agenda, sauf vos événements privés. Leurs suppléants le voient aussi pendant leur suppléance.
 DoliCalMySharesNotEmployee      = Votre agenda n'est pas proposé aux collègues dans DoliCal : sur votre fiche utilisateur, la case « Salarié » doit être cochée (et le compte actif, interne). Vous ne pouvez pas l'ouvrir pour l'instant.
 
 DoliCalSubstitutes              = Suppléants
@@ -1020,7 +1020,7 @@ DoliCalSubstituteBy             = Suppléant
 DoliCalSubstitutePeriod         = Période
 DoliCalSubstituteSetBy          = Réglé par
 DoliCalSubstituteByAdmin        = L'administration
-DoliCalSubstituteByHerself      = Elle-même
+DoliCalSubstituteByHerself      = La personne elle-même
 DoliCalSubstituteFromLabel      = Du
 DoliCalSubstituteToLabel        = au
 DoliCalSubstitutePermanent      = En permanence
