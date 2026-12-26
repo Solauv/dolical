@@ -965,6 +965,7 @@ DoliCalSharesLevels             = Availability: the busy slots, without title, p
 DoliCalLevelNone                = None
 DoliCalLevelAvailability        = Availability
 DoliCalLevelDetail              = Detail
+DoliCalTimeNotYours             = You do not plan this person's agenda: the time is not set here
 DoliCalLevelPlan                = Plan
 DoliCalSharesTeams              = Teams
 DoliCalSharesTeamsHelp          = A team is a group of users of Dolibarr: its members among themselves, its leads, its planners.

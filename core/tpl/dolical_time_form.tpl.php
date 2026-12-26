@@ -61,8 +61,8 @@
                     <span class="dolical-time__label"><?php echo $langs->trans('DoliCalTimeFor'); ?></span>
                     <div class="dolical-time__people">
                         <?php foreach ($time['people'] as $person) : ?>
-                            <label class="dolical-time__person"<?php echo $person['billed'] ? ' title="' . dol_escape_htmltag($langs->trans('DoliCalTimeBilledLocked')) . '"' : ''; ?>>
-                                <input type="checkbox" name="time_users[]" value="<?php echo (int) $person['id']; ?>"<?php echo $person['checked'] ? ' checked' : ''; ?><?php echo $person['billed'] ? ' disabled' : ''; ?>>
+                            <label class="dolical-time__person"<?php echo $person['billed'] ? ' title="' . dol_escape_htmltag($langs->trans('DoliCalTimeBilledLocked')) . '"' : ($person['locked'] ? ' title="' . dol_escape_htmltag($langs->trans('DoliCalTimeNotYours')) . '"' : ''); ?>>
+                                <input type="checkbox" name="time_users[]" value="<?php echo (int) $person['id']; ?>"<?php echo $person['checked'] ? ' checked' : ''; ?><?php echo $person['billed'] || $person['locked'] ? ' disabled' : ''; ?>>
                                 <span class="dolical-avatar dolical-avatar--small" data-color="<?php echo dol_escape_htmltag($person['color']); ?>"><?php echo dol_escape_htmltag($person['initials']); ?></span>
                                 <?php echo dol_escape_htmltag($person['name']); ?>
                             </label>

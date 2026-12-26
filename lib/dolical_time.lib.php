@@ -459,17 +459,21 @@ function dolical_time_form(ActionComm $event, User $user): ?array
     dolical_time_adopt($event);
     $rows   = dolical_time_rows((int) $event->id);
     $first  = reset($rows);
-    $people = [];
+    $people  = [];
+    $canEdit = dolical_can_edit_event($user, $event);
     foreach (array_unique(array_merge(dolical_time_people($event), array_keys($rows))) as $userId) {
         $person = new User($db);
         if ($person->fetch($userId) > 0) {
             $name     = $person->getFullName($langs);
+            $locked   = $canEdit && !dolical_time_may_set($event, (int) $userId, $user);
             $people[] = [
                 'id'       => $userId,
                 'name'     => $name,
                 'initials' => dolical_initials($name),
                 'color'    => dolical_user_color($userId, (string) $person->color),
-                'checked'  => empty($rows) || isset($rows[$userId]),
+                // Locked : a share lets the user change the meeting, not the time of this person
+                'locked'   => $locked,
+                'checked'  => !$locked && (empty($rows) || isset($rows[$userId])),
                 'billed'   => !empty($rows[$userId]['invoiceId']),
             ];
         }

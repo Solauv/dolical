@@ -965,6 +965,7 @@ DoliCalSharesLevels             = Disponibilités : les créneaux pris, sans tit
 DoliCalLevelNone                = Aucun
 DoliCalLevelAvailability        = Disponibilités
 DoliCalLevelDetail              = Détail
+DoliCalTimeNotYours             = Vous ne planifiez pas l'agenda de cette personne : son temps ne se règle pas ici
 DoliCalLevelPlan                = Planifier
 DoliCalSharesTeams              = Équipes
 DoliCalSharesTeamsHelp          = Une équipe est un groupe d'utilisateurs de Dolibarr : ses membres entre eux, ses responsables, ses planificateurs.
