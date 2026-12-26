@@ -74,7 +74,7 @@ if (in_array($action, ['caldavpassword', 'caldavrevoke'], true) && dolical_calda
     exit;
 }
 
-if ($action === 'saveshared' && dolical_can_read_all($user) && dolical_valid_post()) {
+if ($action === 'saveshared' && dolical_access_others($user, 'read') && dolical_valid_post()) {
     // Only colleagues whose agenda the user may display, and the team agendas (negative keys)
     $shared = array_values(array_intersect(GETPOST('shared', 'array:int'), array_keys(dolical_get_calendar_users($user) + dolical_team_agendas($user))));
     $shared = array_values(array_diff($shared, [(int) $user->id]));
@@ -97,7 +97,7 @@ $syncUrl       = dolical_caldav_url();
 $calendarUrl   = $syncUrl . 'calendars/' . rawurlencode($user->login) . '/agenda/';
 $isSecure      = strpos($syncUrl, 'https://') === 0;
 $httpAllowed   = getDolGlobalInt('DOLICAL_CALDAV_ALLOW_HTTP') > 0;
-$canShare      = dolical_can_read_all($user);
+$canShare      = dolical_access_others($user, 'read');
 // The agendas of the colleagues are changed from the phone as in the calendar : with the right on the events of others
 $sharedWrite   = dolical_caldav_writable($user, 0);
 $calendarUsers = $canShare ? dolical_get_calendar_users($user) : [];

@@ -306,7 +306,7 @@ function dolical_intervention_row_people(int $agendaKey, array $row): array
 }
 
 /**
- * People who carry out a block with the one of its agenda : the ones the user shows, with the right to plan for others
+ * People who carry out a block with the one of its agenda : the ones the user shows and may plan for
  *
  * @param  User  $user      Current user
  * @param  int   $agendaKey Agenda of the block : a person, or a team agenda (negative key)
@@ -315,13 +315,13 @@ function dolical_intervention_row_people(int $agendaKey, array $row): array
  */
 function dolical_intervention_others(User $user, int $agendaKey, array $userIds): array
 {
-    if (!$user->hasRight('agenda', 'allactions', 'create')) {
+    if (!dolical_access_others($user, 'plan')) {
         return [];
     }
     $shown = dolical_get_calendar_users($user);
 
-    return array_values(array_unique(array_filter(array_map('intval', $userIds), function ($userId) use ($agendaKey, $shown) {
-        return $userId > 0 && $userId !== $agendaKey && isset($shown[$userId]);
+    return array_values(array_unique(array_filter(array_map('intval', $userIds), function ($userId) use ($user, $agendaKey, $shown) {
+        return $userId > 0 && $userId !== $agendaKey && isset($shown[$userId]) && dolical_access_can_plan($user, $userId);
     })));
 }
 
@@ -412,10 +412,7 @@ function dolical_intervention_to_plan(User $user, int $lineId = 0, array $keep =
     }
     $teams = array_map('dolical_agenda_key', dolical_events_agendas(array_filter($eventIds)));
 
-    // The same rule as the calendar : all the events, or the ones of the user
-    $editAll = $user->hasRight('agenda', 'allactions', 'create');
-    $editOwn = $user->hasRight('agenda', 'myactions', 'create');
-
+    // The same rule as the calendar : mine when I own it or wrote it, else its agenda
     foreach ($lines as $id => $line) {
         $state = dolical_intervention_blocks($line, $rows[$id] ?? []);
         if (empty($state['blocks']) && !isset($focused[$id]) && !in_array($id, $keep, true)) {
@@ -430,7 +427,7 @@ function dolical_intervention_to_plan(User $user, int $lineId = 0, array $keep =
             'placed'   => count($state['placed']),
             'total'    => count($state['placed']) + count($state['blocks']),
             'blocks'   => $state['blocks'],
-            'events'   => array_map(function ($row) use ($user, $editAll, $editOwn, $teams) {
+            'events'   => array_map(function ($row) use ($user, $teams) {
                 $agendaKey = $teams[$row['eventId']] ?? $row['ownerId'];
                 return [
                     'id'       => $row['eventId'],
@@ -442,7 +439,7 @@ function dolical_intervention_to_plan(User $user, int $lineId = 0, array $keep =
                     'kept'     => $row['kept'],
                     'series'   => $row['series'],
                     'rich'     => $row['rich'],
-                    'editable' => $editAll || ($editOwn && in_array((int) $user->id, [$row['ownerId'], $row['authorId']], true)),
+                    'editable' => dolical_access_can_plan($user, in_array((int) $user->id, [$row['ownerId'], $row['authorId']], true) ? (int) $user->id : (int) $agendaKey),
                 ];
             }, $state['placed']),
         ];
@@ -688,7 +685,7 @@ function dolical_intervention_place(User $user, int $lineId, array $block, array
     }
     // In the agenda of someone else : one the user shows, with the right to write in it
     $agendaKey = (int) $slot['user'];
-    if (!$user->hasRight('agenda', 'allactions', 'create') || !isset((dolical_get_calendar_users($user) + dolical_team_agendas($user))[$agendaKey])) {
+    if (!dolical_access_can_plan($user, $agendaKey) || !isset((dolical_get_calendar_users($user) + dolical_team_agendas($user))[$agendaKey])) {
         $agendaKey = (int) $user->id;
     }
     $others = dolical_intervention_others($user, $agendaKey, (array) ($slot['users'] ?? []));
@@ -888,7 +885,8 @@ function dolical_intervention_move(ActionComm $event, int $start, int $end, bool
     if (dolical_intervention_of_event((int) $event->id) === null || $start <= 0) {
         return $langs->trans('DoliCalInterventionGone');
     }
-    if (!$user->hasRight('agenda', 'allactions', 'create') || !isset((dolical_get_calendar_users($user) + dolical_team_agendas($user))[$agendaKey])) {
+    if (!dolical_access_others($user, 'plan') || !dolical_access_can_plan($user, $agendaKey)
+        || !isset((dolical_get_calendar_users($user) + dolical_team_agendas($user))[$agendaKey])) {
         return $langs->trans('NotEnoughPermissions');
     }
     $others   = dolical_intervention_others($user, $agendaKey, array_slice($people, 1));

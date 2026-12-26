@@ -46,13 +46,12 @@ if (!$permissionToRead || $user->socid > 0 || !dolical_can_create($user)) {
 $action = GETPOST('action', 'aZ09');
 
 // The agenda of the user, or of a colleague or a team agenda (negative key) with the right on the events of others
-$owners = dolical_get_calendar_users($user);
-$teams  = [];
-if (!$user->hasRight('agenda', 'allactions', 'create')) {
-    $owners = array_intersect_key($owners, [(int) $user->id => true]);
-} else {
-    $teams = dolical_team_agendas($user);
-}
+$owners = array_filter(dolical_get_calendar_users($user), function ($person) use ($user) {
+    return $person['id'] === (int) $user->id || dolical_access_can_plan($user, $person['id']);
+});
+$teams  = array_filter(dolical_team_agendas($user), function ($agenda) use ($user) {
+    return dolical_access_can_plan($user, $agenda['id']);
+});
 // Chosen beforehand by the page of the team agendas
 $chosenOwner = GETPOSTINT('owner');
 $chosenOwner = isset($owners[$chosenOwner]) || isset($teams[$chosenOwner]) ? $chosenOwner : (int) $user->id;
@@ -101,7 +100,7 @@ if ($action === 'import' && dolical_valid_post()) {
 }
 
 // Undo an import : its events go, the dates of their series included
-$canUndo = $user->hasRight('agenda', 'myactions', 'delete') || $user->hasRight('agenda', 'allactions', 'delete');
+$canUndo = dolical_access_can_delete($user, (int) $user->id);
 if ($action === 'undo' && $canUndo && dolical_valid_post()) {
     $key    = GETPOST('import_key', 'aZ09');
     $author = GETPOSTINT('import_author');

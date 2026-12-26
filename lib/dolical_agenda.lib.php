@@ -66,7 +66,7 @@ function dolical_team_agenda_rows(bool $reload = false): array
 
 /**
  * Team agendas as the calendar lists them, beside the people : the same keys as the people, negative. Seen by
- * whoever may read the agendas of the others, as the agenda of a colleague
+ * whoever sees them (dolical_access_level()), as the agenda of a colleague
  *
  * @param  User  $user Current user
  * @return array       [key => ['id' => key, 'agendaId', 'name', 'login', 'email', 'color', 'baseColor', 'initials',
@@ -74,13 +74,12 @@ function dolical_team_agenda_rows(bool $reload = false): array
  */
 function dolical_team_agendas(User $user): array
 {
-    if (!dolical_can_read_all($user)) {
-        return [];
-    }
-
     $agendas = [];
     foreach (dolical_team_agenda_rows() as $row) {
-        $key           = dolical_agenda_key($row['id']);
+        $key = dolical_agenda_key($row['id']);
+        if (dolical_access_level($user, $key) < DOLICAL_LEVEL_AVAILABILITY) {
+            continue;
+        }
         $agendas[$key] = [
             'id'        => $key,
             'agendaId'  => $row['id'],
@@ -150,7 +149,7 @@ function dolical_team_agenda_clean_color(string $color): string
  */
 function dolical_can_manage_team_agendas(User $user): bool
 {
-    return dolical_can_read_all($user) && (bool) $user->hasRight('agenda', 'allactions', 'create');
+    return dolical_access_all($user, 'read') && dolical_access_all($user, 'plan');
 }
 
 /**
@@ -162,7 +161,7 @@ function dolical_can_manage_team_agendas(User $user): bool
  */
 function dolical_can_delete_team_agendas(User $user): bool
 {
-    return dolical_can_manage_team_agendas($user) && (bool) $user->hasRight('agenda', 'allactions', 'delete');
+    return dolical_can_manage_team_agendas($user) && dolical_access_all($user, 'delete');
 }
 
 /**

@@ -291,10 +291,14 @@ function dolical_caldav_url(): string
  */
 function dolical_caldav_calendar_users(User $user): array
 {
-    $ids = [(int) $user->id];
-    if (dolical_can_read_all($user)) {
-        $chosen = array_filter(array_map('intval', explode(',', (string) ($user->conf->DOLICAL_CALDAV_SHARED ?? ''))));
-        $ids    = array_merge($ids, array_intersect($chosen, array_keys(dolical_get_calendar_users($user))));
+    $ids    = [(int) $user->id];
+    $chosen = array_filter(array_map('intval', explode(',', (string) ($user->conf->DOLICAL_CALDAV_SHARED ?? ''))));
+    $shown  = dolical_get_calendar_users($user);
+    // The phone gets the events in full : the agendas the user sees in full only
+    foreach ($chosen as $id) {
+        if (isset($shown[$id]) && dolical_access_level($user, $id) >= DOLICAL_LEVEL_DETAIL) {
+            $ids[] = $id;
+        }
     }
 
     return array_values(array_unique($ids));
@@ -309,12 +313,12 @@ function dolical_caldav_calendar_users(User $user): array
  */
 function dolical_caldav_calendar_teams(User $user): array
 {
-    if (!dolical_can_read_all($user)) {
-        return [];
-    }
     $chosen = array_map('dolical_agenda_from_key', array_map('intval', explode(',', (string) ($user->conf->DOLICAL_CALDAV_SHARED ?? ''))));
 
-    return array_values(array_intersect(array_keys(dolical_team_agenda_rows()), $chosen));
+    // The phone gets the events in full : the team agendas the user sees in full only
+    return array_values(array_filter(array_intersect(array_keys(dolical_team_agenda_rows()), $chosen), function ($agendaId) use ($user) {
+        return dolical_access_level($user, dolical_agenda_key((int) $agendaId)) >= DOLICAL_LEVEL_DETAIL;
+    }));
 }
 
 /**
@@ -344,7 +348,7 @@ function dolical_caldav_reminders_listed(User $user, int $ownerId): bool
  */
 function dolical_caldav_writable(User $user, int $ownerId): bool
 {
-    return $ownerId === (int) $user->id || (bool) $user->hasRight('agenda', 'allactions', 'create');
+    return $ownerId === (int) $user->id || dolical_access_can_plan($user, $ownerId);
 }
 
 /**

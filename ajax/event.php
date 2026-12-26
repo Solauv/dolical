@@ -153,7 +153,8 @@ if ($view === 'form') {
     $teamAgendas   = dolical_team_agendas($user);
     $eventTypes    = getDolGlobalString('AGENDA_USE_EVENT_TYPE') ? dolical_get_event_types() : [];
     $isNew         = ($event === null);
-    $canAssignAll  = $user->hasRight('agenda', 'allactions', 'create');
+    // The agenda of the event is chosen in the form when the user plans in the agendas of others
+    $canAssignAll  = dolical_access_others($user, 'plan');
 
     // Values of the form : the event, its clone, or what the calendar was clicked on
     if ($source !== null) {
@@ -193,7 +194,7 @@ if ($view === 'form') {
         }
         // The agenda of the column clicked : a person, or a team agenda
         $ownerId = GETPOSTINT('user');
-        if ($ownerId === 0 || !$canAssignAll || (!isset($calendarUsers[$ownerId]) && !isset($teamAgendas[$ownerId]))) {
+        if ($ownerId === 0 || !dolical_access_can_plan($user, $ownerId) || (!isset($calendarUsers[$ownerId]) && !isset($teamAgendas[$ownerId]))) {
             $ownerId = (int) $user->id;
         }
         $formValues = [

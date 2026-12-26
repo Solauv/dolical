@@ -35,7 +35,7 @@ global $conf, $db, $langs, $user;
 $langs->loadLangs(['dolical@dolical', 'agenda', 'errors']);
 
 // Security check : the calendar is for the internal users ; the team agendas are seen as the agendas of the colleagues
-$permissionToRead = $user->hasRight('dolical', 'read') && $user->hasRight('agenda', 'myactions', 'read') && dolical_can_read_all($user);
+$permissionToRead = $user->hasRight('dolical', 'read') && $user->hasRight('agenda', 'myactions', 'read') && dolical_access_all($user, 'read');
 if (!$permissionToRead || $user->socid > 0) {
     accessforbidden();
 }

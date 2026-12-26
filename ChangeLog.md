@@ -2,6 +2,10 @@
 
 ## Non publié
 
+- Droits : DoliCal décide en un seul endroit ce qu'une personne voit d'un agenda et ce qu'elle peut y planifier ou
+  supprimer (`lib/dolical_access.lib.php`), au lieu de lire les droits Agenda à chaque écran. Rien ne change pour
+  l'utilisateur : ce sont toujours les droits « ses événements » et « les événements des autres ». Première étape du
+  partage des agendas (#197).
 - Messagerie : un mail qui propose un rendez-vous affiche ses dates au-dessus de son texte, avec « libre » ou « occupé ».
   Un clic sur une date cale le rendez-vous (sujet du mail, tiers, contact et documents reconnus, rappel par défaut),
   sans formulaire et sans écrire à personne. La ligne propose ensuite « Confirmer par mail » (réponse déjà rédigée, à

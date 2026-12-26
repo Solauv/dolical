@@ -366,14 +366,15 @@ function dolical_valid_post(): bool
 }
 
 /**
- * Whether the user may look at the agenda of other people (native right "read the events of others")
+ * Whether the user may look at the agenda of every other person (native right "read the events of others"). Kept for
+ * the other modules : DoliCal asks lib/dolical_access.lib.php
  *
  * @param  User $user Current user
  * @return bool
  */
 function dolical_can_read_all(User $user): bool
 {
-    return (bool) $user->hasRight('agenda', 'allactions', 'read');
+    return dolical_access_all($user, 'read');
 }
 
 /**
@@ -384,7 +385,7 @@ function dolical_can_read_all(User $user): bool
  */
 function dolical_can_create(User $user): bool
 {
-    return $user->hasRight('agenda', 'myactions', 'create') || $user->hasRight('agenda', 'allactions', 'create');
+    return dolical_access_can_plan($user, (int) $user->id);
 }
 
 /**
@@ -416,7 +417,7 @@ function dolical_can_read_event(User $user, ActionComm $event): bool
         return false;
     }
 
-    return dolical_can_read_all($user) || ($user->hasRight('agenda', 'myactions', 'read') && dolical_is_event_mine($user, $event));
+    return dolical_access_event_level($user, $event) >= DOLICAL_LEVEL_DETAIL;
 }
 
 /**
@@ -433,9 +434,8 @@ function dolical_can_edit_event(User $user, ActionComm $event): bool
     if (dolical_is_hidden_from($user, $event)) {
         return false;
     }
-    $owned = empty($event->id) || $event->authorid == $user->id || $event->userownerid == $user->id;
 
-    return $user->hasRight('agenda', 'allactions', 'create') || ($owned && $user->hasRight('agenda', 'myactions', 'create'));
+    return dolical_access_can_plan_event($user, $event);
 }
 
 /**
@@ -450,9 +450,8 @@ function dolical_can_delete_event(User $user, ActionComm $event): bool
     if (dolical_is_hidden_from($user, $event)) {
         return false;
     }
-    $owned = $event->authorid == $user->id || $event->userownerid == $user->id;
 
-    return $user->hasRight('agenda', 'allactions', 'delete') || ($owned && $user->hasRight('agenda', 'myactions', 'delete'));
+    return dolical_access_can_delete_event($user, $event);
 }
 
 /**
@@ -597,8 +596,8 @@ function dolical_initials(string $name): string
 }
 
 /**
- * People whose agenda the user may display : every active internal employee with the right to read all the
- * events, only himself otherwise. The current user keeps his own agenda even when he is not an employee
+ * People whose agenda the user may display : the active internal employees whose agenda he sees
+ * (dolical_access_level()). The current user keeps his own agenda even when he is not an employee
  *
  * @param  User  $user Current user
  * @return array       [id => ['id', 'name', 'login', 'email', 'color' (the one the current user chose, else
@@ -614,7 +613,8 @@ function dolical_get_calendar_users(User $user): array
     $sql .= ' AND (u.fk_soc IS NULL OR u.fk_soc = 0)';
     $sql .= ' AND (u.employee = 1 OR u.rowid = ' . ((int) $user->id) . ')';
     $sql .= ' AND u.entity IN (' . getEntity('user') . ')';
-    if (!dolical_can_read_all($user)) {
+    // Himself only when he reaches no agenda of others : no need to read them all
+    if (!dolical_access_others($user, 'read')) {
         $sql .= ' AND u.rowid = ' . ((int) $user->id);
     }
     $sql .= ' ORDER BY u.firstname, u.lastname';
@@ -623,6 +623,9 @@ function dolical_get_calendar_users(User $user): array
     $resql = $db->query($sql);
     if ($resql) {
         while ($obj = $db->fetch_object($resql)) {
+            if ((int) $obj->rowid !== (int) $user->id && dolical_access_level($user, (int) $obj->rowid) < DOLICAL_LEVEL_AVAILABILITY) {
+                continue;
+            }
             $name = trim(dolGetFirstLastname($obj->firstname, $obj->lastname));
             if ($name === '') {
                 $name = $obj->login;
@@ -690,7 +693,7 @@ function dolical_get_calendar_groups(User $user, array $users): array
 {
     global $db;
 
-    if (!dolical_can_read_all($user) || empty($users)) {
+    if (!dolical_access_others($user, 'read') || empty($users)) {
         return [];
     }
 
@@ -757,6 +760,8 @@ function dolical_get_event_types(): array
     return $types;
 }
 
+// What the user may do with an agenda
+require_once __DIR__ . '/dolical_access.lib.php';
 // The team agendas sit beside the people everywhere the people of the calendar are
 require_once __DIR__ . '/dolical_agenda.lib.php';
 // The rights on an event depend on whether it is private

@@ -504,7 +504,7 @@ function dolical_import_list(User $user, string $key = '', int $author = 0): arr
     if ($key !== '') {
         $sql .= " AND a.import_key = '" . $db->escape($key) . "' AND a.fk_user_author = " . $author;
     }
-    if (!$user->hasRight('agenda', 'allactions', 'delete')) {
+    if (!dolical_access_all($user, 'delete')) {
         $sql .= ' AND (a.fk_user_author = ' . ((int) $user->id) . ' OR a.fk_user_action = ' . ((int) $user->id) . ')';
     }
     // Two imports in the same second by two people stay two imports
