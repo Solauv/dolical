@@ -762,6 +762,8 @@ function dolical_get_event_types(): array
 
 // What the user may do with an agenda
 require_once __DIR__ . '/dolical_access.lib.php';
+// The agendas shared by the administration
+require_once __DIR__ . '/dolical_share.lib.php';
 // The team agendas sit beside the people everywhere the people of the calendar are
 require_once __DIR__ . '/dolical_agenda.lib.php';
 // The rights on an event depend on whether it is private

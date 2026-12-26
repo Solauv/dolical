@@ -22,8 +22,8 @@
  *          DoliCal asks here for each agenda and each event ; only the doors of the module (menus, pages) read the
  *          rights of the module Agenda themselves.
  *
- *          For now the rights of the module Agenda answer, as before : his own agenda with the rights on his own
- *          events, the others with the rights on the events of the others. The agendas shared to someone will widen
+ *          The rights of the module Agenda answer first : his own agenda with the rights on his own events, the others
+ *          with the rights on the events of the others. The agendas shared to someone (table llx_dolical_share) widen
  *          these answers, never narrow them (#197).
  */
 
@@ -59,8 +59,110 @@ function dolical_access_level(User $user, int $agendaKey): int
     if ($agendaKey === (int) $user->id && $user->hasRight('agenda', 'myactions', 'read')) {
         return DOLICAL_LEVEL_DETAIL;
     }
+    if (dolical_access_all($user, 'read')) {
+        return DOLICAL_LEVEL_DETAIL;
+    }
 
-    return dolical_access_all($user, 'read') ? DOLICAL_LEVEL_DETAIL : DOLICAL_LEVEL_NONE;
+    return dolical_access_received($user)[$agendaKey] ?? DOLICAL_LEVEL_NONE;
+}
+
+/**
+ * The agendas shared to a user, with the level of each : the shares to him and to his groups, the source of a group
+ * being its members. Read once by request and by user, until dolical_access_reset(). Nothing for a user who is
+ * inactive or external. The table comes with the module enabled again after its update : until then there is none,
+ * and nothing fails
+ *
+ * @param  User $user Current user
+ * @return array<int, int> [key of the agenda (a person, or a team agenda negative) => level], the highest of its shares
+ */
+function dolical_access_received(User $user): array
+{
+    global $db;
+
+    if (!empty($user->socid) || empty($user->id) || (int) $user->status !== 1) {
+        return [];
+    }
+    $cache = dolical_access_cache();
+    if (isset($cache[(int) $user->id])) {
+        return $cache[(int) $user->id];
+    }
+
+    // The groups of the user : a share to a group reaches its members of the moment
+    $groups = [];
+    $sql    = 'SELECT fk_usergroup FROM ' . MAIN_DB_PREFIX . 'usergroup_user WHERE fk_user = ' . ((int) $user->id);
+    $resql  = $db->query($sql);
+    while ($resql && ($obj = $db->fetch_object($resql))) {
+        $groups[] = (int) $obj->fk_usergroup;
+    }
+
+    $target = "(s.target_type = 'user' AND s.fk_target = " . ((int) $user->id) . ')';
+    if (!empty($groups)) {
+        $target .= " OR (s.target_type = 'group' AND s.fk_target IN (" . $db->sanitize(implode(',', $groups)) . '))';
+    }
+    $sql    = 'SELECT s.source_type, s.fk_source, s.level FROM ' . MAIN_DB_PREFIX . 'dolical_share as s';
+    $sql   .= ' WHERE s.entity IN (' . getEntity('dolical_share') . ') AND s.level > 0 AND (' . $target . ')';
+    $resql  = $db->query($sql);
+    $shares  = [];
+    $members = [];
+    while ($resql && ($obj = $db->fetch_object($resql))) {
+        $shares[] = [(string) $obj->source_type, (int) $obj->fk_source, (int) $obj->level];
+        if ($obj->source_type === 'group') {
+            $members[(int) $obj->fk_source] = [];
+        }
+    }
+    // The members of the groups shared, of the moment
+    if (!empty($members)) {
+        $sql   = 'SELECT fk_usergroup, fk_user FROM ' . MAIN_DB_PREFIX . 'usergroup_user';
+        $sql  .= ' WHERE fk_usergroup IN (' . $db->sanitize(implode(',', array_keys($members))) . ')';
+        $resql = $db->query($sql);
+        while ($resql && ($obj = $db->fetch_object($resql))) {
+            $members[(int) $obj->fk_usergroup][] = (int) $obj->fk_user;
+        }
+    }
+
+    $received = [];
+    foreach ($shares as [$type, $source, $level]) {
+        if ($type === 'user') {
+            $keys = [$source];
+        } elseif ($type === 'group') {
+            $keys = $members[$source];
+        } else {
+            $keys = [dolical_agenda_key($source)];
+        }
+        foreach ($keys as $key) {
+            $received[$key] = max($received[$key] ?? DOLICAL_LEVEL_NONE, $level);
+        }
+    }
+    dolical_access_cache([(int) $user->id => $received] + $cache);
+
+    return $received;
+}
+
+/**
+ * Forget the shares read : to call after every write of a share, and of the members of a group
+ *
+ * @return void
+ */
+function dolical_access_reset(): void
+{
+    dolical_access_cache([]);
+}
+
+/**
+ * The shares read, by user, kept for the request
+ *
+ * @param  array<int, array<int, int>>|null $replace What to keep instead, null to read
+ * @return array<int, array<int, int>>              [user id => dolical_access_received()]
+ */
+function dolical_access_cache(?array $replace = null): array
+{
+    static $cache = [];
+
+    if ($replace !== null) {
+        $cache = $replace;
+    }
+
+    return $cache;
 }
 
 /**
@@ -116,7 +218,7 @@ function dolical_access_all(User $user, string $action): bool
 
 /**
  * Whether the user may read, plan or delete in at least one agenda of the others : the pages and the lists that do
- * not ask for one agenda in particular, each agenda then asked for itself
+ * not ask for one agenda in particular, each agenda then asked for itself. Reading only is given by a share
  *
  * @param  User   $user   Current user
  * @param  string $action 'read', 'plan' or 'delete'
@@ -124,7 +226,21 @@ function dolical_access_all(User $user, string $action): bool
  */
 function dolical_access_others(User $user, string $action): bool
 {
-    return dolical_access_all($user, $action);
+    if (dolical_access_all($user, $action)) {
+        return true;
+    }
+
+    // A share gives the reading only : planning and deleting stay to the rights of the module Agenda
+    if ($action !== 'read') {
+        return false;
+    }
+    foreach (dolical_access_received($user) as $key => $level) {
+        if ($key !== (int) $user->id && $level >= DOLICAL_LEVEL_AVAILABILITY) {
+            return true;
+        }
+    }
+
+    return false;
 }
 
 /**

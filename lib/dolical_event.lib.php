@@ -265,6 +265,15 @@ function dolical_fetch_events(User $user, int $start, int $end, array $userIds, 
         $userIds = [(int) $user->id];
     }
     $keys      = array_values(array_filter(array_map('intval', $userIds)));
+    // The agendas he sees, his own always : an agenda shared to him is asked for like any other, and a share is not
+    // checked by the calendar when it is not shown (a link, an old choice). Nothing to compute with the right on
+    // the events of everyone
+    $allRead = dolical_access_all($user, 'read');
+    if (!$allRead) {
+        $keys = array_values(array_filter($keys, function ($key) use ($user) {
+            return $key === (int) $user->id || dolical_access_level($user, $key) >= DOLICAL_LEVEL_AVAILABILITY;
+        }));
+    }
     $userIds   = array_values(array_filter($keys, function ($key) {
         return $key > 0;
     }));
@@ -452,8 +461,19 @@ function dolical_fetch_events(User $user, int $start, int $end, array $userIds, 
         $events[$id]['interventionKept'] = $kept;
     }
 
-    $hidden = [];
+    // Filtered on what an event seen as a busy slot hides (title, place, type, third party, project) : left out, as the
+    // private ones are, else the slot found would tell what it is
+    $filtered = !empty($filters['search']) || !empty($filters['types']) || !empty($filters['socid']) || !empty($filters['projectid']);
+    $hidden   = [];
     foreach ($events as $id => $event) {
+        // The agendas shared to the user show him an event as a busy slot, unless it is in an agenda he sees in full
+        if (!$allRead && dolical_event_seen_as_busy($user, $event)) {
+            if ($filtered) {
+                unset($events[$id]);
+                continue;
+            }
+            $hidden[$id] = true;
+        }
         // Mine when I own it or wrote it, else the agenda it is organized in : its team agenda, or its owner
         $owned     = $event['ownerId'] == $user->id || $event['authorId'] == $user->id;
         $agendaKey = (int) $event['ownerId'];
@@ -474,6 +494,9 @@ function dolical_fetch_events(User $user, int $start, int $end, array $userIds, 
         }
         unset($events[$id]['authorId']);
     }
+    if (empty($events)) {
+        return [];
+    }
 
     // The other modules complete the events, by reference
     $hookParameters['events'] = &$events;
@@ -485,6 +508,28 @@ function dolical_fetch_events(User $user, int $start, int $end, array $userIds, 
     }
 
     return array_values($events);
+}
+
+/**
+ * Whether an event comes to the user as a busy slot : none of the agendas it is in is seen in full, and it is not his
+ * own (he owns it, wrote it or takes part in it). Only for a user without the right on the events of everyone
+ *
+ * @param  User  $user  Current user
+ * @param  array<string, mixed> $event Event of dolical_fetch_events() : 'ownerId', 'authorId', 'userIds' (people and team agendas)
+ * @return bool
+ */
+function dolical_event_seen_as_busy(User $user, array $event): bool
+{
+    if ($event['ownerId'] == $user->id || $event['authorId'] == $user->id || in_array((int) $user->id, $event['userIds'], true)) {
+        return false;
+    }
+    foreach (array_merge([(int) $event['ownerId']], $event['userIds']) as $key) {
+        if ((int) $key !== 0 && dolical_access_level($user, (int) $key) >= DOLICAL_LEVEL_DETAIL) {
+            return false;
+        }
+    }
+
+    return true;
 }
 
 /**

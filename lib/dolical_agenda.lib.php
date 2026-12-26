@@ -445,6 +445,10 @@ function dolical_team_agenda_delete(int $agendaId, User $user): array
 
     if ($result['failed'] === 0) {
         $result['success'] = (bool) $db->query('DELETE FROM ' . MAIN_DB_PREFIX . 'dolical_agenda WHERE rowid = ' . $agendaId . ' AND entity IN (' . getEntity('agenda') . ')');
+        if ($result['success']) {
+            // The agenda is no longer shared to anyone
+            dolical_share_delete_agenda($agendaId);
+        }
     }
     dolical_team_agenda_rows(true);
 
