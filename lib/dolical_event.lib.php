@@ -468,6 +468,11 @@ function dolical_fetch_events(User $user, int $start, int $end, array $userIds, 
     $filtered = !empty($filters['search']) || !empty($filters['types']) || !empty($filters['socid']) || !empty($filters['projectid']);
     $hidden   = [];
     foreach ($events as $id => $event) {
+        // A share limited to some types of event shows nothing of the others : not even a busy slot
+        if (!$allRead && dolical_event_unseen($user, $event)) {
+            unset($events[$id]);
+            continue;
+        }
         // The agendas shared to the user show him an event as a busy slot, unless it is in an agenda he sees in full
         if (!$allRead && dolical_event_seen_as_busy($user, $event)) {
             if ($filtered) {
@@ -512,6 +517,28 @@ function dolical_fetch_events(User $user, int $start, int $end, array $userIds, 
     }
 
     return array_values($events);
+}
+
+/**
+ * Whether an event does not come to the user at all : none of the agendas it is in gives him anything for its type
+ * (shares limited to other types), and it is not his own. Only for a user without the right on the events of everyone
+ *
+ * @param  User  $user  Current user
+ * @param  array<string, mixed> $event Event of dolical_fetch_events() : 'ownerId', 'authorId', 'userIds', 'typeCode'
+ * @return bool
+ */
+function dolical_event_unseen(User $user, array $event): bool
+{
+    if ($event['ownerId'] == $user->id || $event['authorId'] == $user->id || in_array((int) $user->id, $event['userIds'], true)) {
+        return false;
+    }
+    foreach (array_merge([(int) $event['ownerId']], $event['userIds']) as $key) {
+        if ((int) $key !== 0 && dolical_access_level($user, (int) $key, $event['typeCode']) >= DOLICAL_LEVEL_AVAILABILITY) {
+            return false;
+        }
+    }
+
+    return true;
 }
 
 /**
@@ -591,6 +618,10 @@ function dolical_find_conflicts(User $user, int $start, int $end, array $userIds
     $hidden = array_flip(dolical_hidden_events($user, array_column($rows, 'id')));
     foreach ($rows as $obj) {
         $datep       = (int) $db->jdate($obj->datep);
+        // Nothing of it for the types the shares of this person's agenda do not give
+        if ((int) $obj->user_id !== (int) $user->id && dolical_access_level($user, (int) $obj->user_id, (string) $obj->type_code) < DOLICAL_LEVEL_AVAILABILITY) {
+            continue;
+        }
         $masked      = isset($hidden[(int) $obj->id])
             || ((int) $obj->user_id !== (int) $user->id && dolical_access_level($user, (int) $obj->user_id, (string) $obj->type_code) < DOLICAL_LEVEL_DETAIL);
         $conflicts[] = [
