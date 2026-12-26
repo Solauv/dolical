@@ -255,12 +255,7 @@ function dolical_share_schema_ready(string $table = 'dolical_share'): bool
 {
     global $db;
 
-    static $ready = [];
-    if (!isset($ready[$table])) {
-        $ready[$table] = (bool) $db->query('SELECT event_type FROM ' . MAIN_DB_PREFIX . $table . ' WHERE 1 = 0') || $db->lasterrno() !== 'DB_ERROR_NOSUCHFIELD';
-    }
-
-    return $ready[$table];
+    return (bool) $db->query('SELECT event_type FROM ' . MAIN_DB_PREFIX . $table . ' WHERE 1 = 0') || $db->lasterrno() !== 'DB_ERROR_NOSUCHFIELD';
 }
 
 /**
