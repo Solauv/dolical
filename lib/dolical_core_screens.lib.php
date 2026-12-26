@@ -125,6 +125,23 @@ function dolical_core_detail_sql(User $user): string
 }
 
 /**
+ * Condition on the third party of the events (alias a) for a user who does not see every third party : the core keeps,
+ * for him, the events of the third parties he is a sales representative of (and those of no third party). The lists and
+ * the calendars of the core write it themselves ; the tabs « Events » do not
+ *
+ * @param  User $user Current user
+ * @return string     Starts with ' AND ', empty when the user sees every third party
+ */
+function dolical_core_thirdparty_sql(User $user): string
+{
+    if (!isModEnabled('societe') || $user->hasRight('societe', 'client', 'voir')) {
+        return '';
+    }
+
+    return ' AND (a.fk_soc IS NULL OR EXISTS (SELECT sc.fk_soc FROM ' . MAIN_DB_PREFIX . 'societe_commerciaux as sc WHERE sc.fk_soc = a.fk_soc AND sc.fk_user = ' . ((int) $user->id) . '))';
+}
+
+/**
  * Condition on the type of the events (alias a)
  *
  * @param  string[]|null $codes Codes of the types, null for every type
