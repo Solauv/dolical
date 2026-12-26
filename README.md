@@ -131,20 +131,23 @@ groupe ou d'un agenda d'équipe :
 - **Les écrans de l'agenda de Dolibarr** (en lecture seulement). Qui n'a pas le droit Agenda « lire les actions des
   autres » y voit en plus les événements qu'il voit **en détail** dans DoliCal : par un partage (de l'administration ou
   personnel, types compris), par un rôle d'équipe, ou par une suppléance du jour. Les écrans qui suivent les partages :
-  la fiche d'un événement avec son onglet *Suivi*, la **liste**, l'onglet **Événements** des tiers, contacts, projets
-  et autres fiches (le nom d'un événement partagé y est un lien vers sa fiche), et les vues **Mois, Semaine et Jour**
-  du calendrier. L'onglet *Fichiers joints* reste aux droits du cœur : sa page de téléchargement n'a pas de crochet, et
-  les fichiers y seraient listés pour être refusés. Les écrans qui ne les
-  suivent pas, faute d'un crochet du cœur où écrire une condition : la vue **par utilisateur** (ses colonnes sont
-  choisies par une requête sans crochet) et la vue **par type** (aucun crochet sur ses conditions), les widgets de
-  l'accueil, l'API et les exports, qui restent aux droits Agenda. « Disponibilités » ne donne
-  rien dans ces écrans, qui ne savent pas montrer « Occupé » ; un événement privé d'autrui n'y est jamais ouvert ni
-  listé ; **Modifier, Cloner et Supprimer restent à ses droits** (la fiche ouverte par un partage les montre refusés,
-  et toute action autre que la lecture reste refusée). La fiche ne s'ouvre pas par un partage quand un autre module
-  répond lui aussi à la vérification d'accès de l'agenda avant DoliCal (le cœur perdrait son refus) : elle reste alors
-  à ses droits. Les autres conditions du cœur gardent leur effet : le tiers
-  dont on n'est pas le commercial, une autre entité, le type, les dates, un filtre « mes événements ». Sans partage ni
-  suppléance, ces écrans répondent comme avant.
+  la fiche d'un événement avec son onglet *Suivi*, la **liste**, l'onglet **Événements** des tiers, contacts, projets et
+  autres fiches, et les vues **Mois, Semaine et Jour** du calendrier. Le nom d'un événement partagé y est un lien vers
+  sa fiche, dans la liste, les calendriers, les onglets et les blocs des fiches ; jamais pour un congé, un anniversaire
+  ou un événement d'agenda externe. Ce que le cœur garde : l'onglet *Fichiers joints* (sa page de téléchargement n'a pas
+  de crochet : les fichiers y seraient listés pour être refusés), le bloc des fichiers générés de la fiche, qui est
+  retiré pour un événement ouvert par un partage (liste et bouton « Générer »), et l'onglet *Ressources*, refusé comme
+  avant. Les écrans qui ne suivent pas les partages, faute d'un crochet du cœur où écrire une condition : la vue **par
+  utilisateur** (ses colonnes sont choisies par une requête sans crochet) et la vue **par type** (aucun crochet sur ses
+  conditions), les widgets de l'accueil, l'API et les exports, qui restent aux droits Agenda. « Disponibilités » ne
+  donne rien dans ces écrans, qui ne savent pas montrer « Occupé » ; un événement privé d'autrui n'y est jamais ouvert
+  ni listé ; **Modifier, Cloner et Supprimer restent à ses droits** (la fiche ouverte par un partage les montre refusés,
+  et toute action autre que la lecture reste refusée). **Un seul module à répondre** : DoliCal n'ouvre la fiche (ni ne
+  met de lien) que s'il est le seul module à brancher la vérification d'accès de l'agenda (crochet `restrictedArea`)
+  dans les contextes de la page, avant ou après lui, car le cœur perdrait le refus de l'autre ; la ligne de journal
+  `isAloneOnRestrictedArea` nomme alors le ou les modules. Les autres conditions du cœur gardent leur effet : le tiers
+  dont on n'est pas le commercial (aussi dans les onglets *Événements*, sans « voir tous les tiers »), une autre entité,
+  le type, les dates, un filtre « mes événements ». Sans partage ni suppléance, ces écrans répondent comme avant.
 - **Connu et non corrigé**, comme pour les événements privés : les filtres d'état, des événements automatiques et des
   relances s'appliquent aussi aux créneaux « Occupé » (un créneau peut disparaître de la vue selon l'état de
   l'événement caché).

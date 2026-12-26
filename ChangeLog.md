@@ -59,12 +59,17 @@
   téléphones ignorent les suppléants. Supprimer une personne ou un groupe retire ses lignes. Sans ligne de suppléant,
   rien ne change. Nouvelle table : **réactiver le module** après la mise à jour (#197).
 - Partage des agendas : les écrans de l'agenda de Dolibarr suivent les partages, en lecture seulement. Qui n'a pas le
-  droit Agenda « lire les actions des autres » y voit en plus les événements qu'il voit en détail dans DoliCal (partages,
-  rôles d'équipe, suppléances du jour, types compris) : la fiche d'un événement et son onglet Suivi,
-  la liste, l'onglet « Événements » des tiers, contacts, projets et autres fiches (le nom d'un événement partagé y est un lien), et les vues Mois, Semaine et Jour. L'onglet « Fichiers joints » reste aux droits du cœur. Les
-  vues par utilisateur et par type, les widgets, l'API, les exports et les téléphones ne changent pas. « Disponibilités »
-  ne donne rien dans ces écrans, un événement privé d'autrui n'y apparaît jamais, et Modifier, Cloner et Supprimer restent
-  aux droits de la personne. Sans partage ni suppléance, ces écrans répondent comme avant (#197).
+  droit Agenda « lire les actions des autres » y voit en plus les événements qu'il voit en détail dans DoliCal
+  (partages, rôles d'équipe, suppléances du jour, types compris) : la fiche d'un événement et son onglet Suivi, la
+  liste, l'onglet « Événements » des tiers, contacts, projets et autres fiches (restreint aux tiers dont la personne est
+  commerciale, sans « voir tous les tiers »), et les vues Mois, Semaine et Jour. Le nom d'un événement partagé y est un
+  lien vers sa fiche, sauf pour un congé, un anniversaire ou un événement d'agenda externe. L'onglet « Fichiers joints »
+  reste aux droits du cœur, le bloc des fichiers générés de la fiche est retiré pour un événement ouvert par un partage,
+  et l'onglet « Ressources » reste refusé. DoliCal n'ouvre la fiche que s'il est le seul module à brancher la
+  vérification d'accès de l'agenda (restrictedArea) : sinon la fiche reste aux droits du cœur, et le journal nomme les
+  modules. Les vues par utilisateur et par type, les widgets, l'API, les exports et les téléphones ne changent pas. «
+  Disponibilités » ne donne rien dans ces écrans, un événement privé d'autrui n'y apparaît jamais, et Modifier, Cloner
+  et Supprimer restent aux droits de la personne. Sans partage ni suppléance, ces écrans répondent comme avant (#197).
 - Messagerie : un mail qui propose un rendez-vous affiche ses dates au-dessus de son texte, avec « libre » ou « occupé ».
   Un clic sur une date cale le rendez-vous (sujet du mail, tiers, contact et documents reconnus, rappel par défaut),
   sans formulaire et sans écrire à personne. La ligne propose ensuite « Confirmer par mail » (réponse déjà rédigée, à
