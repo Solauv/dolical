@@ -19,8 +19,8 @@
  * \file    class/actions_dolical.class.php
  * \ingroup dolical
  * \brief   Hooks of DoliCal : a button on the cards of Dolibarr to plan an event already linked to them, the private
- *          events of the others kept out of the agenda of Dolibarr, and the events seen in full through the agendas
- *          shared opened to the user there
+ *          events of the others kept out of the agenda of Dolibarr, and the events seen in full through the shared
+ *          agendas, open to the user there
  */
 
 /**
@@ -506,7 +506,8 @@ class ActionsDoliCal
      * run before any action
      *
      * @param  array $parameters Hook metadatas (features, object or objectid, tableandshare, etc...)
-     * @return int               0 ; 1 when the event is opened by a share (no other test is done : they were done here) ;
+     * @return int               0 ; 1 when the event is opened by a share (no other test is done : they were done here),
+     *                           never when another module has such a hook run before this one ;
      *                           the access is refused by results['result'] = 0
      */
     public function restrictedArea(array $parameters): int
@@ -538,7 +539,48 @@ class ActionsDoliCal
             return 0;
         }
 
+        // The tab of the files is left to the core : its download page has no hook, so the files would be listed to be
+        // refused
+        if (preg_match('#/comm/action/document\.php$#', (string) ($_SERVER['SCRIPT_NAME'] ?? ''))) {
+            return 0;
+        }
+        // Returning 1 replaces what the modules run before have answered : their refusal would be lost. Another module
+        // that may refuse, run before this one, leaves the card as the core decides
+        if ($this->otherModuleRunsBefore()) {
+            return 0;
+        }
+
         return dolical_core_may_open($user, $event, $parameters) ? 1 : 0;
+    }
+
+    /**
+     * Whether another module has a restrictedArea hook that runs before this one, in the contexts of the page (the order
+     * of the hook manager : contexts as given, then priority). The manager keeps the answers of the hooks it has run
+     * to itself, so a refusal cannot be read : the card is simply not opened in that case
+     *
+     * @return bool
+     */
+    private function otherModuleRunsBefore(): bool
+    {
+        global $hookmanager;
+
+        if (!is_object($hookmanager) || !is_array($hookmanager->hooksSorted)) {
+            return true;
+        }
+        foreach ($hookmanager->hooksSorted as $modules) {
+            foreach ($modules as $key => $instance) {
+                if (!is_object($instance) || !method_exists($instance, 'restrictedArea')) {
+                    continue;
+                }
+                if ($instance === $this) {
+                    return false;
+                }
+
+                return true;
+            }
+        }
+
+        return true;
     }
 
     /**
@@ -606,7 +648,44 @@ class ActionsDoliCal
         }
         // The condition of the core without its ' AND ' : the owner, as before, or a way in more
         $inner = preg_replace('/^\s*AND\s+/', '', $own);
-        $parameters['sql'] = substr($parameters['sql'], 0, $at) . ' AND (' . $inner . ' OR ' . $shared . ')' . substr($parameters['sql'], $at + strlen($own));
+        $parameters['sql'] = substr($parameters['sql'], 0, $at) . ' AND ((' . $inner . ') OR ' . $shared . ')' . substr($parameters['sql'], $at + strlen($own));
+
+        return 0;
+    }
+
+    /**
+     * The name of an event of the agenda of Dolibarr is a link only for the events of the user (or all of them, with the
+     * right to read the others). One that the user opens through the agendas shared to him gets its link, for the same
+     * checks as the card (dolical_core_may_open, reading). Nothing else changes. The page must have started a hook of
+     * this module (the list, the calendars, the tabs Events) : the manager runs the hooks of every context it knows
+     *
+     * @param  array<string, mixed> $parameters Hook metadatas (id, getnomurl, by reference)
+     * @param  CommonObject         $object     Current object
+     * @param  string|null          $action     Current action
+     * @return int                              0
+     */
+    public function getNomUrl(array $parameters, $object, ?string $action): int
+    {
+        global $user;
+        static $memo = [];
+
+        if (!($object instanceof ActionComm) || !isset($parameters['getnomurl']) || !is_string($parameters['getnomurl'])
+            || strpos($parameters['getnomurl'], '<a ') !== false || empty($object->id) || !isModEnabled('dolical')) {
+            return 0;
+        }
+        require_once __DIR__ . '/../lib/dolical.lib.php';
+        if (!dolical_core_widens($user)) {
+            return 0;
+        }
+        $id = (int) $object->id;
+        if (!isset($memo[$id])) {
+            $event      = new ActionComm($this->db);
+            $memo[$id] = $event->fetch($id) > 0 && dolical_core_may_open($user, $event, ['object' => $event, 'mode' => 'read']);
+        }
+        if ($memo[$id]) {
+            // The same address as the core writes, in the same place
+            $parameters['getnomurl'] = '<a href="' . dol_escape_htmltag(DOL_URL_ROOT . '/comm/action/card.php?id=' . $id) . '">' . $parameters['getnomurl'] . '</a>';
+        }
 
         return 0;
     }

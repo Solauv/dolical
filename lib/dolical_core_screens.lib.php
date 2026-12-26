@@ -113,7 +113,8 @@ function dolical_core_detail_sql(User $user): string
         if (!empty($group['teams'])) {
             $places[] = dolical_team_agenda_sql($group['teams']);
         }
-        $ors[] = '(' . implode(' OR ', $places) . dolical_core_types_sql($group['codes']) . ')';
+        // The places are one term, in brackets, so that the types restrict all of them (AND binds tighter than OR)
+        $ors[] = '((' . implode(' OR ', $places) . ')' . dolical_core_types_sql($group['codes']) . ')';
     }
     // Every agenda of the others : the events that are in any agenda
     foreach ($every as $codes) {
