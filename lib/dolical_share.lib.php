@@ -222,14 +222,18 @@ function dolical_share_type_options(): array
  * The type of event a form posted for a share
  *
  * @param  string $name Name of the selector
- * @return string|null  The code of a type, DOLICAL_ALL_TYPES for every type (or nothing posted) ; null for a code that
- *                      is not a type
+ * @return string|null  The code of a type, DOLICAL_ALL_TYPES for every type when the form says it (DOLICAL_SHARE_POST_ALL) ;
+ *                      null for nothing posted, or a code that is not a type : the share is refused, never widened
  */
 function dolical_share_type_posted(string $name): ?string
 {
-    $posted = GETPOST($name, 'aZ09');
-    if ($posted === '' || $posted === DOLICAL_SHARE_POST_ALL) {
+    // The codes of the dictionary hold what a user types in it (spaces, accents) : read as text, then looked up
+    $posted = GETPOSTISSET($name) ? GETPOST($name, 'alphanohtml') : null;
+    if ($posted === DOLICAL_SHARE_POST_ALL) {
         return DOLICAL_ALL_TYPES;
+    }
+    if ($posted === null || $posted === '') {
+        return null;
     }
 
     return isset(dolical_get_event_types()[$posted]) ? $posted : null;
