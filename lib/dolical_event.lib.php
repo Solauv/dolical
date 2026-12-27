@@ -493,7 +493,10 @@ function dolical_fetch_events(User $user, int $start, int $end, array $userIds, 
         // The columns of an event : the agendas where the user has a level for its type, where a share limits him by type
         if (!$allRead) {
             $columns = dolical_event_columns($user, $event, $events[$id]['editable']);
-            if (empty($columns)) {
+            // None of the agendas asked is left : the event is in none of the columns drawn, a busy slot of nothing
+            // (the agenda that gave it is not shown, or gives nothing for its type)
+            $asked = array_intersect($event['userIds'], $keys);
+            if (empty($columns) || (!empty($asked) && empty(array_intersect($columns, $keys)))) {
                 unset($events[$id], $hidden[$id]);
                 continue;
             }
