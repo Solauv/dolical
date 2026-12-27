@@ -783,9 +783,13 @@ function dolical_caldav_objects(User $user, int $calendarUserId): array
                 $userIds[] = dolical_agenda_key($teams[$id]);
             }
             $event = ['ownerId' => $ownerId, 'authorId' => (int) $row->fk_user_author, 'userIds' => array_values(array_unique($userIds)), 'typeCode' => (string) $row->type_code];
-            if (dolical_event_unseen($user, $event)) {
+            // What this agenda gives for the type of the event, unless he is in the event himself : a share limited to
+            // other types of this agenda shows nothing of it, even when another agenda of the event is shared
+            $involved = $ownerId === (int) $user->id || (int) $row->fk_user_author === (int) $user->id || in_array((int) $user->id, $event['userIds'], true);
+            $served   = $involved ? DOLICAL_LEVEL_DETAIL : dolical_access_level($user, $calendarUserId, (string) $row->type_code);
+            if ($served < DOLICAL_LEVEL_AVAILABILITY || dolical_event_unseen($user, $event)) {
                 unset($rows[$id]);
-            } elseif (dolical_event_seen_as_busy($user, $event)) {
+            } elseif ($served < DOLICAL_LEVEL_DETAIL || dolical_event_seen_as_busy($user, $event)) {
                 $busy[$id] = true;
             }
         }
@@ -827,7 +831,8 @@ function dolical_caldav_objects(User $user, int $calendarUserId): array
             'id'           => $id,
             'event'        => $id,
             'uri'          => $uri,
-            'lastmodified' => (int) $db->jdate($row->tms),
+            // A slot of availabilities carries its start : the date of the change of what it hides is not for the phone
+            'lastmodified' => (int) $db->jdate(isset($busy[$id]) && !isset($hidden[$id]) ? $row->datep : $row->tms),
             'etag'         => '"' . md5($data) . '"',
             'size'         => strlen($data),
             'calendardata' => $data,
@@ -850,7 +855,7 @@ function dolical_caldav_objects(User $user, int $calendarUserId): array
  * @param  string $report  Report of the meeting
  * @param  string $visio   Video call link : the place when there is none, and the conference of the standard
  * @param  bool   $slot    Whether it is a busy slot of an agenda seen as availabilities : marked private, and no link to
- *                         the event, which does not open
+ *                         the event, which does not open, no date of creation or change (its stamp is its start)
  * @return string
  */
 function dolical_caldav_vcalendar($row, array $people, array $owner, array $alarms, string $report, string $visio = '', bool $slot = false): string
@@ -868,14 +873,17 @@ function dolical_caldav_vcalendar($row, array $people, array $owner, array $alar
     $vcalendar = new \Sabre\VObject\Component\VCalendar(['PRODID' => '-//Eoxia//DoliCal//FR']);
     $vevent    = $vcalendar->createComponent('VEVENT', [
         'UID'     => dolical_event_uid($event),
-        'DTSTAMP' => new DateTime('@' . (int) $db->jdate($row->tms), $utc),
+        // A slot of availabilities never tells when its hidden event changed : its stamp is its start
+        'DTSTAMP' => new DateTime('@' . ($slot ? (int) $db->jdate($row->datep) : (int) $db->jdate($row->tms)), $utc),
         'SUMMARY' => dol_html_entity_decode((string) $row->label, ENT_QUOTES | ENT_HTML5),
     ]);
     $vcalendar->add($vevent);
-    if (!empty($row->datec)) {
+    if (!$slot && !empty($row->datec)) {
         $vevent->add('CREATED', new DateTime('@' . (int) $db->jdate($row->datec), $utc));
     }
-    $vevent->add('LAST-MODIFIED', new DateTime('@' . (int) $db->jdate($row->tms), $utc));
+    if (!$slot) {
+        $vevent->add('LAST-MODIFIED', new DateTime('@' . (int) $db->jdate($row->tms), $utc));
+    }
 
     if (!empty($row->fulldayevent)) {
         // A day, in the time zone of the agenda : the phone shows it on that day wherever it is
@@ -906,8 +914,8 @@ function dolical_caldav_vcalendar($row, array $people, array $owner, array $alar
     if ($slot || in_array((string) ($row->visibility ?? ''), DOLICAL_PRIVATE_VALUES, true)) {
         $vevent->add('CLASS', 'PRIVATE');
     }
-    $vevent->add('STATUS', 'CONFIRMED');
     if (!$slot) {
+        $vevent->add('STATUS', 'CONFIRMED');
         $vevent->add('URL', dol_buildpath('/dolical/dolicalindex.php', 3) . '?event=' . ((int) $row->id));
     }
 

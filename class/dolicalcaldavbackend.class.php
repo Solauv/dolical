@@ -91,7 +91,7 @@ class DoliCalCalDavBackend extends \Sabre\CalDAV\Backend\AbstractBackend
                     '{http://apple.com/ns/ical/}calendar-order'                          => count($people) + count(dolical_caldav_calendar_teams($this->user)) + $order + 1,
                     '{' . \Sabre\CalDAV\Plugin::NS_CALENDARSERVER . '}getctag'           => $this->ctag(-$userId),
                     '{' . \Sabre\CalDAV\Plugin::NS_CALDAV . '}supported-calendar-component-set' => new \Sabre\CalDAV\Xml\Property\SupportedCalendarComponentSet(['VTODO']),
-                    '{http://sabredav.org/ns}read-only'                                  => !dolical_caldav_writable($this->user, $userId),
+                    '{http://sabredav.org/ns}read-only'                                  => !dolical_caldav_may_create($this->user, $userId, DOLICAL_TODO_TYPE),
                 ];
             }
             $calendars[] = [
@@ -321,7 +321,10 @@ class DoliCalCalDavBackend extends \Sabre\CalDAV\Backend\AbstractBackend
 
         $ownerId = abs((int) $calendarId);
         $listed  = (int) $calendarId < 0 ? dolical_caldav_reminders_listed($this->user, $ownerId) : in_array($ownerId, dolical_caldav_calendar_users($this->user), true);
-        if (!$listed || !dolical_caldav_writable($this->user, $ownerId)) {
+        // A list of reminders takes the events of the type of the reminders : planned for that type, where a share
+        // limits the agenda to some types
+        $writable = (int) $calendarId < 0 ? dolical_caldav_may_create($this->user, $ownerId, DOLICAL_TODO_TYPE) : dolical_caldav_writable($this->user, $ownerId);
+        if (!$listed || !$writable) {
             throw new \Sabre\DAV\Exception\Forbidden('This agenda is read only');
         }
         if ($ownerId === (int) $this->user->id) {
@@ -362,6 +365,32 @@ class DoliCalCalDavBackend extends \Sabre\CalDAV\Backend\AbstractBackend
         }
 
         return '';
+    }
+
+    /**
+     * Whether an identifier is the one of a busy slot of an agenda seen as availabilities, in one of the agendas of the
+     * person : a copy of the slot is no event to write, it would be given the identifier of an event he does not see
+     *
+     * @param  string $uid Identifier given by the phone
+     * @return bool
+     */
+    private function isSlotUid(string $uid): bool
+    {
+        if ($uid === '' || dolical_access_all($this->user, 'read')) {
+            return false;
+        }
+        $calendars = array_merge(dolical_caldav_calendar_users($this->user), array_map(function ($id) {
+            return 'team-' . $id;
+        }, dolical_caldav_calendar_teams($this->user)));
+        foreach ($calendars as $calendarId) {
+            foreach ($this->objects($calendarId) as $object) {
+                if (!empty($object['masked']) && preg_match('/^UID:(.*?)\r?$/m', (string) $object['calendardata'], $matches) && trim($matches[1]) === $uid) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -412,6 +441,9 @@ class DoliCalCalDavBackend extends \Sabre\CalDAV\Backend\AbstractBackend
         // type, where a share limits the agenda to some types
         if (!dolical_caldav_may_create($this->user, $agendaId, dolical_caldav_type())) {
             throw new \Sabre\DAV\Exception\Forbidden('This agenda is not planned for this type of event');
+        }
+        if ($this->isSlotUid($read['uid'])) {
+            throw new \Sabre\DAV\Exception\Forbidden('A busy slot is not copied');
         }
         // An event Dolibarr has already, under the identifier the phone gave it : moved from another agenda of the
         // phone, which removes it there next. The person of this agenda takes part in it instead of a copy, the
