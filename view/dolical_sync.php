@@ -115,12 +115,14 @@ if ($sharedLevels) {
         if ((int) $key === (int) $user->id || $level < DOLICAL_LEVEL_AVAILABILITY) {
             continue;
         }
-        // What it gives to read, then whether he may add to it and change it : the same questions the server asks
-        $text = $langs->trans($level >= DOLICAL_LEVEL_DETAIL ? 'DoliCalSyncLevelDetail' : 'DoliCalSyncLevelAvailability');
-        if (dolical_caldav_writable($user, (int) $key)) {
-            $text .= ', ' . $langs->trans('DoliCalSyncLevelEditable');
+        // What it gives to read, whether it holds for some types only, then whether he may add to it and change it : the
+        // same questions the server asks
+        $parts = [$langs->trans($level >= DOLICAL_LEVEL_DETAIL ? 'DoliCalSyncLevelDetail' : 'DoliCalSyncLevelAvailability')];
+        if (dolical_access_is_typed($user, (int) $key)) {
+            $parts[] = $langs->trans('DoliCalSyncLevelByType');
         }
-        $levelLabels[(int) $key] = dolical_access_is_typed($user, (int) $key) ? $text . ', ' . $langs->trans('DoliCalSyncLevelByType') : $text;
+        $parts[] = $langs->trans(dolical_caldav_writable($user, (int) $key) ? 'DoliCalSyncLevelEditable' : 'DoliCalSyncLevelReadOnly');
+        $levelLabels[(int) $key] = implode(', ', $parts);
     }
 }
 $shared        = array_merge(dolical_caldav_calendar_users($user), array_map('dolical_agenda_key', dolical_caldav_calendar_teams($user)));

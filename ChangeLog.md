@@ -70,17 +70,17 @@
   modules. Les vues par utilisateur et par type, les widgets, l'API, les exports ne changent pas. «
   Disponibilités » ne donne rien dans ces écrans, un événement privé d'autrui n'y apparaît jamais, et Modifier, Cloner
   et Supprimer restent aux droits de la personne. Sans partage ni suppléance, ces écrans répondent comme avant (#197).
-- Partage des agendas : les téléphones synchronisés (CalDAV) suivent les partages et les suppléances, comme le calendrier.
+- Partage des agendas : les téléphones synchronisés (CalDAV) suivent les partages et les suppléances.
   La page « Synchroniser mon téléphone » propose les agendas vus par un partage ou une suppléance, au moins en
   disponibilités, quel que soit le type (personnes et agendas d'équipe), chacun avec ce qu'il donne. Le téléphone reçoit
-  chaque événement comme le calendrier le montre : en entier en « détail », en créneau « Occupé » (`CLASS:PRIVATE`, sans
+  chaque événement selon ce que l'agenda donne pour son type : en entier en « détail », en créneau « Occupé » (`CLASS:PRIVATE`, sans
   titre, lieu, description, participants, organisateur, rappel, visio ni lien) en « disponibilités » et pour un privé
-  d'autrui, pas du tout pour un type qu'aucun partage ne donne. Un partage ou une suppléance retirés (ou sa période
+  d'autrui, pas du tout pour un type que l'agenda ne donne pas ; un événement vu en détail par un agenda et en disponibilités par un autre est « Occupé » dans le second. Le créneau n'a ni date de création ou de modification ni Last-Modified : rien ne dit quand ce qu'il cache change. Un partage ou une suppléance retirés (ou sa période
   finie) retirent les événements au passage suivant, et le CTag change avec le niveau reçu. On écrit depuis le téléphone
   seulement là où l'on planifie, par agenda et par type, avec ses propres droits Agenda : un créneau « Occupé » ne
-  s'écrit ni ne se supprime (403), un événement créé dans un agenda planifié pour d'autres types est refusé, et la
+  s'écrit, ne se supprime ni ne se copie (403), un événement créé dans un agenda planifié pour d'autres types est refusé, et la
   participante qui supprime la réunion d'un autre de son propre agenda ne fait que la refuser. Les listes de rappels des
-  collègues restent à qui lit tous les événements. Sans aucun partage ni suppléant, le serveur répond comme avant
+  collègues restent à qui lit tous les événements, et la liste d'un collègue n'est modifiable que si l'on planifie pour le type des rappels. Sans aucun partage ni suppléant, le serveur répond comme avant
   (#197).
 - Messagerie : un mail qui propose un rendez-vous affiche ses dates au-dessus de son texte, avec « libre » ou « occupé ».
   Un clic sur une date cale le rendez-vous (sujet du mail, tiers, contact et documents reconnus, rappel par défaut),

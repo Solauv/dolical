@@ -127,17 +127,17 @@ groupe ou d'un agenda d'équipe :
   (les partages déjà posés valent pour tous les types).
 - Le niveau retenu est le plus haut entre les droits Agenda et tous les partages reçus. Sans aucun partage, DoliCal
   répond comme avant.
-- **Les téléphones (CalDAV)** suivent les partages et les suppléances, avec les mêmes règles que le calendrier de DoliCal.
+- **Les téléphones (CalDAV)** suivent les partages et les suppléances. Chaque agenda donne ce que son niveau donne pour le type de l'événement : le calendrier, lui, montre un événement dès qu'une de ses colonnes le donne en détail.
   - *Les agendas proposés.* La page « Synchroniser mon téléphone » propose, en plus de ce que donne le droit Agenda « lire
     les actions des autres », les agendas vus par un partage ou une suppléance, au moins en « disponibilités », quel que
-    soit le type : personnes et agendas d'équipe, chacun avec ce qu'il donne (créneaux occupés, en détail, avec « où vous planifiez » quand on y ajoute des événements,
-    « selon le type d'événement »). Les listes de rappels des collègues restent à qui lit tous les événements : un partage
+    soit le type : personnes et agendas d'équipe, chacun avec ce qu'il donne (« Créneaux occupés » ou « Détail », « selon le type d'événement »,
+    puis « vous pouvez y ajouter et modifier des événements » ou « lecture seule »). Les listes de rappels des collègues restent à qui lit tous les événements : un partage
     donne des événements, pas des rappels.
   - *Ce que le téléphone reçoit, événement par événement.* **En détail** : l'événement entier. **En disponibilités** : un
     créneau « Occupé » marqué `CLASS:PRIVATE`, avec son identifiant (`UID`), ses dates, sa durée et « journée
     entière » ; ni titre, ni lieu, ni description, ni participants, ni organisateur, ni tiers, ni pièce jointe, ni rappel,
-    ni compte rendu, ni lien de visio, ni lien vers l'événement, ni date de création ou de modification (l'ETag du créneau ne change qu'avec ses dates, « journée entière » ou sa disponibilité). **Type non partagé** : l'événement n'est pas là, même
-    par son adresse. **Privé d'autrui** : toujours « Occupé ». Une recherche faite sur le serveur (`REPORT`) ne trouve donc
+    ni compte rendu, ni lien de visio, ni lien vers l'événement, ni date de création ou de modification (pas d'en-tête Last-Modified ; l'ETag du créneau ne change qu'avec ses dates, « journée entière » ou sa disponibilité). **Type non partagé** : l'événement n'est pas là, même
+    par son adresse. **Privé d'autrui** : toujours « Occupé ». Un événement vu en détail par un agenda et en disponibilités par un autre est « Occupé » dans le second ; un événement où l'on est soi-même reste en entier. Une recherche faite sur le serveur (`REPORT`) ne trouve donc
     jamais ce qu'un créneau cache.
   - *Retrait.* Un partage ou une suppléance qui disparaît (ou dont la période finit) retire l'agenda ou les événements au
     passage suivant. L'ETag d'un événement est l'empreinte de ce que le téléphone en reçoit : un événement qui passe de
