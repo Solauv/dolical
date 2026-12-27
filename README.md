@@ -130,13 +130,13 @@ groupe ou d'un agenda d'équipe :
 - **Les téléphones (CalDAV)** suivent les partages et les suppléances, avec les mêmes règles que le calendrier de DoliCal.
   - *Les agendas proposés.* La page « Synchroniser mon téléphone » propose, en plus de ce que donne le droit Agenda « lire
     les actions des autres », les agendas vus par un partage ou une suppléance, au moins en « disponibilités », quel que
-    soit le type : personnes et agendas d'équipe, chacun avec ce qu'il donne (créneaux occupés, en détail, modifiable,
+    soit le type : personnes et agendas d'équipe, chacun avec ce qu'il donne (créneaux occupés, en détail, avec « où vous planifiez » quand on y ajoute des événements,
     « selon le type d'événement »). Les listes de rappels des collègues restent à qui lit tous les événements : un partage
     donne des événements, pas des rappels.
   - *Ce que le téléphone reçoit, événement par événement.* **En détail** : l'événement entier. **En disponibilités** : un
     créneau « Occupé » marqué `CLASS:PRIVATE`, avec son identifiant (`UID`), ses dates, sa durée et « journée
     entière » ; ni titre, ni lieu, ni description, ni participants, ni organisateur, ni tiers, ni pièce jointe, ni rappel,
-    ni compte rendu, ni lien de visio, ni lien vers l'événement. **Type non partagé** : l'événement n'est pas là, même
+    ni compte rendu, ni lien de visio, ni lien vers l'événement, ni date de création ou de modification (l'ETag du créneau ne change qu'avec ses dates, « journée entière » ou sa disponibilité). **Type non partagé** : l'événement n'est pas là, même
     par son adresse. **Privé d'autrui** : toujours « Occupé ». Une recherche faite sur le serveur (`REPORT`) ne trouve donc
     jamais ce qu'un créneau cache.
   - *Retrait.* Un partage ou une suppléance qui disparaît (ou dont la période finit) retire l'agenda ou les événements au
@@ -147,8 +147,9 @@ groupe ou d'un agenda d'équipe :
   - *Écrire.* Seulement là où l'on planifie, par agenda et par type, avec en plus les droits Agenda de la personne sur ses
     propres événements (créer, supprimer). Dans un agenda planifié pour certains types seulement, un événement créé
     depuis le téléphone prend le type que le serveur écrit (le type par défaut de l'agenda) : il est refusé (403) si ce
-    type n'est pas planifié. Un créneau « Occupé » ne se modifie ni ne se supprime (403), un privé d'autrui non plus ;
-    un agenda en détail ou en disponibilités est en lecture seule. Supprimer depuis **son propre** agenda la réunion
+    type n'est pas planifié ; il en va de même des rappels, au type des rappels. Un créneau « Occupé » ne se modifie, ne se
+    supprime ni ne se copie (403), un privé d'autrui non plus ; sans planifier, un agenda est en lecture seule, et où
+    l'on planifie on peut y ajouter des événements, même en disponibilités. Supprimer depuis **son propre** agenda la réunion
     d'un autre, où l'on n'est que participante, ne fait que refuser sa participation, même en planifiant l'agenda de
     l'autre ; la supprimer dans l'agenda de l'autre, qu'on planifie, la supprime.
 - **Les écrans de l'agenda de Dolibarr** (en lecture seulement). Qui n'a pas le droit Agenda « lire les actions des

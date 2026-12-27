@@ -115,7 +115,11 @@ if ($sharedLevels) {
         if ((int) $key === (int) $user->id || $level < DOLICAL_LEVEL_AVAILABILITY) {
             continue;
         }
-        $text = $langs->trans($level >= DOLICAL_LEVEL_PLAN && dolical_access_can_plan($user, (int) $key) ? 'DoliCalSyncLevelPlan' : ($level >= DOLICAL_LEVEL_DETAIL ? 'DoliCalSyncLevelDetail' : 'DoliCalSyncLevelAvailability'));
+        // What it gives to read, then whether he may add to it and change it : the same questions the server asks
+        $text = $langs->trans($level >= DOLICAL_LEVEL_DETAIL ? 'DoliCalSyncLevelDetail' : 'DoliCalSyncLevelAvailability');
+        if (dolical_caldav_writable($user, (int) $key)) {
+            $text .= ', ' . $langs->trans('DoliCalSyncLevelEditable');
+        }
         $levelLabels[(int) $key] = dolical_access_is_typed($user, (int) $key) ? $text . ', ' . $langs->trans('DoliCalSyncLevelByType') : $text;
     }
 }
