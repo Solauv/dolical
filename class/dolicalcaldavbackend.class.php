@@ -368,32 +368,6 @@ class DoliCalCalDavBackend extends \Sabre\CalDAV\Backend\AbstractBackend
     }
 
     /**
-     * Whether an identifier is the one of a busy slot of an agenda seen as availabilities, in one of the agendas of the
-     * person : a copy of the slot is no event to write, it would be given the identifier of an event he does not see
-     *
-     * @param  string $uid Identifier given by the phone
-     * @return bool
-     */
-    private function isSlotUid(string $uid): bool
-    {
-        if ($uid === '' || dolical_access_all($this->user, 'read')) {
-            return false;
-        }
-        $calendars = array_merge(dolical_caldav_calendar_users($this->user), array_map(function ($id) {
-            return 'team-' . $id;
-        }, dolical_caldav_calendar_teams($this->user)));
-        foreach ($calendars as $calendarId) {
-            foreach ($this->objects($calendarId) as $object) {
-                if (!empty($object['masked']) && preg_match('/^UID:(.*?)\r?$/m', (string) $object['calendardata'], $matches) && trim($matches[1]) === $uid) {
-                    return true;
-                }
-            }
-        }
-
-        return false;
-    }
-
-    /**
      * Event created on the phone
      *
      * @param  mixed  $calendarId   Agenda
@@ -442,13 +416,15 @@ class DoliCalCalDavBackend extends \Sabre\CalDAV\Backend\AbstractBackend
         if (!dolical_caldav_may_create($this->user, $agendaId, dolical_caldav_type())) {
             throw new \Sabre\DAV\Exception\Forbidden('This agenda is not planned for this type of event');
         }
-        if ($this->isSlotUid($read['uid'])) {
-            throw new \Sabre\DAV\Exception\Forbidden('A busy slot is not copied');
-        }
         // An event Dolibarr has already, under the identifier the phone gave it : moved from another agenda of the
         // phone, which removes it there next. The person of this agenda takes part in it instead of a copy, the
         // documents, links and report stay with it
         $known = dolical_caldav_known_event($this->user, $read['uid']);
+        // The slot of an event he sees as availabilities only, sent back : not an event to write. An event he may change,
+        // moved from an agenda to another, is the one above
+        if ($known === null && dolical_caldav_slot_uid($this->user, $read['uid'])) {
+            throw new \Sabre\DAV\Exception\Forbidden('A busy slot is not copied');
+        }
         $name  = $known !== null ? dolical_caldav_uri((int) $known->id, (string) $known->ref_ext) : '';
         // The name of an event made in Dolibarr comes back with that event only : moved from another agenda as it is
         if ($reserved && $objectUri !== $name) {

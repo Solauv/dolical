@@ -494,6 +494,34 @@ function dolical_caldav_known_event(User $user, string $uid): ?ActionComm
 }
 
 /**
+ * Whether an identifier given by a phone is the one of an event the person sees only as a busy slot, and may not
+ * change : what the phone sends back is the slot, never an event to write (a copy of it would be a new event under the
+ * identifier of one he does not see)
+ *
+ * @param  User   $user Person synchronizing
+ * @param  string $uid  Identifier read by the parser
+ * @return bool
+ */
+function dolical_caldav_slot_uid(User $user, string $uid): bool
+{
+    global $db;
+
+    // With the right on the events of everyone nothing is a slot : the server answers as it did
+    $id = dolical_access_all($user, 'read') ? 0 : dolical_event_id_from_uid($uid);
+    if ($id <= 0) {
+        return false;
+    }
+    $event = new ActionComm($db);
+    if ($event->fetch($id) <= 0) {
+        return false;
+    }
+    $event->fetch_userassigned();
+    dolical_event_load_agenda($event);
+
+    return dolical_event_uid($event) === trim($uid) && !dolical_can_read_event($user, $event) && dolical_access_event_level($user, $event) >= DOLICAL_LEVEL_AVAILABILITY;
+}
+
+/**
  * A person takes part in an event a phone put in his agenda : no copy is made, the documents, links and report stay
  * with the event. Put in a team agenda, the event goes in it, its owner staying among its participants
  *
@@ -831,8 +859,8 @@ function dolical_caldav_objects(User $user, int $calendarUserId): array
             'id'           => $id,
             'event'        => $id,
             'uri'          => $uri,
-            // A slot of availabilities carries its start : the date of the change of what it hides is not for the phone
-            'lastmodified' => (int) $db->jdate(isset($busy[$id]) && !isset($hidden[$id]) ? $row->datep : $row->tms),
+            // A slot of availabilities has none : the date of the change of what it hides is not for the phone
+            'lastmodified' => isset($busy[$id]) && !isset($hidden[$id]) ? null : (int) $db->jdate($row->tms),
             'etag'         => '"' . md5($data) . '"',
             'size'         => strlen($data),
             'calendardata' => $data,

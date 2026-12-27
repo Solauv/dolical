@@ -547,14 +547,12 @@ function dolical_event_uid(ActionComm $event, bool $series = false): string
 }
 
 /**
- * Event of this Dolibarr an identifier of the calendars stands for (dolical_event_uid()) : an event, a series (its
- * next date, else its first), or an event a phone created. Null when it is not one of ours or the user may not read it
+ * Id of the event an identifier of the calendars stands for, whoever may read it : the checks are the caller's
  *
- * @param  string $uid  Identifier, as in an invitation
- * @param  User   $user Current user
- * @return ActionComm|null
+ * @param  string $uid Identifier, as in an invitation
+ * @return int         Id, 0 when it is not one of ours
  */
-function dolical_event_from_uid(string $uid, User $user): ?ActionComm
+function dolical_event_id_from_uid(string $uid): int
 {
     global $conf, $db;
 
@@ -563,7 +561,7 @@ function dolical_event_from_uid(string $uid, User $user): ?ActionComm
     $id   = 0;
     if (preg_match('/^dolical-(\d+)-(r?)([A-Za-z0-9-]+)@(.+)$/', $uid, $matches)) {
         if ((int) $matches[1] !== (int) $conf->entity || strcasecmp($matches[4], $host) !== 0) {
-            return null;
+            return 0;
         }
         if ($matches[2] === '') {
             $id = (int) $matches[3];
@@ -581,6 +579,21 @@ function dolical_event_from_uid(string $uid, User $user): ?ActionComm
         $row  = $db->getRow($sql);
         $id   = is_object($row) ? (int) $row->id : 0;
     }
+
+    return $id;
+}
+
+/**
+ * Event of this Dolibarr an identifier of the calendars stands for (dolical_event_uid()) : an event, a series (its
+ * next date, else its first), or an event a phone created. Null when it is not one of ours or the user may not read it
+ *
+ * @param  string $uid  Identifier, as in an invitation
+ * @param  User   $user Current user
+ * @return ActionComm|null
+ */
+function dolical_event_from_uid(string $uid, User $user): ?ActionComm
+{
+    $id = dolical_event_id_from_uid($uid);
 
     return $id > 0 ? dolical_load_event($id, $user) : null;
 }
