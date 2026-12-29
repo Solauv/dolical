@@ -291,10 +291,12 @@ Un agenda qui n'appartient à personne : réunions d'équipe, salons, congés de
   vue ou de personnes, et survit au rafraîchissement discret toutes les 2 minutes.
 
 Quand l'événement est dans l'agenda de quelqu'un qui n'est pas affiché, une note au-dessus du calendrier le dit, avec un
-bouton qui affiche cet agenda (comme une case cochée, le navigateur le garde) quand l'utilisateur peut l'afficher ; la
-carte s'ouvre alors après le bouton, sans lui elle s'ouvre tout de suite. Quand un filtre le masque, la note le dit.
-Dans le mois, un événement derrière « N de plus » n'est pas masqué par un filtre : le « N de plus » de son jour est
-entouré. Un événement qui n'existe pas, ou que l'utilisateur ne peut pas lire, ne donne à la page aucune date ni aucun
+bouton qui affiche cet agenda (comme une case cochée, le navigateur le garde) ; la carte s'ouvre tout de suite, au
+centre, puis se pose sur le bloc une fois l'agenda affiché. La note ne nomme que des agendas que l'utilisateur peut
+afficher ; quand l'événement n'est dans aucun d'eux, elle le dit sans nom (« aucun agenda que vous pouvez afficher »),
+et la page ne reçoit le nom de personne d'autre. Une note le dit aussi quand l'événement tombe un week-end masqué par
+le réglage, ou quand un filtre le masque. Dans le mois, un événement derrière « N de plus » n'est pas masqué par un
+filtre : le « N de plus » de son jour est entouré. Un événement qui n'existe pas, ou que l'utilisateur ne peut pas lire, ne donne à la page aucune date ni aucun
 agenda : elle se comporte comme avant (la carte essaie, « introuvable »). Ouvert depuis un mail de la messagerie
 (`inboxctx`), le calendrier garde la date du mail.
 
