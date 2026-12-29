@@ -2045,7 +2045,12 @@ function dolical_event_agenda_keys(int $eventId): array
 {
     global $db;
 
-    $keys  = [];
+    // The team agenda first : it is where the event is organized, its people only take part
+    $keys     = [];
+    $agendaId = dolical_event_agenda($eventId);
+    if ($agendaId > 0 && dolical_team_agenda_name($agendaId) !== '') {
+        $keys[] = dolical_agenda_key($agendaId);
+    }
     $resql = $db->query('SELECT fk_user_action FROM ' . MAIN_DB_PREFIX . 'actioncomm WHERE id = ' . $eventId);
     if ($resql && ($obj = $db->fetch_object($resql)) && $obj->fk_user_action > 0) {
         $keys[] = (int) $obj->fk_user_action;
@@ -2054,18 +2059,38 @@ function dolical_event_agenda_keys(int $eventId): array
     while ($resql && ($obj = $db->fetch_object($resql))) {
         $keys[] = (int) $obj->fk_element;
     }
-    $agendaId = dolical_event_agenda($eventId);
-    if ($agendaId > 0 && dolical_team_agenda_name($agendaId) !== '') {
-        $keys[] = dolical_agenda_key($agendaId);
-    }
 
     return array_values(array_unique($keys));
 }
 
 /**
+ * Whether the modules let the card of an event be shown : the hook doActions of the context dolicalevent, asked with
+ * the view 'card' as ajax/event.php asks it before it answers, and refusing by a negative answer. A positive answer
+ * (the module answers alone there) and what it returns are of no use here. Asked from a HookManager of its own : the
+ * contexts of the page that calls are left as they are
+ *
+ * @param  ActionComm       $event Event
+ * @param  HookManager|null $hooks The hooks to ask, those of the context dolicalevent when null
+ * @return bool
+ */
+function dolical_event_card_allowed(ActionComm $event, ?HookManager $hooks = null): bool
+{
+    global $db;
+
+    if ($hooks === null) {
+        $hooks = new HookManager($db);
+        $hooks->initHooks(['dolicalevent']);
+    }
+    $parameters = ['id' => (int) $event->id, 'view' => 'card'];
+    $action     = '';
+
+    return $hooks->executeHooks('doActions', $parameters, $event, $action) >= 0;
+}
+
+/**
  * Where the calendar goes to show an event (dolicalindex.php?event=) : its date, its hour and the agendas it is drawn
  * in. Nothing when the event cannot be loaded (it does not exist, or the user may not read it : the two look alike), so
- * that the page tells nothing of it. Of its agendas, only the ones the user may display are named : the name of anyone
+ * that the page tells nothing of it ; the same goes for an event a module refuses to show as a card. Of its agendas, only the ones the user may display are named : the name of anyone
  * else never reaches the page, the page only learns that the event is elsewhere too
  *
  * @param  User                $user        Current user
@@ -2073,13 +2098,15 @@ function dolical_event_agenda_keys(int $eventId): array
  * @param  array<int, string>  $displayable Agendas the user may display, by key : the people and the team agendas he sees
  * @param  bool                $card        Whether to open its card once the calendar is there
  * @param  bool                $highlight   Whether to fade the other events until the next click
+ * @param  HookManager|null    $hooks       The hooks that may refuse the card (dolical_event_card_allowed()), null for the modules'
  * @return array{id: int, start: int, hasTime: bool, agendas: array<int, array{id: int, name: string}>, elsewhere: bool, options: array{card: bool, highlight: bool}}|null
  *                                          The id of an agenda is its key in the calendar : a person, a team agenda below zero
  */
-function dolical_calendar_focus(User $user, int $id, array $displayable, bool $card = true, bool $highlight = false): ?array
+function dolical_calendar_focus(User $user, int $id, array $displayable, bool $card = true, bool $highlight = false, ?HookManager $hooks = null): ?array
 {
     $event = $id > 0 ? dolical_load_event($id, $user) : null;
-    if ($event === null || empty($event->datep)) {
+    // The same two gates as the card (ajax/event.php) : the user may read it, and no module refuses it
+    if ($event === null || empty($event->datep) || !dolical_event_card_allowed($event, $hooks)) {
         return null;
     }
 
