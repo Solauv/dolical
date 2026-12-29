@@ -107,7 +107,9 @@ window.dolical.searchlist.type = function() {
     S.close();
     return;
   }
-  S.timer = setTimeout(S.search, 300);
+  S.timer = setTimeout(function() {
+    S.search(false);
+  }, 300);
 };
 
 /**
@@ -115,7 +117,7 @@ window.dolical.searchlist.type = function() {
  *
  * @returns {void}
  */
-window.dolical.searchlist.search = function() {
+window.dolical.searchlist.search = function(whole) {
   const S      = window.dolical.searchlist;
   const U      = window.dolical.util;
   const state  = window.dolical.calendar.state;
@@ -125,14 +127,20 @@ window.dolical.searchlist.search = function() {
   if (text.length < 2) {
     return;
   }
-  S.show('<div class="dolical-searchlist__empty"><i class="fas fa-circle-notch fa-spin"></i> ' + U.esc(U.t('searchLoading')) + '</div>');
+  if (whole) {
+    // The list stays, its button tells it is running
+    $('.dolical-searchlist__wide').addClass('is-running').html('<i class="fas fa-circle-notch fa-spin"></i> ' + U.esc(U.t('searchWideRun')));
+  } else {
+    S.show('<div class="dolical-searchlist__empty"><i class="fas fa-circle-notch fa-spin"></i> ' + U.esc(U.t('searchLoading')) + '</div>');
+  }
   S.xhr = $.getJSON(U.config().urls.eventSearch, {
     search: text,
     users: state.users.join(','),
     hideauto: state.filters.hideauto ? 1 : 0,
     hiderelaunches: state.filters.hiderelaunches ? 1 : 0,
     status: state.filters.status,
-    types: state.filters.types
+    types: state.filters.types,
+    scope: whole ? 'all' : 'window'
   }).done(function(response) {
     if (!response || !response.success) {
       S.close();
@@ -140,8 +148,8 @@ window.dolical.searchlist.search = function() {
       return;
     }
     // Escape, a click elsewhere or another text came meanwhile : the answer is kept for later, not shown
-    S.found = {groups: response.groups, text: text, signature: sign, active: -1};
-    if (S.text() === text && document.activeElement === $('.dolical-filter[data-filter="search"]')[0]) {
+    S.found = {groups: response.groups, text: text, signature: sign, active: -1, whole: !!whole};
+    if (S.text() === text && $(document.activeElement).closest('.dolical-toolbar__search').length) {
       S.draw();
     } else {
       S.close();
@@ -160,6 +168,7 @@ window.dolical.searchlist.search = function() {
  * @returns {Object[]} [{group, event}]
  */
 window.dolical.searchlist.rows = function() {
+  const S      = window.dolical.searchlist;
   const groups = window.dolical.searchlist.found.groups || {};
   const rows   = [];
   ['shown', 'others'].forEach(function(name) {
@@ -167,7 +176,20 @@ window.dolical.searchlist.rows = function() {
       rows.push({group: name, event: event});
     });
   });
+  if (S.canExtend()) {
+    rows.push({group: 'wide', wide: true});
+  }
   return rows;
+};
+
+/**
+ * Whether searching all dates could give more : a group is not full and has no more in the window.
+ *
+ * @returns {Boolean}
+ */
+window.dolical.searchlist.canExtend = function() {
+  const groups = window.dolical.searchlist.found.groups || {};
+  return !!((groups.shown || {}).extend || (groups.others || {}).extend);
 };
 
 /**
@@ -211,6 +233,10 @@ window.dolical.searchlist.draw = function() {
 
   if (!index) {
     html = '<div class="dolical-searchlist__empty">' + U.esc(U.t('searchNone')) + '</div>';
+  }
+  if (S.canExtend()) {
+    html += '<button type="button" role="option" tabindex="-1" class="dolical-searchlist__wide" id="dolical-searchlist-row-' + index + '" data-row="' + index + '">'
+      + '<i class="fas fa-history"></i> ' + U.esc(U.t('searchWide')) + '</button>';
   }
   S.show(html);
 };
@@ -316,7 +342,7 @@ window.dolical.searchlist.key = function(event) {
     event.preventDefault();
     const step = event.key === 'ArrowDown' ? 1 : -1;
     S.found.active = S.found.active === -1 ? (step === 1 ? 0 : rows.length - 1) : (S.found.active + step + rows.length) % rows.length;
-    $('.dolical-searchlist__row').removeClass('is-active').attr('aria-selected', 'false');
+    $('.dolical-searchlist [data-row]').removeClass('is-active').attr('aria-selected', 'false');
     const $row = $('#dolical-searchlist-row-' + S.found.active).addClass('is-active').attr('aria-selected', 'true');
     $('.dolical-filter[data-filter="search"]').attr('aria-activedescendant', $row.attr('id'));
     if ($row.length) {
@@ -324,7 +350,7 @@ window.dolical.searchlist.key = function(event) {
     }
   } else if (event.key === 'Enter' && S.found.active !== -1) {
     event.preventDefault();
-    S.go(rows[S.found.active].event);
+    S.go(rows[S.found.active]);
   }
 };
 
@@ -338,7 +364,7 @@ window.dolical.searchlist.pick = function() {
   const rows = S.rows();
   const row  = rows[parseInt($(this).attr('data-row'), 10)];
   if (row) {
-    S.go(row.event);
+    S.go(row);
   }
 };
 
@@ -346,10 +372,16 @@ window.dolical.searchlist.pick = function() {
  * Go to an event of the list : its date in the current view, the other events faded, its card open. An event of an
  * agenda that is not shown goes through the same way : the note and its button.
  *
- * @param   {Object} event Row of the list
+ * @param   {Object} row Row of the list : an event, or the button that searches all dates
  * @returns {void}
  */
-window.dolical.searchlist.go = function(event) {
+window.dolical.searchlist.go = function(row) {
+  const event = row.event;
+  if (row.wide) {
+    // The same search over all dates, the list stays open
+    window.dolical.searchlist.search(true);
+    return;
+  }
   window.dolical.searchlist.close();
   window.dolical.calendar.gotoEvent({
     id: event.id,

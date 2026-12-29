@@ -2367,6 +2367,27 @@ button.dolical-searchlist__row.is-past {
   color: #4a5568;
   font-size: 12px;
 }
+.dolical-searchlist__wide {
+  display: block;
+  width: 100%;
+  padding: 10px 12px;
+  border: 0;
+  border-top: 1px solid #edf1f5;
+  background: #f8fafc;
+  color: #1f5f99;
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+button.dolical-searchlist__wide:hover,
+button.dolical-searchlist__wide.is-active {
+  background: #eaf2fb;
+}
+.dolical-searchlist__wide.is-running {
+  color: #718096;
+  cursor: progress;
+}
 .dolical-searchlist__more,
 .dolical-searchlist__empty {
   padding: 8px 12px;
