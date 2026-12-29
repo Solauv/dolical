@@ -560,7 +560,9 @@ function dolical_search_events(User $user, array $userIds, array $filters, int $
     $kept = [];
     foreach (['upcoming', 'past'] as $direction) {
         $offset = 0;
-        for ($pass = 0; $pass < 4 && count($kept) < $want; $pass++) {
+        $pass   = 0;
+        // Pages of SQL, a few at most : rows the rules of access leave out of a page are made up for by the next one
+        while ($pass++ < 4 && count($kept) < $want) {
             $page  = ['direction' => $direction, 'from' => $now, 'limit' => $want, 'offset' => $offset, 'exclude' => $exclude];
             $found = dolical_fetch_events($user, 0, 0, $userIds, $filters, $page);
             $kept  = array_merge($kept, array_slice($found, 0, $want - count($kept)));
