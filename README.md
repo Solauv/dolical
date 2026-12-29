@@ -322,6 +322,9 @@ d'avant, aucun script ni point d'accès de la liste n'est chargé.
 - Un clic, ou Entrée après les flèches haut et bas (Échap ferme la liste), va à l'événement comme `?event=&highlight=1`
   (`calendar.gotoEvent()`) : sa date dans la vue courante, les autres événements estompés, sa carte ouverte. Un événement
   du second groupe passe par la note et son bouton d'affichage de l'agenda.
+- La recherche de la liste commence à 2 caractères et lit 100 caractères au plus ; le champ filtre la période comme
+  toujours, quelle que soit la longueur. Un événement en cours, commencé il y a plus longtemps que le plus long
+  événement (`DOLICAL_LONGEST_EVENT_DAYS`), est rangé avec les passés.
 - Mêmes champs et mêmes règles d'accès que la recherche de la période : titre, lieu, tiers, projet ; un événement privé
   d'un autre ne correspond jamais sur ce qu'il cache ; les filtres de la colonne de gauche (événements automatiques,
   relances, état, type) s'appliquent à la liste. `dolical_search_events()` interroge `dolical_fetch_events()` par pages
@@ -561,13 +564,16 @@ l'activation).
 
 | Contexte | Pages | Hooks |
 | --- | --- | --- |
-| `dolicalcalendar` | `dolicalindex.php`, `ajax/events.php` | `addHtmlHeader`, `printFieldListFrom`, `printFieldListWhere`, `completeDolicalEvents` |
+| `dolicalcalendar` | `dolicalindex.php`, `ajax/events.php`, `ajax/eventsearch.php` | `addHtmlHeader`, `printFieldListFrom`, `printFieldListWhere`, `completeDolicalEvents` |
 | `dolicalevent` | `view/dolical_event.php`, `ajax/event.php` | `addHtmlHeader`, `doActions`, `formObjectOptions`, `addMoreActionsButtons` |
 
 - **Scripts et styles** : `addHtmlHeader` sur le calendrier et sur la page d'un événement seul.
 - **Événements lus** : `printFieldListFrom` et `printFieldListWhere` complètent la requête du calendrier comme dans
   l'agenda de Dolibarr (`llx_actioncomm as a`), la condition commençant par ` AND ` ; une jointure ne doit pas
-  multiplier les lignes. Paramètres : `start` et `end` (timestamps), `userIds`, `filters`.
+  multiplier les lignes. Paramètres : `start` et `end` (timestamps), `userIds`, `filters`. Pour la liste des résultats de
+  la recherche (`ajax/eventsearch.php`), il n'y a pas de période : `start` et `end` valent tous deux la date à partir de
+  laquelle la page est lue, et `page` donne `direction` (`upcoming` ou `past`) et `from` ; `page` est absent du
+  calendrier.
 - **Événements complétés** : `completeDolicalEvents` reçoit dans `$parameters['events']`, par référence, les événements
   indexés par leur id. `cssClass` ajoute des classes CSS à l'événement dans toutes les vues (noms simples : lettres,
   chiffres, `-` et `_`) ; les autres clés arrivent telles quelles au navigateur.
