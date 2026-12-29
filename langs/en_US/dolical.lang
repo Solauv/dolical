@@ -826,6 +826,8 @@ DoliCalGotoHidden          = This event is in the agenda of %s, which is not dis
 DoliCalGotoHiddenMany      = This event is in the agendas of %s, which are not displayed.
 DoliCalGotoShow            = Show the agenda of %s
 DoliCalGotoFilter          = This event is hidden by a filter of the calendar.
+DoliCalGotoNowhere          = This event is in no agenda you can display.
+DoliCalGotoWeekend          = This event falls on a day that is not displayed (weekends hidden).
 
 #
 # Team agendas

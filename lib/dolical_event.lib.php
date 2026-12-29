@@ -2023,6 +2023,8 @@ function dolical_calendar_config(User $user, array $calendarUsers, array $calend
             'gotoHiddenMany'       => $langs->transnoentities('DoliCalGotoHiddenMany', '%NAME%'),
             'gotoShow'             => $langs->transnoentities('DoliCalGotoShow', '%NAME%'),
             'gotoFilter'           => $langs->transnoentities('DoliCalGotoFilter'),
+            'gotoNowhere'          => $langs->transnoentities('DoliCalGotoNowhere'),
+            'gotoWeekend'          => $langs->transnoentities('DoliCalGotoWeekend'),
             'gotoClose'            => $langs->transnoentities('Close'),
             // Page of one event
             'deleted'              => $langs->transnoentities('RecordDeleted'),
@@ -2032,65 +2034,72 @@ function dolical_calendar_config(User $user, array $calendarUsers, array $calend
 }
 
 /**
- * Where the calendar goes to show an event (dolicalindex.php?event=) : its date, its hour and the agendas it is drawn
- * in. Nothing when the event cannot be loaded (it does not exist, or the user may not read it : the two look alike), so
- * that the page tells nothing of it. The agendas are the ones dolical_fetch_events() draws it in : the person who owns
- * it, the people assigned, its team agenda
+ * Agendas an event is drawn in by the calendar, as dolical_fetch_events() puts it in a column : the person who owns it
+ * as stored (an event of a team agenda comes without owner from dolical_load_event()), the people assigned, its team
+ * agenda
  *
- * @param  User $user      Current user
- * @param  int  $id        Id of the event, from the address
- * @param  bool $card      Whether to open its card once the calendar is there
- * @param  bool $highlight Whether to fade the other events until the next click
- * @return array{id: int, start: int, hasTime: bool, agendas: array<int, array{id: int, name: string}>, options: array{card: bool, highlight: bool}}|null
- *                         The id of an agenda is its key in the calendar : a person, a team agenda below zero
+ * @param  int $eventId Event
+ * @return int[]        Keys of the agendas : a person, a team agenda below zero
  */
-function dolical_calendar_focus(User $user, int $id, bool $card = true, bool $highlight = false): ?array
+function dolical_event_agenda_keys(int $eventId): array
 {
     global $db;
 
+    $keys  = [];
+    $resql = $db->query('SELECT fk_user_action FROM ' . MAIN_DB_PREFIX . 'actioncomm WHERE id = ' . $eventId);
+    if ($resql && ($obj = $db->fetch_object($resql)) && $obj->fk_user_action > 0) {
+        $keys[] = (int) $obj->fk_user_action;
+    }
+    $resql = $db->query('SELECT fk_element FROM ' . MAIN_DB_PREFIX . 'actioncomm_resources WHERE fk_actioncomm = ' . $eventId . " AND element_type = 'user' AND fk_element > 0 ORDER BY rowid");
+    while ($resql && ($obj = $db->fetch_object($resql))) {
+        $keys[] = (int) $obj->fk_element;
+    }
+    $agendaId = dolical_event_agenda($eventId);
+    if ($agendaId > 0 && dolical_team_agenda_name($agendaId) !== '') {
+        $keys[] = dolical_agenda_key($agendaId);
+    }
+
+    return array_values(array_unique($keys));
+}
+
+/**
+ * Where the calendar goes to show an event (dolicalindex.php?event=) : its date, its hour and the agendas it is drawn
+ * in. Nothing when the event cannot be loaded (it does not exist, or the user may not read it : the two look alike), so
+ * that the page tells nothing of it. Of its agendas, only the ones the user may display are named : the name of anyone
+ * else never reaches the page, the page only learns that the event is elsewhere too
+ *
+ * @param  User                $user        Current user
+ * @param  int                 $id          Id of the event, from the address
+ * @param  array<int, string>  $displayable Agendas the user may display, by key : the people and the team agendas he sees
+ * @param  bool                $card        Whether to open its card once the calendar is there
+ * @param  bool                $highlight   Whether to fade the other events until the next click
+ * @return array{id: int, start: int, hasTime: bool, agendas: array<int, array{id: int, name: string}>, elsewhere: bool, options: array{card: bool, highlight: bool}}|null
+ *                                          The id of an agenda is its key in the calendar : a person, a team agenda below zero
+ */
+function dolical_calendar_focus(User $user, int $id, array $displayable, bool $card = true, bool $highlight = false): ?array
+{
     $event = $id > 0 ? dolical_load_event($id, $user) : null;
     if ($event === null || empty($event->datep)) {
         return null;
     }
 
-    // The owner as stored (an event of a team agenda comes without one from dolical_load_event()), then the people
-    // assigned, then the team agenda
-    $people = [];
-    $resql  = $db->query('SELECT fk_user_action FROM ' . MAIN_DB_PREFIX . 'actioncomm WHERE id = ' . ((int) $event->id));
-    if ($resql && ($obj = $db->fetch_object($resql)) && $obj->fk_user_action > 0) {
-        $people[] = (int) $obj->fk_user_action;
-    }
-    $resql = $db->query('SELECT fk_element FROM ' . MAIN_DB_PREFIX . "actioncomm_resources WHERE fk_actioncomm = " . ((int) $event->id) . " AND element_type = 'user' AND fk_element > 0 ORDER BY rowid");
-    while ($resql && ($obj = $db->fetch_object($resql))) {
-        $people[] = (int) $obj->fk_element;
-    }
-    $people = array_values(array_unique($people));
-
-    $names = [];
-    if (!empty($people)) {
-        $resql = $db->query('SELECT rowid, lastname, firstname, login FROM ' . MAIN_DB_PREFIX . 'user WHERE rowid IN (' . $db->sanitize(implode(',', $people)) . ')');
-        while ($resql && ($obj = $db->fetch_object($resql))) {
-            $name = trim(dolGetFirstLastname($obj->firstname, $obj->lastname));
-            $names[(int) $obj->rowid] = $name !== '' ? $name : (string) $obj->login;
+    $agendas   = [];
+    $elsewhere = false;
+    foreach (dolical_event_agenda_keys((int) $event->id) as $key) {
+        if (isset($displayable[$key])) {
+            $agendas[] = ['id' => $key, 'name' => (string) $displayable[$key]];
+        } else {
+            $elsewhere = true;
         }
-    }
-    $agendas = [];
-    foreach ($people as $personId) {
-        if (isset($names[$personId])) {
-            $agendas[] = ['id' => $personId, 'name' => $names[$personId]];
-        }
-    }
-    $agendaId = dolical_event_agenda((int) $event->id);
-    if ($agendaId > 0 && dolical_team_agenda_name($agendaId) !== '') {
-        $agendas[] = ['id' => dolical_agenda_key($agendaId), 'name' => dolical_team_agenda_name($agendaId)];
     }
 
     return [
-        'id'      => (int) $event->id,
-        'start'   => (int) $event->datep,
-        'hasTime' => empty($event->fulldayevent),
-        'agendas' => $agendas,
-        'options' => ['card' => $card, 'highlight' => $highlight],
+        'id'        => (int) $event->id,
+        'start'     => (int) $event->datep,
+        'hasTime'   => empty($event->fulldayevent),
+        'agendas'   => $agendas,
+        'elsewhere' => $elsewhere,
+        'options'   => ['card' => $card, 'highlight' => $highlight],
     ];
 }
 
@@ -2149,7 +2158,11 @@ function dolical_print_calendar(User $user, ?array $options = null): bool
     // events) : the calendar goes to its date. Not inside the page of another module, and not from a mail : the dates
     // of the mail are the ones the calendar opens on
     if ($options === null && GETPOSTINT('event') > 0 && empty($calendarConfig['mail']['dates'])) {
-        $calendarConfig['focus'] = dolical_calendar_focus($user, GETPOSTINT('event'), GETPOST('card', 'alpha') !== '0', GETPOST('highlight', 'alpha') === '1');
+        $displayable = [];
+        foreach (array_merge($calendarUsers, $teamAgendas) as $agenda) {
+            $displayable[(int) $agenda['id']] = (string) $agenda['name'];
+        }
+        $calendarConfig['focus'] = dolical_calendar_focus($user, GETPOSTINT('event'), $displayable, GETPOST('card', 'alpha') !== '0', GETPOST('highlight', 'alpha') === '1');
     }
 
     require __DIR__ . '/../core/tpl/dolical_calendar.tpl.php';
