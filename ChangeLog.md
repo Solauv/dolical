@@ -2,6 +2,11 @@
 
 ## Non publié
 
+- Calendrier : `dolicalindex.php?event=<id>` ouvre le calendrier sur la date de l'événement (sa semaine, son jour, son
+  mois, son heure en vue), au lieu de la semaine courante ; `&card=0` ne rouvre pas sa carte, `&highlight=1` estompe les
+  autres événements jusqu'au prochain clic. Dans l'agenda d'une personne non affichée, une note propose de l'afficher ;
+  un filtre qui le masque est dit aussi. Les liens existants (invitations, copie du lien de la carte…) en profitent sans
+  changer. Pas de nouveau script : aucune réactivation.
 - Messagerie : un mail qui propose un rendez-vous affiche ses dates au-dessus de son texte, avec « libre » ou « occupé ».
   Un clic sur une date cale le rendez-vous (sujet du mail, tiers, contact et documents reconnus, rappel par défaut),
   sans formulaire et sans écrire à personne. La ligne propose ensuite « Confirmer par mail » (réponse déjà rédigée, à

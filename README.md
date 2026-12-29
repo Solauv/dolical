@@ -274,6 +274,32 @@ Un agenda qui n'appartient à personne : réunions d'équipe, salons, congés de
   comme la suppression native et sans prévenir les participants. Les participants ajoutés par une réimportation à des
   rendez-vous déjà présents ne sont pas retirés.
 
+## L'adresse du calendrier
+
+`dolicalindex.php` lit dans son adresse :
+
+- `view` (`day`, `week`, `team`, `month`, `list`) et `users` (ids des personnes affichées, la clé négative d'un agenda
+  d'équipe) : la vue et les personnes, pour cette ouverture seulement ;
+- `event=<id>` : le calendrier s'ouvre sur la période qui contient le début de l'événement, dans la vue qu'il aurait eue
+  de toute façon (celle gardée par le navigateur, sinon la vue par défaut, `view` l'emportant ; la liste sur un
+  téléphone). Les vues Jour et Semaine montrent son heure, le mois son mois, la liste les deux semaines de son jour. La
+  date n'est pas gardée par le navigateur, ni la vue ni les personnes ;
+- `card=0` : ne pas ouvrir la carte de l'événement (ouverte par défaut, accrochée à son bloc dans la grille, au centre
+  quand il n'y est pas dessiné) ;
+- `highlight=1` : estomper tous les autres événements, les siens restant normaux (tous ses blocs, il peut être dessiné
+  dans plusieurs colonnes). Cela dure jusqu'au prochain clic dans le calendrier, ou jusqu'à un changement de période, de
+  vue ou de personnes, et survit au rafraîchissement discret toutes les 2 minutes.
+
+Quand l'événement est dans l'agenda de quelqu'un qui n'est pas affiché, une note au-dessus du calendrier le dit, avec un
+bouton qui affiche cet agenda (comme une case cochée, le navigateur le garde) quand l'utilisateur peut l'afficher ; la
+carte s'ouvre alors après le bouton, sans lui elle s'ouvre tout de suite. Quand un filtre le masque, la note le dit.
+Dans le mois, un événement derrière « N de plus » n'est pas masqué par un filtre : le « N de plus » de son jour est
+entouré. Un événement qui n'existe pas, ou que l'utilisateur ne peut pas lire, ne donne à la page aucune date ni aucun
+agenda : elle se comporte comme avant (la carte essaie, « introuvable »). Ouvert depuis un mail de la messagerie
+(`inboxctx`), le calendrier garde la date du mail.
+
+`card` et `highlight` ne sont lus que par cette page, jamais par le calendrier d'une autre page (voir plus bas).
+
 ## Un événement seul, dans une fenêtre
 
 `view/dolical_event.php` montre un événement sans le calendrier : son formulaire (`action=create` avec les mêmes
