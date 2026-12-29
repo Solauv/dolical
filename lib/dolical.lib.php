@@ -198,6 +198,10 @@ function dolical_calendar_assets(): array
     foreach (['calendar', 'eventcard', 'eventform', 'import', 'agendas', 'report', 'time', 'sync', 'booking', 'util', 'single', 'shortcuts', 'intervention', 'plan'] as $module) {
         $js[] = dolical_asset('js/modules/' . $module . '.js');
     }
+    // The list of results under the search field is a setting of the module
+    if (getDolGlobalInt('DOLICAL_SEARCH_LIST') === 1) {
+        $js[] = dolical_asset('js/modules/searchlist.js');
+    }
 
     return ['js' => $js, 'css' => [dolical_asset('css/dolical.css')]];
 }

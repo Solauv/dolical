@@ -828,6 +828,14 @@ DoliCalGotoShow            = Show the agenda of %s
 DoliCalGotoFilter          = This event is hidden by a filter of the calendar.
 DoliCalGotoNowhere          = This event is in no agenda you can display.
 DoliCalGotoWeekend          = This event falls on a day that is not displayed (weekends hidden).
+DoliCalSearchList          = List of search results
+DoliCalSearchListHelp      = Under the search field of the calendar, the events that match : the ones of the agendas shown, then the ones of the other agendas you may display. A click goes to the event, fading the others and opening its card. The search still filters the period shown.
+DoliCalSearchLoading       = Searching…
+DoliCalSearchShown         = Agendas shown
+DoliCalSearchOthers        = Other agendas
+DoliCalSearchMore          = There are more : refine the search.
+DoliCalSearchNone          = No event.
+DoliCalSearchResults       = Events found
 
 #
 # Team agendas
