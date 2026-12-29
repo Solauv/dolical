@@ -306,9 +306,18 @@ function dolical_fetch_events(User $user, int $start, int $end, array $userIds, 
         // still going (neither of the two directions would show it else). The range on datep is the one of the index
         $sql .= " AND a.datep < '" . $db->idate((int) $page['from']) . "'";
         $sql .= " AND (COALESCE(a.datep2, a.datep) < '" . $db->idate((int) $page['from']) . "' OR a.datep < '" . $db->idate((int) $page['from'] - dolical_longest_event()) . "')";
+        if (!empty($page['window'])) {
+            // Over no earlier than the window : its start is within the window and the longest event before it
+            $sql .= " AND COALESCE(a.datep2, a.datep) >= '" . $db->idate((int) $page['from'] - (int) $page['window']) . "'";
+            $sql .= " AND a.datep >= '" . $db->idate((int) $page['from'] - (int) $page['window'] - dolical_longest_event()) . "'";
+        }
     } else {
         $sql .= " AND COALESCE(a.datep2, a.datep) >= '" . $db->idate((int) $page['from']) . "'";
         $sql .= " AND a.datep >= '" . $db->idate((int) $page['from'] - dolical_longest_event()) . "'";
+        if (!empty($page['window'])) {
+            // Starts before the end of the window
+            $sql .= " AND a.datep < '" . $db->idate((int) $page['from'] + (int) $page['window']) . "'";
+        }
     }
     // Owned by one of the people, or one of them assigned, or in one of the team agendas
     $sql .= ' AND ' . dolical_agendas_sql($userIds, $agendaIds);
@@ -547,6 +556,19 @@ function dolical_agendas_sql(array $userIds, array $agendaIds): string
 }
 
 /**
+ * Seconds before and after now the list of results of the search reads at first (setting DOLICAL_SEARCH_LIST_MONTHS, a
+ * year by default, 1 to 120 months), 0 for all dates at once (setting at 0)
+ *
+ * @return int
+ */
+function dolical_search_window(): int
+{
+    $months = getDolGlobalInt('DOLICAL_SEARCH_LIST_MONTHS', 12);
+
+    return $months === 0 ? 0 : (int) round(min(120, max(1, $months)) * 365.25 / 12 * 86400);
+}
+
+/**
  * The events that match a search, around now : the ones to come, the nearest first, then the ones past, the most recent
  * first, at most $limit of them. The same events, filters and access rules as the period of the calendar
  * (dolical_fetch_events() reads them), a page of the SQL at a time : the rows a hook takes out of a page are replaced by
@@ -557,9 +579,10 @@ function dolical_agendas_sql(array $userIds, array $agendaIds): string
  * @param  array<string, mixed> $filters As dolical_fetch_events(), with a 'search'
  * @param  int   $limit   Most events returned
  * @param  int[] $exclude Agendas the events must not be in (the ones already searched)
+ * @param  int   $window  Seconds before and after now the events are searched in, 0 for all dates
  * @return array{events: array<int, array<string, mixed>>, more: bool} The events as dolical_fetch_events() gives them, and whether there are others
  */
-function dolical_search_events(User $user, array $userIds, array $filters, int $limit, array $exclude = []): array
+function dolical_search_events(User $user, array $userIds, array $filters, int $limit, array $exclude = [], int $window = 0): array
 {
     $now       = dol_now();
     $want      = $limit + 1;
@@ -576,7 +599,7 @@ function dolical_search_events(User $user, array $userIds, array $filters, int $
                 $truncated = true;
                 break;
             }
-            $page  = ['direction' => $direction, 'from' => $now, 'limit' => $want, 'offset' => $offset, 'exclude' => $exclude];
+            $page  = ['direction' => $direction, 'from' => $now, 'limit' => $want, 'offset' => $offset, 'exclude' => $exclude, 'window' => $window];
             $found = dolical_fetch_events($user, 0, 0, $userIds, $filters, $page);
             foreach ($found as $event) {
                 // One event once, even when two pages give it (the list moves while it is read)
@@ -603,9 +626,11 @@ function dolical_search_events(User $user, array $userIds, array $filters, int $
  * @param  int[] $ticked  Agendas shown by the calendar : people, and team agendas by their key (negative)
  * @param  array<string, mixed> $filters As dolical_fetch_events(), with a 'search'
  * @param  int   $limit   Most events by group
+ * @param  bool  $whole   All dates ; by default the window of the setting (a year before and after now), with 'extend' telling that all dates
+ *                        could give more (a group not full and with no 'more')
  * @return array<string, array{events: array<int, array<string, mixed>>, more: bool}> 'shown' and 'others' : the rows and whether there are more
  */
-function dolical_search_results(User $user, array $ticked, array $filters, int $limit = 20): array
+function dolical_search_results(User $user, array $ticked, array $filters, int $limit = 20, bool $whole = false): array
 {
     $displayable = [];
     foreach (array_merge(array_values(dolical_get_calendar_users($user)), array_values(dolical_team_agendas($user))) as $agenda) {
@@ -616,7 +641,7 @@ function dolical_search_results(User $user, array $ticked, array $filters, int $
 
     $groups = [];
     foreach (['shown' => [$ticked, []], 'others' => [$others, $ticked]] as $name => [$keys, $exclude]) {
-        $found = empty($keys) || trim((string) ($filters['search'] ?? '')) === '' ? ['events' => [], 'more' => false] : dolical_search_events($user, $keys, $filters, $limit, $exclude);
+        $found = empty($keys) || trim((string) ($filters['search'] ?? '')) === '' ? ['events' => [], 'more' => false] : dolical_search_events($user, $keys, $filters, $limit, $exclude, $whole ? 0 : dolical_search_window());
         $rows  = [];
         foreach ($found['events'] as $event) {
             $agendas   = [];
@@ -640,7 +665,7 @@ function dolical_search_results(User $user, array $ticked, array $filters, int $
                 'elsewhere' => $elsewhere,
             ];
         }
-        $groups[$name] = ['events' => $rows, 'more' => $found['more']];
+        $groups[$name] = ['events' => $rows, 'more' => $found['more'], 'extend' => !$whole && dolical_search_window() > 0 && !empty($keys) && !$found['more'] && count($rows) < $limit];
     }
 
     return $groups;
@@ -2205,6 +2230,8 @@ function dolical_calendar_config(User $user, array $calendarUsers, array $calend
         $config['i18n']['searchShown']   = $langs->transnoentities('DoliCalSearchShown');
         $config['i18n']['searchOthers']  = $langs->transnoentities('DoliCalSearchOthers');
         $config['i18n']['searchMore']    = $langs->transnoentities('DoliCalSearchMore');
+        $config['i18n']['searchWide']    = $langs->transnoentities('DoliCalSearchWide');
+        $config['i18n']['searchWideRun'] = $langs->transnoentities('DoliCalSearchWideRun');
         $config['i18n']['searchNone']    = $langs->transnoentities('DoliCalSearchNone');
         $config['i18n']['searchResults'] = $langs->transnoentities('DoliCalSearchResults');
     }

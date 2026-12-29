@@ -830,10 +830,15 @@ DoliCalGotoNowhere          = This event is in no agenda you can display.
 DoliCalGotoWeekend          = This event falls on a day that is not displayed (weekends hidden).
 DoliCalSearchList          = List of search results
 DoliCalSearchListHelp      = Under the search field of the calendar, the events that match : the ones of the agendas shown, then the ones of the other agendas you may display. A click goes to the event, fading the others and opening its card. The search still filters the period shown.
+DoliCalSearchListMonths      = Window of the search list
+DoliCalSearchListMonthsHelp  = Months before and after today the list searches first ; a button extends the search to the whole history. 0 : all dates at once, no button (slower on a large agenda). From 1 to 120.
+DoliCalMonthsUnit            = month(s)
 DoliCalSearchLoading       = Searching…
 DoliCalSearchShown         = Agendas shown
 DoliCalSearchOthers        = Other agendas
 DoliCalSearchMore          = There are more : refine the search.
+DoliCalSearchWide          = Search the whole history
+DoliCalSearchWideRun       = Searching the whole history…
 DoliCalSearchNone          = No event.
 DoliCalSearchResults       = Events found
 

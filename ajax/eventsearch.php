@@ -84,4 +84,4 @@ $filters = [
 ];
 $ticked = array_filter(array_map('intval', explode(',', GETPOST('users', 'intcomma'))));
 
-echo json_encode(['success' => true, 'groups' => dolical_search_results($user, $ticked, $filters)]);
+echo json_encode(['success' => true, 'groups' => dolical_search_results($user, $ticked, $filters, 20, GETPOST('scope', 'aZ09') === 'all')]);
