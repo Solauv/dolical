@@ -249,16 +249,16 @@ function dolical_longest_event(): int
  * their id, to complete them (cssClass : CSS classes of the event in the calendar). What they add to a private event
  * of someone else is left out after them.
  *
- * @param  User  $user    Current user
- * @param  int   $start   Start of the period, timestamp included
- * @param  int   $end     End of the period, timestamp excluded
- * @param  int[] $userIds Agendas displayed : people, and team agendas by their key (negative)
- * @param  array $filters ['hideauto' => bool, 'hiderelaunches' => bool, 'status' => 'all'|'todo'|'done', 'types' => codes, 'socid' => int, 'projectid' => int, 'search' => string]
- * @param  array $page    A page of the events nearest to a date instead of a period (dolical_search_events()) : ['direction' =>
- *                        'upcoming' (ends at or after 'from', nearest first) or 'past' (ends before it, most recent first), 'from',
- *                        'limit', 'offset', 'exclude' => agendas the events must not be in] ; 'rows' comes back with the rows read,
- *                        before the access rules are applied to them. $start and $end are then unused
- * @return array          List of events ; 'userIds' holds the people and the keys of the team agendas of each one
+ * @param  User                 $user    Current user
+ * @param  int                  $start   Start of the period, timestamp included
+ * @param  int                  $end     End of the period, timestamp excluded
+ * @param  int[]                $userIds Agendas displayed : people, and team agendas by their key (negative)
+ * @param  array<string, mixed> $filters ['hideauto' => bool, 'hiderelaunches' => bool, 'status' => 'all'|'todo'|'done', 'types' => codes, 'socid' => int, 'projectid' => int, 'search' => string]
+ * @param  array<string, mixed> $page    A page of the events nearest to a date instead of a period (dolical_search_events()) : ['direction' =>
+ *                                       'upcoming' (ends at or after 'from', nearest first) or 'past' (ends before it, most recent first), 'from',
+ *                                       'limit', 'offset', 'exclude' => agendas the events must not be in] ; 'rows' comes back with the rows read,
+ *                                       before the access rules are applied to them. $start and $end are then unused
+ * @return array                         List of events ; 'userIds' holds the people and the keys of the team agendas of each one
  */
 function dolical_fetch_events(User $user, int $start, int $end, array $userIds, array $filters = [], array &$page = []): array
 {
@@ -501,7 +501,7 @@ function dolical_fetch_events(User $user, int $start, int $end, array $userIds, 
  * Split agenda keys into the people and the team agendas that exist, as dolical_fetch_events() reads them
  *
  * @param  int[] $keys Keys : a person (> 0), a team agenda (< 0)
- * @return array       [people ids, team agenda ids]
+ * @return array{0: int[], 1: int[]} The people ids, the team agenda ids
  */
 function dolical_split_agenda_keys(array $keys): array
 {
@@ -548,10 +548,10 @@ function dolical_agendas_sql(array $userIds, array $agendaIds): string
  *
  * @param  User  $user    Current user
  * @param  int[] $userIds Agendas searched : people, and team agendas by their key (negative)
- * @param  array $filters As dolical_fetch_events(), with a 'search'
+ * @param  array<string, mixed> $filters As dolical_fetch_events(), with a 'search'
  * @param  int   $limit   Most events returned
  * @param  int[] $exclude Agendas the events must not be in (the ones already searched)
- * @return array          ['events' => events as dolical_fetch_events() gives them, 'more' => whether there are others]
+ * @return array{events: array<int, array<string, mixed>>, more: bool} The events as dolical_fetch_events() gives them, and whether there are others
  */
 function dolical_search_events(User $user, array $userIds, array $filters, int $limit, array $exclude = []): array
 {
@@ -584,9 +584,9 @@ function dolical_search_events(User $user, array $userIds, array $filters, int $
  *
  * @param  User  $user    Current user
  * @param  int[] $ticked  Agendas shown by the calendar : people, and team agendas by their key (negative)
- * @param  array $filters As dolical_fetch_events(), with a 'search'
+ * @param  array<string, mixed> $filters As dolical_fetch_events(), with a 'search'
  * @param  int   $limit   Most events by group
- * @return array          ['shown' => ['events' => rows, 'more' => bool], 'others' => the same]
+ * @return array<string, array{events: array<int, array<string, mixed>>, more: bool}> 'shown' and 'others' : the rows and whether there are more
  */
 function dolical_search_results(User $user, array $ticked, array $filters, int $limit = 20): array
 {
