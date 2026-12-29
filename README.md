@@ -305,6 +305,30 @@ il va à l'événement.
 
 `card` et `highlight` ne sont lus que par cette page, jamais par le calendrier d'une autre page (voir plus bas).
 
+## La liste des résultats de la recherche
+
+Un réglage de la page de configuration (« Liste des résultats de la recherche », `DOLICAL_SEARCH_LIST`, désactivé par
+défaut) ajoute, sous le champ de recherche du calendrier, la liste des événements qui correspondent. Le champ continue de
+filtrer la période affichée, comme toujours ; sans le réglage, la page, sa configuration et la recherche sont ceux
+d'avant, aucun script ni point d'accès de la liste n'est chargé.
+
+- Deux groupes : les événements des agendas affichés (cochés), puis ceux des autres agendas que l'utilisateur peut
+  afficher, agendas d'équipe compris. Un événement d'un agenda affiché n'est pas répété dans le second groupe.
+- Dans chaque groupe, les événements à venir du plus proche au plus lointain, puis les passés du plus récent au plus
+  ancien, 20 au plus, avec une ligne « Il y en a d'autres : précisez la recherche ». Un événement est à venir tant qu'il
+  n'est pas fini. Chaque ligne donne la date et l'heure (ou « Toute la journée »), le titre, le tiers, et les agendas avec
+  leur couleur.
+- Un clic, ou Entrée après les flèches haut et bas (Échap ferme la liste), va à l'événement comme `?event=&highlight=1`
+  (`calendar.gotoEvent()`) : sa date dans la vue courante, les autres événements estompés, sa carte ouverte. Un événement
+  du second groupe passe par la note et son bouton d'affichage de l'agenda.
+- Mêmes champs et mêmes règles d'accès que la recherche de la période : titre, lieu, tiers, projet ; un événement privé
+  d'un autre ne correspond jamais sur ce qu'il cache ; les filtres de la colonne de gauche (événements automatiques,
+  relances, état, type) s'appliquent à la liste. `dolical_search_events()` interroge `dolical_fetch_events()` par pages
+  de SQL (tri et limite en SQL), donc toute règle d'accès ajoutée à celui-ci vaut pour la liste.
+- `ajax/eventsearch.php` ne rend, pour chaque événement, que ce que le calendrier en montre et ce dont
+  `calendar.gotoEvent()` a besoin ; les agendas que l'utilisateur ne peut pas afficher n'y sont pas nommés. Il répond 404
+  tant que le réglage est coupé.
+
 ## Un événement seul, dans une fenêtre
 
 `view/dolical_event.php` montre un événement sans le calendrier : son formulaire (`action=create` avec les mêmes
