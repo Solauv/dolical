@@ -6,6 +6,9 @@
   la liste des événements qui correspondent : ceux des agendas affichés, puis ceux des autres agendas que l'on peut
   afficher, les à venir du plus proche puis les passés du plus récent, 20 au plus par groupe. Un clic va à l'événement,
   estompe les autres et ouvre sa carte. La recherche continue de filtrer la période affichée. Pas de réactivation.
+  La liste cherche d'abord 12 mois avant et après aujourd'hui (réglage « Fenêtre de la liste de recherche », de 1 à 120
+  mois, 0 pour toutes les dates d'un coup) ; un bouton « Chercher dans tout l'historique » étend la recherche quand un
+  groupe n'est pas plein.
   Pour les modules qui se branchent sur `dolicalcalendar` (`printFieldListFrom`, `printFieldListWhere`,
   `completeDolicalEvents`), `ajax/eventsearch.php` les appelle aussi : `start` et `end` y valent la même date et le
   paramètre `page` donne la direction.

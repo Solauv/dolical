@@ -315,6 +315,15 @@ d'avant, aucun script ni point d'accès de la liste n'est chargé.
 
 - Deux groupes : les événements des agendas affichés (cochés), puis ceux des autres agendas que l'utilisateur peut
   afficher, agendas d'équipe compris. Un événement d'un agenda affiché n'est pas répété dans le second groupe.
+- La liste cherche d'abord dans une fenêtre autour d'aujourd'hui : par défaut 12 mois avant et 12 mois après (réglage
+  « Fenêtre de la liste de recherche », `DOLICAL_SEARCH_LIST_MONTHS`, de 1 à 120 mois, lu avec 12 par défaut, sans
+  réactivation). Les bornes sont des intervalles sur `datep`, qui reste indexé. Un bouton « Chercher dans tout
+  l'historique » en bas de la liste refait la même recherche sur toutes les dates ; il n'apparaît que lorsqu'il peut
+  changer quelque chose (un groupe a moins de 20 événements et pas de ligne « il y en a d'autres » dans la fenêtre),
+  se choisit aux flèches et à Entrée comme une ligne, et disparaît ensuite ; un nouveau texte repart de la fenêtre.
+  À 0, la liste cherche toutes les dates d'un coup et le bouton n'existe pas (plus lent sur un grand agenda).
+  `ajax/eventsearch.php` prend `scope` (`window` par défaut, `all` : valeur fixe). Un événement encore en cours,
+  commencé avant la fenêtre de plus que le plus long événement, n'est trouvé que par le bouton.
 - Dans chaque groupe, les événements à venir du plus proche au plus lointain, puis les passés du plus récent au plus
   ancien, 20 au plus, avec une ligne « Il y en a d'autres : précisez la recherche ». Un événement est à venir tant qu'il
   n'est pas fini. Chaque ligne donne la date et l'heure (ou « Toute la journée »), le titre, le tiers, et les agendas avec
