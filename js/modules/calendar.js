@@ -141,7 +141,12 @@ window.dolical.calendar.init = function() {
     },
     events: [],
     xhr: null,
-    scrollTop: scrollTop
+    scrollTop: scrollTop,
+    // The event the calendar went to (gotoEvent()) : waiting for its events, highlighted, and the note that tells why it
+    // is not in sight
+    pending: null,
+    focus: null,
+    note: null
   };
   C.usersById = {};
   config.users.forEach(function(person) {
@@ -152,10 +157,16 @@ window.dolical.calendar.init = function() {
   U.applyColors($('.dolical-sidebar'));
   C.fitHeight();
   C.event();
-  C.render();
-  C.load();
+  if (config.focus) {
+    // Opened on an event (dolicalindex.php?event=) : its date, its card once its events are there
+    C.gotoEvent(config.focus, config.focus.options);
+  } else {
+    C.render();
+    C.load();
+  }
 
-  if (config.openEvent > 0) {
+  // An event that cannot be found has no date : the card tries it, as it always did
+  if (config.openEvent > 0 && !config.focus) {
     window.dolical.eventcard.open(config.openEvent, null);
   }
   if (config.openCreate && config.canCreate) {
@@ -221,6 +232,10 @@ window.dolical.calendar.event = function() {
   $(document).on('click', '.dolical-minical [data-minical-day]', C.minicalPick);
   $(document).on('click', '.dolical-minical [data-minical-nav]', C.minicalNavigate);
 
+  // The highlight of an event ends at the next click in the calendar, whatever that click does (gotoEvent())
+  document.querySelector('.dolical-calendar').addEventListener('click', C.endFocus, true);
+  $(document).on('click', '.dolical-gotonote [data-goto-show]', C.showGotoAgenda);
+  $(document).on('click', '.dolical-gotonote [data-goto-close]', C.hideNote);
   $(document).on('click', '.dolical-calendar [data-goto]', C.gotoDay);
   $(document).on('click', '.dolical-calendar .dolical-event', C.clickEvent);
   // A date of the mail the calendar is opened from, above the calendar or in its grid
@@ -404,6 +419,9 @@ window.dolical.calendar.load = function(quiet) {
     }
     state.events = response.events.map(C.normalize);
     C.render();
+    if (state.pending) {
+      C.settleFocus();
+    }
     $(document).trigger('dolical:loaded');
   }).fail(function(xhr, status) {
     if (status !== 'abort') {
@@ -516,6 +534,15 @@ window.dolical.calendar.render = function() {
     C.dragKeep();
   }
 
+  // A change of period, view or people ends what went with the event the calendar went to
+  const signature = C.signature();
+  if (C.state.focus && C.state.focus.signature !== signature) {
+    C.endFocus();
+  }
+  if (C.state.note && C.state.note.signature !== signature) {
+    C.hideNote();
+  }
+
   C.renderToolbar();
   C.renderMinical();
   C.markMailDates();
@@ -541,6 +568,8 @@ window.dolical.calendar.render = function() {
     default:
       C.renderWeek($calendar);
   }
+
+  C.markFocus();
 
   // Drawn again while an event is dragged, a page turned (edgeTurn()) or its events loaded : it follows the pointer
   if (C.drag && C.drag.active) {
@@ -2105,6 +2134,250 @@ window.dolical.calendar.planMailDate = function(event) {
     params.end   = params.start + 60 * config.defaultDuration;
   }
   window.dolical.eventform.open(params);
+};
+
+/*
+ * Go to an event (dolicalindex.php?event=, and the lists that lead to an event)
+ */
+
+/**
+ * What the period shown is : the view, its first day and the people. A change of it ends the highlight of an event and
+ * its note.
+ *
+ * @returns {String}
+ */
+window.dolical.calendar.signature = function() {
+  const C = window.dolical.calendar;
+  return C.state.view + '|' + C.range().start.getTime() + '|' + C.state.users.join(',');
+};
+
+/**
+ * Bring the calendar to an event : the period that holds its start, in the view and with the people already shown, its
+ * hour in sight in the views of hours. Once the events of the period are there, its card opens, anchored on its
+ * block, and the other events fade ; when the event is in the agenda of someone who is not shown, or hidden by a
+ * filter, a note says it. The date is not kept by the browser, nor the view and the people.
+ *
+ * @param   {Object}  focus   The event : {id, start (timestamp), hasTime, agendas: [{id (user, team agenda < 0), name}]}
+ * @param   {Object}  options {card: open its card (true by default), highlight: fade the other events until the next
+ *                            click, a change of period, view or people (false by default)}
+ * @returns {void}
+ */
+window.dolical.calendar.gotoEvent = function(focus, options) {
+  const C     = window.dolical.calendar;
+  const U     = window.dolical.util;
+  const state = C.state;
+  const start = new Date(focus.start * 1000);
+
+  C.endFocus();
+  C.hideNote();
+  state.anchor       = U.startOfDay(start);
+  state.minicalMonth = null;
+  state.scrollTop    = null;
+  // Its hour in sight, as the dates of a mail : render() keeps the place of the page before, so the page is put there
+  if (focus.hasTime && (state.view === 'day' || state.view === 'week')) {
+    state.scrollTop = Math.max(0, (start.getHours() - 2) * C.HOUR_HEIGHT - 12);
+    $('.dolical-calendar .ra-tg__scroll').scrollTop(state.scrollTop);
+  }
+  state.pending = {focus: focus, options: $.extend({card: true, highlight: false}, options || {}), signature: C.signature()};
+  C.render();
+  C.load();
+};
+
+/**
+ * The events of the period the calendar went to are there : say where the event is, highlight it, open its card.
+ *
+ * @returns {void}
+ */
+window.dolical.calendar.settleFocus = function() {
+  const C       = window.dolical.calendar;
+  const U       = window.dolical.util;
+  const state   = C.state;
+  const pending = state.pending;
+
+  state.pending = null;
+  // The person went elsewhere meanwhile
+  if (!pending || pending.signature !== C.signature()) {
+    return;
+  }
+
+  const focus   = pending.focus;
+  const options = pending.options;
+  const agendas = focus.agendas || [];
+  const shown   = agendas.filter(function(agenda) {
+    return state.users.indexOf(agenda.id) !== -1;
+  });
+
+  // In the agenda of someone who is not shown : the note, and the button when the user may show that agenda. The card
+  // waits for the button ; without it, the card opens, centered
+  if (agendas.length && !shown.length) {
+    const showable = agendas.find(function(agenda) {
+      return !!C.usersById[agenda.id];
+    }) || null;
+    const names = agendas.map(function(agenda) {
+      return agenda.name;
+    }).join(', ');
+    C.showNote(U.t(agendas.length > 1 ? 'gotoHiddenMany' : 'gotoHidden').replace('%NAME%', names), showable, pending);
+    if (!showable && options.card) {
+      window.dolical.eventcard.open(focus.id, null);
+    }
+    return;
+  }
+
+  state.focus = {id: focus.id, highlight: !!options.highlight, signature: C.signature()};
+  C.markFocus();
+
+  const drawn = $('.dolical-calendar .dolical-event[data-id="' + focus.id + '"]').get(0) || null;
+  if (drawn && state.view === 'list') {
+    drawn.scrollIntoView({block: 'center'});
+  }
+  if (!drawn) {
+    C.explainHidden(focus.id);
+  }
+  if (options.card) {
+    window.dolical.eventcard.open(focus.id, drawn);
+  }
+};
+
+/**
+ * An event of a shown agenda that is not drawn : a filter may hide it. Said only when the events of the period, asked
+ * again without any filter, hold it. Behind "+N" in the month it is loaded, so it is no filter : markFocus() marks the "+N".
+ *
+ * @param   {Number} id Id of the event
+ * @returns {void}
+ */
+window.dolical.calendar.explainHidden = function(id) {
+  const C       = window.dolical.calendar;
+  const U       = window.dolical.util;
+  const state   = C.state;
+  const filters = state.filters;
+
+  if (C.findEvent(id) || !(filters.hideauto || filters.hiderelaunches || filters.status !== 'all' || filters.types || filters.search)) {
+    return;
+  }
+
+  const range     = C.range();
+  const signature = C.signature();
+  $.getJSON(U.config().urls.events, {
+    start: Math.floor(range.start.getTime() / 1000),
+    end: Math.floor(range.end.getTime() / 1000),
+    users: state.users.join(','),
+    hideauto: 0,
+    hiderelaunches: 0,
+    status: 'all',
+    types: '',
+    search: ''
+  }).done(function(response) {
+    const found = response && response.success && response.events.some(function(event) {
+      return event.id === id;
+    });
+    if (found && state.focus && state.focus.id === id && C.signature() === signature) {
+      C.showNote(U.t('gotoFilter'), null, null);
+    }
+  });
+};
+
+/**
+ * Mark the event the calendar went to : every block of it stays as it is, the others fade when it is highlighted. In the
+ * month, an event behind "+N" is not drawn : the "+N" of its days is marked.
+ *
+ * @returns {void}
+ */
+window.dolical.calendar.markFocus = function() {
+  const C         = window.dolical.calendar;
+  const U         = window.dolical.util;
+  const state     = C.state;
+  const $calendar = $('.dolical-calendar');
+
+  $calendar.removeClass('has-goto').find('.is-goto').removeClass('is-goto');
+  if (!state.focus) {
+    return;
+  }
+
+  const $mine = $calendar.find('.dolical-event[data-id="' + state.focus.id + '"]');
+  $mine.addClass('is-goto');
+  // Nothing to set apart when the event is not drawn : everything would fade
+  $calendar.toggleClass('has-goto', state.focus.highlight && $mine.length > 0);
+  if ($mine.length || state.view !== 'month') {
+    return;
+  }
+
+  const event = C.findEvent(state.focus.id);
+  if (!event) {
+    return;
+  }
+  C.range().days.forEach(function(day) {
+    if (C.onDay(event, day) && C.eventsOf(day, 0).indexOf(event) >= U.config().monthMaxEvents) {
+      $calendar.find('.ra-month__cell[data-date="' + U.dayKey(day) + '"] .ra-month__more').addClass('is-goto');
+    }
+  });
+};
+
+/**
+ * End the highlight of the event the calendar went to : at the next click in the calendar, a change of period, view or
+ * people.
+ *
+ * @returns {void}
+ */
+window.dolical.calendar.endFocus = function() {
+  const C = window.dolical.calendar;
+  if (!C.state) {
+    return;
+  }
+  C.state.focus   = null;
+  C.state.pending = null;
+  $('.dolical-calendar').removeClass('has-goto').find('.is-goto').removeClass('is-goto');
+};
+
+/**
+ * Tell above the calendar why the event is not in sight.
+ *
+ * @param   {String}      text     Message
+ * @param   {Object|null} showable Agenda the user may show : {id, name}, null for none
+ * @param   {Object|null} pending  What to do once the agenda is shown, null for nothing
+ * @returns {void}
+ */
+window.dolical.calendar.showNote = function(text, showable, pending) {
+  const C = window.dolical.calendar;
+  const U = window.dolical.util;
+  let html = '<span class="dolical-gotonote__text">' + U.esc(text) + '</span>';
+  if (showable) {
+    html += '<button type="button" class="dolical-btn dolical-btn--small dolical-btn--primary" data-goto-show="' + showable.id + '">'
+      + '<i class="far fa-eye"></i>' + U.esc(U.t('gotoShow').replace('%NAME%', showable.name)) + '</button>';
+  }
+  html += '<button type="button" class="dolical-gotonote__close" data-goto-close aria-label="' + U.esc(U.t('gotoClose')) + '">&times;</button>';
+
+  $('.dolical-gotonote').html(html).prop('hidden', false);
+  C.state.note = {signature: C.signature(), pending: pending};
+};
+
+/**
+ * Remove the note above the calendar.
+ *
+ * @returns {void}
+ */
+window.dolical.calendar.hideNote = function() {
+  $('.dolical-gotonote').prop('hidden', true).empty();
+  window.dolical.calendar.state.note = null;
+};
+
+/**
+ * The button of the note : show the agenda like a tick in the list of people (kept by the browser), then go on with the
+ * event as it was asked : highlighted, its card open.
+ *
+ * @returns {void}
+ */
+window.dolical.calendar.showGotoAgenda = function() {
+  const C       = window.dolical.calendar;
+  const state   = C.state;
+  const id      = parseInt($(this).attr('data-goto-show'), 10);
+  const pending = state.note ? state.note.pending : null;
+
+  C.hideNote();
+  if (!pending) {
+    return;
+  }
+  C.setUsers(state.users.concat([id]));
+  state.pending = {focus: pending.focus, options: pending.options, signature: C.signature()};
 };
 
 /*

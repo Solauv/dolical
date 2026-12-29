@@ -221,6 +221,8 @@
                 <?php endif; ?>
             </div>
         <?php endif; ?>
+        <?php // The calendar went to an event that is not in sight : what hides it (calendar.gotoEvent()) ?>
+        <div class="dolical-gotonote" role="status" hidden></div>
         <div class="dolical-calendar"></div>
         <div class="dolical-loader"><i class="fas fa-circle-notch fa-spin"></i></div>
     </section>

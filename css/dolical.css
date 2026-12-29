@@ -2224,6 +2224,45 @@ button.ra-dayhead {
 }
 
 /*
+ * The calendar went to an event (calendar.gotoEvent()) : the note when the event is not in sight, the other events faded
+ * while it is highlighted, the "+N" of the day when the event is behind it
+ */
+.dolical-gotonote {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-bottom: 1px solid #f1e3b8;
+  background: #fffaf0;
+  color: #744210;
+  font-size: 12.5px;
+}
+.dolical-gotonote[hidden] {
+  display: none;
+}
+.dolical-gotonote__text {
+  flex: 1 1 auto;
+}
+.dolical-gotonote__close {
+  padding: 2px 8px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+.dolical-calendar.has-goto .dolical-event:not(.is-goto) {
+  opacity: 0.25;
+}
+button.ra-month__more.is-goto {
+  background: #fffaf0;
+  box-shadow: 0 0 0 2px #dd8b2a;
+}
+
+/*
  * Dates of the mail the calendar is opened from (dolical_print_calendar(), calendar.mailDatesHtml()) : a band above
  * the calendar, and each date in the grid, behind the events so that a slot already taken shows over it
  */
