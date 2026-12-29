@@ -283,8 +283,9 @@ Un agenda qui n'appartient à personne : réunions d'équipe, salons, congés de
   changement de vue, de filtre ou de personnes, pas à l'ouverture) ;
 - `event=<id>` : le calendrier s'ouvre sur la période qui contient le début de l'événement, dans la vue qu'il aurait eue
   de toute façon (celle gardée par le navigateur, sinon la vue par défaut ; sur un téléphone la Semaine et l'Équipe
-  deviennent la liste ; `view` l'emporte sur tout cela, téléphone compris). Les vues Jour et Semaine montrent son heure, le mois son mois, la liste les deux semaines de son jour. La
-  date n'est pas gardée par le navigateur, et l'ouverture ne change ni la vue ni les personnes qu'il retient ;
+  deviennent la liste ; `view` l'emporte sur tout cela, téléphone compris). Les vues Jour et Semaine montrent son heure,
+  le mois son mois, la liste les deux semaines de son jour. La date n'est pas gardée par le navigateur, et l'ouverture
+  ne change ni la vue ni les personnes qu'il retient ;
 - `card=0` : ne pas ouvrir la carte de l'événement (ouverte par défaut, accrochée à son bloc dans la grille, au centre
   quand il n'y est pas dessiné) ;
 - `highlight=1` : estomper tous les autres événements, les siens restant normaux (tous ses blocs, il peut être dessiné
@@ -295,13 +296,13 @@ Quand l'événement est dans l'agenda de quelqu'un qui n'est pas affiché, une n
 bouton qui affiche cet agenda (comme une case cochée, le navigateur le garde) ; la carte s'ouvre tout de suite, au
 centre, puis se pose sur le bloc une fois l'agenda affiché. La note ne nomme que des agendas que l'utilisateur peut
 afficher ; quand l'événement n'est dans aucun d'eux, elle le dit sans nom (« aucun agenda que vous pouvez afficher »),
-et la page ne reçoit le nom de personne d'autre. Une note le dit aussi quand l'événement tombe un week-end masqué par
-le réglage, ou quand un filtre le masque. Dans le mois, un événement derrière « N de plus » n'est pas masqué par un
-filtre : le « N de plus » de son jour est entouré. Un événement qui n'existe pas, que l'utilisateur ne peut pas lire, ou dont un module refuse la carte (le crochet
-`doActions` du contexte `dolicalevent`, interrogé avec la vue `card` comme le fait `ajax/event.php`), ne donne à la page
-aucune date ni aucun agenda : elle se comporte comme avant (la carte essaie, « introuvable »). Ouvert depuis un mail de
-la messagerie (`inboxctx`) dont le mail contient des dates, le calendrier garde la date du mail ; sans date dans le mail,
-il va à l'événement.
+et la page ne reçoit le nom de personne d'autre. Une note le dit aussi quand l'événement tombe un week-end masqué par le
+réglage, ou quand un filtre le masque. Dans le mois, un événement derrière « N de plus » n'est pas masqué par un filtre
+: le « N de plus » de son jour est entouré. Un événement qui n'existe pas, que l'utilisateur ne peut pas lire, ou dont
+un module refuse la carte (le crochet `doActions` du contexte `dolicalevent`, interrogé avec la vue `card` comme le fait
+`ajax/event.php`), ne donne à la page aucune date ni aucun agenda : elle se comporte comme avant (la carte essaie, «
+introuvable »). Ouvert depuis un mail de la messagerie (`inboxctx`) dont le mail contient des dates, le calendrier garde
+la date du mail ; sans date dans le mail, il va à l'événement.
 
 `card` et `highlight` ne sont lus que par cette page, jamais par le calendrier d'une autre page (voir plus bas).
 
