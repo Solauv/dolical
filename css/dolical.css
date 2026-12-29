@@ -1956,7 +1956,7 @@ h2.dolical-toolbar__period {
   flex: 1 1 140px;
   max-width: 210px;
 }
-.dolical-toolbar__search i {
+.dolical-toolbar__search > i {
   position: absolute;
   top: 50%;
   left: 10px;
@@ -2260,6 +2260,119 @@ button.ra-dayhead {
 button.ra-month__more.is-goto {
   background: #fffaf0;
   box-shadow: 0 0 0 2px #dd8b2a;
+}
+
+/*
+ * List of the events that match the search field (js/modules/searchlist.js), under the field
+ */
+.dolical-searchlist {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 40;
+  width: min(560px, calc(100vw - 24px));
+  max-height: min(70vh, 560px);
+  overflow-y: auto;
+  border: 1px solid #d5dde5;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 10px 28px rgba(15, 35, 52, 0.18);
+  font-size: 13px;
+}
+.dolical-searchlist[hidden] {
+  display: none;
+}
+/* A phone : the width of the field, under it */
+@media (max-width: 768px) {
+  .dolical-searchlist {
+    right: 0;
+    left: 0;
+    width: auto;
+  }
+}
+.dolical-searchlist__group {
+  position: sticky;
+  top: 0;
+  padding: 6px 12px;
+  background: #f7fbfd;
+  color: #718096;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+button.dolical-searchlist__row {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 12px;
+  width: 100%;
+  margin: 0;
+  padding: 8px 12px;
+  border: 0;
+  border-top: 1px solid #eef2f6;
+  border-radius: 0;
+  background: #fff;
+  box-shadow: none;
+  color: #2d3748;
+  font-family: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+button.dolical-searchlist__row:hover,
+button.dolical-searchlist__row.is-active {
+  background: #eaf4f9;
+}
+button.dolical-searchlist__row.is-past {
+  color: #718096;
+}
+.dolical-searchlist__when {
+  grid-row: 1 / span 3;
+  min-width: 96px;
+  max-width: 120px;
+  color: #4a5568;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.dolical-searchlist__label {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dolical-searchlist__label i {
+  margin-right: 6px;
+  color: #63acc9;
+}
+.dolical-searchlist__sub {
+  overflow: hidden;
+  color: #718096;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dolical-searchlist__agendas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+}
+.dolical-searchlist__agenda .ra-dot {
+  display: inline-block;
+  flex: none;
+}
+.dolical-searchlist__agenda {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #4a5568;
+  font-size: 12px;
+}
+.dolical-searchlist__more,
+.dolical-searchlist__empty {
+  padding: 8px 12px;
+  border-top: 1px solid #eef2f6;
+  color: #718096;
+  font-size: 12.5px;
 }
 
 /*
