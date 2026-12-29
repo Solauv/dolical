@@ -15,8 +15,6 @@
  */
 
 /**
-
-/**
  * \file    js/modules/searchlist.js
  * \ingroup dolical
  * \brief   List of the events that match the search field of the calendar (setting DOLICAL_SEARCH_LIST), under the
@@ -33,7 +31,7 @@ window.dolical.searchlist = {};
  *
  * @type {Object}
  */
-window.dolical.searchlist.found = {groups: null, text: '', active: -1};
+window.dolical.searchlist.found = {groups: null, text: '', signature: '', active: -1};
 
 /**
  * Init : only on the page of the calendar, and when the setting is on.
@@ -59,6 +57,12 @@ window.dolical.searchlist.event = function() {
   $(document).on('input', filter, S.type);
   $(document).on('keydown', filter, S.key);
   $(document).on('focus', filter, S.reopen);
+  // The focus goes to something outside the field and its list : the list closes
+  $(document).on('focusout', '.dolical-toolbar__search', function(event) {
+    if (event.relatedTarget && !$(event.relatedTarget).closest('.dolical-toolbar__search').length) {
+      S.close();
+    }
+  });
   $(document).on('click', '.dolical-searchlist [data-row]', S.pick);
   // A click elsewhere closes the list, a click in the field does not
   $(document).on('mousedown', function(event) {
@@ -66,6 +70,16 @@ window.dolical.searchlist.event = function() {
       S.close();
     }
   });
+};
+
+/**
+ * What the list depends on besides the text : the agendas shown and the filters of the side bar.
+ *
+ * @returns {String}
+ */
+window.dolical.searchlist.signature = function() {
+  const state = window.dolical.calendar.state;
+  return JSON.stringify([state.users, state.filters.hideauto ? 1 : 0, state.filters.hiderelaunches ? 1 : 0, state.filters.status, state.filters.types]);
 };
 
 /**
@@ -88,8 +102,8 @@ window.dolical.searchlist.type = function() {
   if (S.xhr) {
     S.xhr.abort();
   }
-  if (S.text() === '') {
-    S.found = {groups: null, text: '', active: -1};
+  if (S.text().length < 2) {
+    S.found = {groups: null, text: '', signature: '', active: -1};
     S.close();
     return;
   }
@@ -106,8 +120,9 @@ window.dolical.searchlist.search = function() {
   const U      = window.dolical.util;
   const state  = window.dolical.calendar.state;
   const text   = S.text();
+  const sign   = S.signature();
 
-  if (text === '') {
+  if (text.length < 2) {
     return;
   }
   S.show('<div class="dolical-searchlist__empty"><i class="fas fa-circle-notch fa-spin"></i> ' + U.esc(U.t('searchLoading')) + '</div>');
@@ -124,8 +139,13 @@ window.dolical.searchlist.search = function() {
       U.toast(U.t('loadError'), 'error');
       return;
     }
-    S.found = {groups: response.groups, text: text, active: -1};
-    S.draw();
+    // Escape, a click elsewhere or another text came meanwhile : the answer is kept for later, not shown
+    S.found = {groups: response.groups, text: text, signature: sign, active: -1};
+    if (S.text() === text && document.activeElement === $('.dolical-filter[data-filter="search"]')[0]) {
+      S.draw();
+    } else {
+      S.close();
+    }
   }).fail(function(xhr, status) {
     if (status !== 'abort') {
       S.close();
@@ -160,7 +180,6 @@ window.dolical.searchlist.draw = function() {
   const U      = window.dolical.util;
   const C      = window.dolical.calendar;
   const groups = S.found.groups || {};
-  const now    = Date.now();
   let index    = 0;
   let html     = '';
 
@@ -177,7 +196,7 @@ window.dolical.searchlist.draw = function() {
         const person = C.usersById[agenda.id];
         return '<span class="dolical-searchlist__agenda"><span class="ra-dot" style="--ra-color:' + (person ? person.color : '#94a3b8') + '"></span>' + U.esc(agenda.name) + '</span>';
       }).join('');
-      html += '<button type="button" role="option" class="dolical-searchlist__row' + (event.end * 1000 < now ? ' is-past' : '') + '" id="dolical-searchlist-row-' + index + '" data-row="' + index + '">'
+      html += '<button type="button" role="option" class="dolical-searchlist__row' + (event.past ? ' is-past' : '') + '" tabindex="-1" id="dolical-searchlist-row-' + index + '" data-row="' + index + '">'
         + '<span class="dolical-searchlist__when">' + U.esc(when) + '</span>'
         + '<span class="dolical-searchlist__label"><i class="' + U.esc(event.typeIcon) + '"></i>' + U.esc(event.label || U.t('untitled')) + '</span>'
         + (event.socName ? '<span class="dolical-searchlist__sub">' + U.esc(event.socName) + '</span>' : '')
@@ -205,6 +224,38 @@ window.dolical.searchlist.draw = function() {
 window.dolical.searchlist.show = function(html) {
   $('.dolical-searchlist').html(html).prop('hidden', false).attr('aria-label', window.dolical.util.t('searchRelated'));
   $('.dolical-filter[data-filter="search"]').attr('aria-expanded', 'true');
+  window.dolical.searchlist.fit();
+};
+
+/**
+ * Keep the list inside the calendar and the screen : anchored to the right of the field, pushed back to the right when
+ * the field is too far to the left for its width (the toolbar wrapped), and no taller than what is left under it.
+ *
+ * @returns {void}
+ */
+window.dolical.searchlist.fit = function() {
+  const box = $('.dolical-searchlist')[0];
+  const main = document.querySelector('.dolical-main');
+  if (!box || !main) {
+    return;
+  }
+  box.style.left = '';
+  box.style.right = '';
+  box.style.maxHeight = '';
+  const room = main.getBoundingClientRect();
+  const field = box.offsetParent.getBoundingClientRect();
+  const margin = 8;
+  const at = box.getBoundingClientRect();
+  if (at.left < room.left + margin) {
+    // From the left edge of the calendar, without going past its right edge
+    box.style.right = 'auto';
+    box.style.left = (room.left + margin - field.left) + 'px';
+    box.style.width = Math.min(at.width, room.width - 2 * margin) + 'px';
+  } else {
+    box.style.width = '';
+  }
+  const bottom = Math.min(room.bottom, window.innerHeight) - margin;
+  box.style.maxHeight = Math.max(120, bottom - box.getBoundingClientRect().top) + 'px';
 };
 
 /**
@@ -213,6 +264,12 @@ window.dolical.searchlist.show = function(html) {
  * @returns {void}
  */
 window.dolical.searchlist.close = function() {
+  const S = window.dolical.searchlist;
+  // What is still on its way (a search waiting for the typing to pause, an answer) is not wanted any more
+  clearTimeout(S.timer);
+  if (S.xhr) {
+    S.xhr.abort();
+  }
   $('.dolical-searchlist').prop('hidden', true);
   $('.dolical-filter[data-filter="search"]').attr('aria-expanded', 'false').removeAttr('aria-activedescendant');
   window.dolical.searchlist.found.active = -1;
@@ -225,7 +282,7 @@ window.dolical.searchlist.close = function() {
  */
 window.dolical.searchlist.reopen = function() {
   const S = window.dolical.searchlist;
-  if (S.found.groups && S.found.text === S.text()) {
+  if (S.found.groups && S.found.text === S.text() && S.found.signature === S.signature()) {
     S.draw();
   }
 };
@@ -245,6 +302,11 @@ window.dolical.searchlist.key = function(event) {
     // A field of type search empties itself on Escape : only the list closes
     event.preventDefault();
     S.close();
+    return;
+  }
+  if (!open && event.key === 'ArrowDown') {
+    event.preventDefault();
+    S.reopen();
     return;
   }
   if (!open || !rows.length) {
