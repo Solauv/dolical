@@ -58,8 +58,14 @@ if (!getDolGlobalInt('DOLICAL_SEARCH_LIST')) {
     exit;
 }
 
-$search = trim(GETPOST('search', 'alphanohtml'));
-if ($search === '') {
+// Nothing is written to the session from here : release its lock, else the loading of the period (events.php) of the same
+// person waits behind the list, and so do the requests that were aborted by the browser and still run
+session_write_close();
+
+// The list answers from 2 characters (a single letter matches almost everything) and reads at most 100 ; the filter of the
+// period keeps its own behaviour
+$search = dol_substr(trim(GETPOST('search', 'alphanohtml')), 0, 100);
+if (dol_strlen($search) < 2) {
     echo json_encode(['success' => true, 'groups' => ['shown' => ['events' => [], 'more' => false], 'others' => ['events' => [], 'more' => false]]]);
     exit;
 }
