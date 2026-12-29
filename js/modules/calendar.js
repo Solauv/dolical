@@ -2207,17 +2207,22 @@ window.dolical.calendar.settleFocus = function() {
     return state.users.indexOf(agenda.id) !== -1;
   });
 
-  // In the agenda of someone who is not shown : the note, and the button when the user may show that agenda. The card
-  // waits for the button ; without it, the card opens, centered
-  if (agendas.length && !shown.length) {
+  // In no agenda that is shown : the note, with the button when an agenda the user may show holds it, or the plain
+  // word that no agenda he may show does. The card opens right away, centered, as it always did ; the button brings it
+  // onto the block
+  if (!shown.length) {
     const showable = agendas.find(function(agenda) {
       return !!C.usersById[agenda.id];
     }) || null;
-    const names = agendas.map(function(agenda) {
-      return agenda.name;
-    }).join(', ');
-    C.showNote(U.t(agendas.length > 1 ? 'gotoHiddenMany' : 'gotoHidden').replace('%NAME%', names), showable, pending);
-    if (!showable && options.card) {
+    if (!agendas.length) {
+      C.showNote(U.t('gotoNowhere'), null, null);
+    } else {
+      const names = agendas.map(function(agenda) {
+        return agenda.name;
+      }).join(', ');
+      C.showNote(U.t(agendas.length > 1 ? 'gotoHiddenMany' : 'gotoHidden').replace('%NAME%', names), showable, pending);
+    }
+    if (options.card) {
       window.dolical.eventcard.open(focus.id, null);
     }
     return;
@@ -2231,7 +2236,7 @@ window.dolical.calendar.settleFocus = function() {
     drawn.scrollIntoView({block: 'center'});
   }
   if (!drawn) {
-    C.explainHidden(focus.id);
+    C.explainHidden(focus.id, focus);
   }
   if (options.card) {
     window.dolical.eventcard.open(focus.id, drawn);
@@ -2242,14 +2247,22 @@ window.dolical.calendar.settleFocus = function() {
  * An event of a shown agenda that is not drawn : a filter may hide it. Said only when the events of the period, asked
  * again without any filter, hold it. Behind "+N" in the month it is loaded, so it is no filter : markFocus() marks the "+N".
  *
- * @param   {Number} id Id of the event
+ * @param   {Number} id    Id of the event
+ * @param   {Object} focus The event, as gotoEvent() got it
  * @returns {void}
  */
-window.dolical.calendar.explainHidden = function(id) {
+window.dolical.calendar.explainHidden = function(id, focus) {
   const C       = window.dolical.calendar;
   const U       = window.dolical.util;
   const state   = C.state;
   const filters = state.filters;
+  const weekday = new Date(focus.start * 1000).getDay();
+
+  // A Saturday or a Sunday of a view that hides the weekends (the setting of the module)
+  if (!U.config().showWeekends && ['week', 'team', 'month'].indexOf(state.view) !== -1 && (weekday === 0 || weekday === 6)) {
+    C.showNote(U.t('gotoWeekend'), null, null);
+    return;
+  }
 
   if (C.findEvent(id) || !(filters.hideauto || filters.hiderelaunches || filters.status !== 'all' || filters.types || filters.search)) {
     return;
