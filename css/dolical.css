@@ -2254,7 +2254,7 @@ button.ra-dayhead {
   line-height: 1;
   cursor: pointer;
 }
-.dolical-calendar.has-goto .dolical-event:not(.is-goto) {
+.dolical-calendar.has-goto .dolical-event:not(.is-goto):not(.is-dragging) {
   opacity: 0.25;
 }
 button.ra-month__more.is-goto {

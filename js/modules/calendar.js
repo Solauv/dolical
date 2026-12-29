@@ -414,6 +414,7 @@ window.dolical.calendar.load = function(quiet) {
     search: state.filters.search
   }).done(function(response) {
     if (!response || !response.success) {
+      C.dropPending();
       U.toast(U.t('loadError'), 'error');
       return;
     }
@@ -425,6 +426,7 @@ window.dolical.calendar.load = function(quiet) {
     $(document).trigger('dolical:loaded');
   }).fail(function(xhr, status) {
     if (status !== 'abort') {
+      C.dropPending();
       U.toast(U.t('loadError'), 'error');
     }
   }).always(function() {
@@ -2215,12 +2217,12 @@ window.dolical.calendar.settleFocus = function() {
       return !!C.usersById[agenda.id];
     }) || null;
     if (!agendas.length) {
-      C.showNote(U.t('gotoNowhere'), null, null);
+      C.showNote(U.t('gotoNowhere'), null, null, focus.id);
     } else {
       const names = agendas.map(function(agenda) {
         return agenda.name;
       }).join(', ');
-      C.showNote(U.t(agendas.length > 1 ? 'gotoHiddenMany' : 'gotoHidden').replace('%NAME%', names), showable, pending);
+      C.showNote(U.t(agendas.length > 1 ? 'gotoHiddenMany' : 'gotoHidden').replace('%NAME%', names), showable, pending, focus.id);
     }
     if (options.card) {
       window.dolical.eventcard.open(focus.id, null);
@@ -2244,6 +2246,20 @@ window.dolical.calendar.settleFocus = function() {
 };
 
 /**
+ * The events of the period could not be loaded : the event the calendar went to is not waited for any more, which a later
+ * refresh would otherwise settle by itself. Its card still opens, centered, as it did before, and says its own error.
+ *
+ * @returns {void}
+ */
+window.dolical.calendar.dropPending = function() {
+  const pending = window.dolical.calendar.state.pending;
+  window.dolical.calendar.state.pending = null;
+  if (pending && pending.options.card) {
+    window.dolical.eventcard.open(pending.focus.id, null);
+  }
+};
+
+/**
  * An event of a shown agenda that is not drawn : a filter may hide it. Said only when the events of the period, asked
  * again without any filter, hold it. Behind "+N" in the month it is loaded, so it is no filter : markFocus() marks the "+N".
  *
@@ -2260,7 +2276,7 @@ window.dolical.calendar.explainHidden = function(id, focus) {
 
   // A Saturday or a Sunday of a view that hides the weekends (the setting of the module)
   if (!U.config().showWeekends && ['week', 'team', 'month'].indexOf(state.view) !== -1 && (weekday === 0 || weekday === 6)) {
-    C.showNote(U.t('gotoWeekend'), null, null);
+    C.showNote(U.t('gotoWeekend'), null, null, focus.id);
     return;
   }
 
@@ -2284,7 +2300,7 @@ window.dolical.calendar.explainHidden = function(id, focus) {
       return event.id === id;
     });
     if (found && state.focus && state.focus.id === id && C.signature() === signature) {
-      C.showNote(U.t('gotoFilter'), null, null);
+      C.showNote(U.t('gotoFilter'), null, null, id);
     }
   });
 };
@@ -2302,6 +2318,10 @@ window.dolical.calendar.markFocus = function() {
   const $calendar = $('.dolical-calendar');
 
   $calendar.removeClass('has-goto').find('.is-goto').removeClass('is-goto');
+  // The note that says why the event is not in sight goes once it is (a filter taken off, an agenda ticked by hand)
+  if (state.note && state.note.eventId && $calendar.find('.dolical-event[data-id="' + state.note.eventId + '"]').length) {
+    C.hideNote();
+  }
   if (!state.focus) {
     return;
   }
@@ -2347,9 +2367,10 @@ window.dolical.calendar.endFocus = function() {
  * @param   {String}      text     Message
  * @param   {Object|null} showable Agenda the user may show : {id, name}, null for none
  * @param   {Object|null} pending  What to do once the agenda is shown, null for nothing
+ * @param   {Number}      eventId  The event the note is about : the note goes once it is drawn
  * @returns {void}
  */
-window.dolical.calendar.showNote = function(text, showable, pending) {
+window.dolical.calendar.showNote = function(text, showable, pending, eventId) {
   const C = window.dolical.calendar;
   const U = window.dolical.util;
   let html = '<span class="dolical-gotonote__text">' + U.esc(text) + '</span>';
@@ -2360,7 +2381,7 @@ window.dolical.calendar.showNote = function(text, showable, pending) {
   html += '<button type="button" class="dolical-gotonote__close" data-goto-close aria-label="' + U.esc(U.t('gotoClose')) + '">&times;</button>';
 
   $('.dolical-gotonote').html(html).prop('hidden', false);
-  C.state.note = {signature: C.signature(), pending: pending};
+  C.state.note = {signature: C.signature(), pending: pending, eventId: eventId};
 };
 
 /**
