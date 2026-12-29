@@ -820,6 +820,14 @@ DoliCalMenuNewHere         = New event here
 DoliCalMenuShowDay         = Show this day
 
 #
+# Go to an event (dolicalindex.php?event=)
+#
+DoliCalGotoHidden          = This event is in the agenda of %s, which is not displayed.
+DoliCalGotoHiddenMany      = This event is in the agendas of %s, which are not displayed.
+DoliCalGotoShow            = Show the agenda of %s
+DoliCalGotoFilter          = This event is hidden by a filter of the calendar.
+
+#
 # Team agendas
 #
 DoliCalTeamAgendas              = Team agendas
