@@ -254,9 +254,13 @@ function dolical_longest_event(): int
  * @param  int   $end     End of the period, timestamp excluded
  * @param  int[] $userIds Agendas displayed : people, and team agendas by their key (negative)
  * @param  array $filters ['hideauto' => bool, 'hiderelaunches' => bool, 'status' => 'all'|'todo'|'done', 'types' => codes, 'socid' => int, 'projectid' => int, 'search' => string]
+ * @param  array $page    A page of the events nearest to a date instead of a period (dolical_search_events()) : ['direction' =>
+ *                        'upcoming' (ends at or after 'from', nearest first) or 'past' (ends before it, most recent first), 'from',
+ *                        'limit', 'offset', 'exclude' => agendas the events must not be in] ; 'rows' comes back with the rows read,
+ *                        before the access rules are applied to them. $start and $end are then unused
  * @return array          List of events ; 'userIds' holds the people and the keys of the team agendas of each one
  */
-function dolical_fetch_events(User $user, int $start, int $end, array $userIds, array $filters = []): array
+function dolical_fetch_events(User $user, int $start, int $end, array $userIds, array $filters = [], array &$page = []): array
 {
     global $db, $hookmanager;
 
@@ -268,11 +272,13 @@ function dolical_fetch_events(User $user, int $start, int $end, array $userIds, 
         return $key > 0;
     }));
     $agendaIds = array_values(array_intersect(array_map('dolical_agenda_from_key', array_diff($keys, $userIds)), array_keys(dolical_team_agenda_rows())));
-    if ((empty($userIds) && empty($agendaIds)) || $end <= $start) {
+    if ((empty($userIds) && empty($agendaIds)) || (empty($page) && $end <= $start)) {
         return [];
     }
-    $userList       = implode(',', $userIds);
     $hookParameters = ['start' => $start, 'end' => $end, 'userIds' => $userIds, 'agendaIds' => $agendaIds, 'filters' => $filters];
+    if (!empty($page)) {
+        $hookParameters['start'] = $hookParameters['end'] = (int) $page['from'];
+    }
 
     $sql  = 'SELECT a.id, a.label, a.datep, a.datep2, a.fulldayevent, a.percent, a.location, a.code, a.transparency,';
     $sql .= ' a.fk_user_action, a.fk_user_author, a.fk_soc, a.fk_project, a.recurid, a.visibility,';
@@ -286,21 +292,25 @@ function dolical_fetch_events(User $user, int $start, int $end, array $userIds, 
     $hookmanager->executeHooks('printFieldListFrom', $hookParameters);
     $sql .= $hookmanager->resPrint;
     $sql .= ' WHERE a.entity IN (' . getEntity('agenda') . ')';
-    // Overlaps the period : starts before its end, ends (or starts, without end) after its start
-    $sql .= " AND a.datep < '" . $db->idate($end) . "'";
-    $sql .= " AND COALESCE(a.datep2, a.datep) >= '" . $db->idate($start) . "'";
-    // Started at most the longest event before : a range on the index of datep, else the whole history is read
-    $sql .= " AND a.datep >= '" . $db->idate($start - dolical_longest_event()) . "'";
+    if (empty($page)) {
+        // Overlaps the period : starts before its end, ends (or starts, without end) after its start
+        $sql .= " AND a.datep < '" . $db->idate($end) . "'";
+        $sql .= " AND COALESCE(a.datep2, a.datep) >= '" . $db->idate($start) . "'";
+        // Started at most the longest event before : a range on the index of datep, else the whole history is read
+        $sql .= " AND a.datep >= '" . $db->idate($start - dolical_longest_event()) . "'";
+    } elseif ($page['direction'] === 'past') {
+        // Over before the date : it started before it too, which the index of datep can use
+        $sql .= " AND COALESCE(a.datep2, a.datep) < '" . $db->idate((int) $page['from']) . "' AND a.datep < '" . $db->idate((int) $page['from']) . "'";
+    } else {
+        $sql .= " AND COALESCE(a.datep2, a.datep) >= '" . $db->idate((int) $page['from']) . "'";
+        $sql .= " AND a.datep >= '" . $db->idate((int) $page['from'] - dolical_longest_event()) . "'";
+    }
     // Owned by one of the people, or one of them assigned, or in one of the team agendas
-    $belongs = [];
-    if (!empty($userIds)) {
-        $belongs[] = 'a.fk_user_action IN (' . $db->sanitize($userList) . ')';
-        $belongs[] = 'EXISTS (SELECT ar.fk_actioncomm FROM ' . MAIN_DB_PREFIX . "actioncomm_resources as ar WHERE ar.fk_actioncomm = a.id AND ar.element_type = 'user' AND ar.fk_element IN (" . $db->sanitize($userList) . '))';
+    $sql .= ' AND ' . dolical_agendas_sql($userIds, $agendaIds);
+    // An event that is in one of the agendas left out is not in this page, even through another agenda
+    if (!empty($page['exclude'])) {
+        $sql .= ' AND NOT ' . dolical_agendas_sql(...dolical_split_agenda_keys((array) $page['exclude']));
     }
-    if (!empty($agendaIds)) {
-        $belongs[] = dolical_team_agenda_sql($agendaIds);
-    }
-    $sql .= ' AND (' . implode(' OR ', $belongs) . ')';
     if ($user->socid > 0) {
         $sql .= ' AND a.fk_soc = ' . ((int) $user->socid);
     }
@@ -347,9 +357,14 @@ function dolical_fetch_events(User $user, int $start, int $end, array $userIds, 
     // The conditions of the other modules, that start with ' AND '
     $hookmanager->executeHooks('printFieldListWhere', $hookParameters);
     $sql .= $hookmanager->resPrint;
-    $sql .= ' ORDER BY a.datep ASC, a.id ASC';
-    // A busy month of a whole team stays far below, the cap only protects the browser
-    $sql .= $db->plimit(3000);
+    if (empty($page)) {
+        $sql .= ' ORDER BY a.datep ASC, a.id ASC';
+        // A busy month of a whole team stays far below, the cap only protects the browser
+        $sql .= $db->plimit(3000);
+    } else {
+        $sql .= $page['direction'] === 'past' ? ' ORDER BY a.datep DESC, a.id DESC' : ' ORDER BY a.datep ASC, a.id ASC';
+        $sql .= $db->plimit(max(1, (int) $page['limit']), max(0, (int) ($page['offset'] ?? 0)));
+    }
 
     $events = [];
     $resql  = $db->query($sql);
@@ -357,6 +372,7 @@ function dolical_fetch_events(User $user, int $start, int $end, array $userIds, 
         dol_syslog(__FUNCTION__ . ' ' . $db->lasterror(), LOG_ERR);
         return [];
     }
+    $page['rows'] = (int) $db->num_rows($resql);
     while ($obj = $db->fetch_object($resql)) {
         $datep  = (int) $db->jdate($obj->datep);
         $datef  = $obj->datep2 ? (int) $db->jdate($obj->datep2) : $datep;
@@ -479,6 +495,138 @@ function dolical_fetch_events(User $user, int $start, int $end, array $userIds, 
     }
 
     return array_values($events);
+}
+
+/**
+ * Split agenda keys into the people and the team agendas that exist, as dolical_fetch_events() reads them
+ *
+ * @param  int[] $keys Keys : a person (> 0), a team agenda (< 0)
+ * @return array       [people ids, team agenda ids]
+ */
+function dolical_split_agenda_keys(array $keys): array
+{
+    $keys      = array_values(array_filter(array_map('intval', $keys)));
+    $people    = array_values(array_filter($keys, function ($key) {
+        return $key > 0;
+    }));
+    $agendaIds = array_values(array_intersect(array_map('dolical_agenda_from_key', array_diff($keys, $people)), array_keys(dolical_team_agenda_rows())));
+
+    return [$people, $agendaIds];
+}
+
+/**
+ * SQL condition (table actioncomm as a) of the events that belong to agendas : owned by one of the people, or one of
+ * them assigned, or put in one of the team agendas. The one condition of dolical_fetch_events() and of the page of
+ * events of the search list
+ *
+ * @param  int[] $userIds   People
+ * @param  int[] $agendaIds Team agendas
+ * @return string           A condition between parentheses, never true when there is no agenda
+ */
+function dolical_agendas_sql(array $userIds, array $agendaIds): string
+{
+    global $db;
+
+    $belongs = [];
+    if (!empty($userIds)) {
+        $userList  = implode(',', array_map('intval', $userIds));
+        $belongs[] = 'a.fk_user_action IN (' . $db->sanitize($userList) . ')';
+        $belongs[] = 'EXISTS (SELECT ar.fk_actioncomm FROM ' . MAIN_DB_PREFIX . "actioncomm_resources as ar WHERE ar.fk_actioncomm = a.id AND ar.element_type = 'user' AND ar.fk_element IN (" . $db->sanitize($userList) . '))';
+    }
+    if (!empty($agendaIds)) {
+        $belongs[] = dolical_team_agenda_sql($agendaIds);
+    }
+
+    return empty($belongs) ? '(1 = 0)' : '(' . implode(' OR ', $belongs) . ')';
+}
+
+/**
+ * The events that match a search, around now : the ones to come, the nearest first, then the ones past, the most recent
+ * first, at most $limit of them. The same events, filters and access rules as the period of the calendar
+ * (dolical_fetch_events() reads them), a page of the SQL at a time : the rows an access rule takes away are replaced by
+ * the next ones, within a few pages
+ *
+ * @param  User  $user    Current user
+ * @param  int[] $userIds Agendas searched : people, and team agendas by their key (negative)
+ * @param  array $filters As dolical_fetch_events(), with a 'search'
+ * @param  int   $limit   Most events returned
+ * @param  int[] $exclude Agendas the events must not be in (the ones already searched)
+ * @return array          ['events' => events as dolical_fetch_events() gives them, 'more' => whether there are others]
+ */
+function dolical_search_events(User $user, array $userIds, array $filters, int $limit, array $exclude = []): array
+{
+    $now  = dol_now();
+    $want = $limit + 1;
+    $kept = [];
+    foreach (['upcoming', 'past'] as $direction) {
+        $offset = 0;
+        for ($pass = 0; $pass < 4 && count($kept) < $want; $pass++) {
+            $page  = ['direction' => $direction, 'from' => $now, 'limit' => $want, 'offset' => $offset, 'exclude' => $exclude];
+            $found = dolical_fetch_events($user, 0, 0, $userIds, $filters, $page);
+            $kept  = array_merge($kept, array_slice($found, 0, $want - count($kept)));
+            $offset += (int) ($page['rows'] ?? 0);
+            if ((int) ($page['rows'] ?? 0) < $want) {
+                break;
+            }
+        }
+    }
+
+    return ['events' => array_slice($kept, 0, $limit), 'more' => count($kept) > $limit];
+}
+
+/**
+ * The result list of the search field of the calendar : the events that match, in two groups, the ones of the agendas
+ * shown, then the ones of the agendas the user may display and has not ticked. Each event carries what the calendar
+ * shows of it and what calendar.gotoEvent() needs : the agendas it is in that the user may display (the name of anyone
+ * else never leaves), and whether it is elsewhere too
+ *
+ * @param  User  $user    Current user
+ * @param  int[] $ticked  Agendas shown by the calendar : people, and team agendas by their key (negative)
+ * @param  array $filters As dolical_fetch_events(), with a 'search'
+ * @param  int   $limit   Most events by group
+ * @return array          ['shown' => ['events' => rows, 'more' => bool], 'others' => the same]
+ */
+function dolical_search_results(User $user, array $ticked, array $filters, int $limit = 20): array
+{
+    $displayable = [];
+    foreach (array_merge(array_values(dolical_get_calendar_users($user)), array_values(dolical_team_agendas($user))) as $agenda) {
+        $displayable[(int) $agenda['id']] = (string) $agenda['name'];
+    }
+    $ticked = array_values(array_intersect(array_map('intval', $ticked), array_keys($displayable)));
+    $others = array_values(array_diff(array_keys($displayable), $ticked));
+
+    $groups = [];
+    foreach (['shown' => [$ticked, []], 'others' => [$others, $ticked]] as $name => [$keys, $exclude]) {
+        $found = empty($keys) || trim((string) ($filters['search'] ?? '')) === '' ? ['events' => [], 'more' => false] : dolical_search_events($user, $keys, $filters, $limit, $exclude);
+        $rows  = [];
+        foreach ($found['events'] as $event) {
+            $agendas   = [];
+            $elsewhere = false;
+            foreach (array_unique(array_filter(array_map('intval', array_merge([(int) $event['ownerId']], $event['userIds'])))) as $key) {
+                if (isset($displayable[$key])) {
+                    $agendas[] = ['id' => $key, 'name' => $displayable[$key]];
+                } else {
+                    $elsewhere = true;
+                }
+            }
+            $rows[] = [
+                'id'        => (int) $event['id'],
+                'label'     => $event['label'],
+                'start'     => (int) $event['start'],
+                'end'       => (int) $event['end'],
+                'allDay'    => !empty($event['allDay']),
+                'percent'   => (int) $event['percent'],
+                'socName'   => $event['socName'],
+                'typeIcon'  => $event['typeIcon'],
+                'masked'    => !empty($event['masked']),
+                'agendas'   => $agendas,
+                'elsewhere' => $elsewhere,
+            ];
+        }
+        $groups[$name] = ['events' => $rows, 'more' => $found['more']];
+    }
+
+    return $groups;
 }
 
 /**
@@ -1823,7 +1971,7 @@ function dolical_calendar_config(User $user, array $calendarUsers, array $calend
     $interventions = $fromRequest && dolical_intervention_available($user) && dolical_can_create($user);
 
     // Everything the JavaScript needs travels in one data attribute : no inline script
-    return [
+    $config = [
         'urls' => [
             'interventions' => dol_buildpath('/dolical/ajax/interventions.php', 1),
             'calendar' => dol_buildpath('/dolical/dolicalindex.php', 1),
@@ -2031,6 +2179,20 @@ function dolical_calendar_config(User $user, array $calendarUsers, array $calend
             'unsavedChanges'       => $langs->transnoentities('DoliCalUnsavedChanges'),
         ],
     ];
+
+    // The list of results under the search field, a setting of the module : nothing of it travels when it is off
+    if ($fromRequest && getDolGlobalInt('DOLICAL_SEARCH_LIST') === 1) {
+        $config['searchList']           = true;
+        $config['urls']['eventSearch']  = dol_buildpath('/dolical/ajax/eventsearch.php', 1);
+        $config['i18n']['searchLoading'] = $langs->transnoentities('DoliCalSearchLoading');
+        $config['i18n']['searchShown']   = $langs->transnoentities('DoliCalSearchShown');
+        $config['i18n']['searchOthers']  = $langs->transnoentities('DoliCalSearchOthers');
+        $config['i18n']['searchMore']    = $langs->transnoentities('DoliCalSearchMore');
+        $config['i18n']['searchNone']    = $langs->transnoentities('DoliCalSearchNone');
+        $config['i18n']['searchRelated'] = $langs->transnoentities('DoliCalSearchResults');
+    }
+
+    return $config;
 }
 
 /**
